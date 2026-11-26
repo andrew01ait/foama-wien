@@ -1,6 +1,6 @@
 # foama-wien
 
-Öffis, die du noch erreichst. Abfahrtsmonitor als installierbare Smartphone-PWA mit Profilen für Wien, Graz, Linz und Salzburg; native Wear-OS-App für alle vier Städte.
+Öffis, die du noch erreichst. Abfahrtsmonitor als installierbare Smartphone-PWA mit Profilen für Wien, Graz, Linz, Salzburg und Innsbruck. Die native Wear-OS-App unterstützt Wien, Graz, Linz und Salzburg.
 
 [**Willkommen**](https://foama-wien.endruuu.chatgpt.site/willkommen.html) · [**Städte & Funktionen**](https://foama-wien.endruuu.chatgpt.site/staedte.html) · [**PWA öffnen**](https://foama-wien.endruuu.chatgpt.site/) · [**Uhr-App**](https://foama-wien.endruuu.chatgpt.site/wear.html) · [**GitHub**](https://github.com/andrew01ait/foama-wien) · [Dokumentation](docs/README.md)
 
@@ -16,6 +16,8 @@
 - Unter „In der Nähe“ lässt sich der Ausgangspunkt zwischen aktuellem Standort und einem Kartenpunkt umschalten. Stationen, Linien und Abfahrten folgen dem gewählten Suchradius.
 - Öffentliche WCs und Trinkwasserspender lassen sich getrennt einblenden. Der Einstieg steht bei der Standortkarte und nutzt den eingestellten Suchradius. „Fußweg anzeigen“ zeichnet die Route in Foama ein.
 - Abfahrtstafel für bis zu drei Favoriten mit farbigen Linien, Wiener Punktschrift für den Countdown, Datenstand und einstellbarer Gehzeit und Reserve pro Haltestelle. Auf breiten Fenstern stehen mehrere Favoriten nebeneinander.
+- Bahn- und FlixBus-Abfahrtstafeln für alle fünf Städte, mit Fahrplan, Prognose und Gleis oder Bussteig, sofern bekannt. Siehe [Datenquellen und Fahrplanimport](docs/intercity.md).
+- Innsbruck mit Bus und Tram. Der Salzburger Stadtmonitor zeigt Live-Prognosen für den OBus.
 - Zusätzliches Farbschema „Retro“ unter Einstellungen → Darstellung.
 - Badner Bahn als gemeinsame Linie LB in PWA und Uhr, mit bestätigten Haltestellen von Wien bis Baden und Unterstützung vorhandener WLB-Favoriten.
 - Lokale Favoriten für ganze Haltestellen, einzelne Linien/Richtungen und A-nach-B-Wege.
@@ -31,7 +33,7 @@
 - Kompakte Einstellungen mit aufklappbaren Themen und Erklärungen direkt bei der Option.
 - Uhr mit getrennten Routen-/Stationsfavoriten je Stadt, bleibender Hauptnavigation in A nach B, Updatevorschau, bestätigtem Download und optionalem Ultra-Sparmodus.
 
-Aktueller App-Stand **PWA 0.12.18 und Wear 0.9.3**, nativer Versionscode **34**. Versionen stehen verbindlich in [PWA-Konfiguration](pwa/config.json), [Uhr-Konfiguration](wear/build-config.json) und [Updatefeed](pwa/update.json). [STATUS.md](STATUS.md) nennt Grenzen und offene Arbeiten.
+Aktueller App-Stand **PWA 0.13.0 und Wear 0.9.3**, nativer Versionscode **34**. Versionen stehen verbindlich in [PWA-Konfiguration](pwa/config.json), [Uhr-Konfiguration](wear/build-config.json) und [Updatefeed](pwa/update.json). [STATUS.md](STATUS.md) nennt Grenzen und offene Arbeiten.
 
 ## Entwicklung starten
 

@@ -1,0 +1,34 @@
+# Abfahrtstafeln für Bahn, Fernbus und Innsbruck
+
+Bahn und Fernbus haben je einen Reiter in der Abfahrtstafel der Smartphone-PWA. Beide funktionieren mit einer manuellen Stadt- und Stationsauswahl. Der Zug-Knopf in der Kopfzeile öffnet die Tafel direkt. Die Karte, die Favoriten und die normale Umgebungssuche bieten die Innsbrucker Haltestellen über das Stadtprofil an.
+
+| Daten | Fahrplan | Prognosen |
+| --- | --- | --- |
+| Bahn in Wien, Graz, Linz, Salzburg und Innsbruck | Laufend veröffentlichte Eisenbahnfahrpläne der Mobilitätsverbünde Österreich OG über Transitous, einschließlich ÖBB, WESTbahn und weiterer Bahnen. Fehlende Gleisangaben ergänzt der ÖBB-Sollfahrplan direkt. | Trainboard, soweit die Bahnhofskennung und Fahrt bestätigt sind |
+| FlixBus in allen fünf Städten | Betreiber-GTFS von FlixBus France | GTFS-RT direkt von FlixBus. Trainboard springt ein, wenn dafür keine aktuelle Prognose am Halt verfügbar ist. |
+| Innsbrucker Bus und Tram | VVT-Fahrplandaten einschließlich IVB, über Transitous bereitgestellt | Trainboard mit VVT- und IVB-Prognosen |
+| Salzburger Stadtverkehr | Bestehender Transitous-Fahrplan | Verfügbare Prognosen für OBus-Fahrten der Salzburg AG, bei Bedarf über Trainboard |
+
+Die Tafel zeigt die 12 nächsten Abfahrten. Datum und Uhrzeit entsprechen der Zeitzone `Europe/Vienna`. Fahrten nach Mitternacht können zum vorhergehenden GTFS-Betriebstag gehören. Ein aktueller Fahrplan bleibt auch bei ausgefallener Live-Quelle abrufbar. Die Tafel erneuert ihre Abfrage jede Minute bei sichtbarer App. Trainboard- und FlixBus-Antworten werden serverseitig kurz wiederverwendet. Die Datenquellen benötigen in diesem Aufbau weder Schlüssel noch Benutzerkonten.
+
+## Fahrplan aktualisieren
+
+Der Import übernimmt nur die Stationen und Fahrten im Foama-Gebiet und berücksichtigt Kalendertage, Ausnahmen, Einstieg und Endstationen. Die veröffentlichten Fahrplanstände sind im Bahnhof- und Fernbus-Endpunkt über `validUntil` sichtbar. Gültige Jahresfahrpläne dürfen sich zeitlich ergänzen. Alte erzeugte Jahresdateien werden beim Import entfernt.
+
+Öffentliche Bezugsorte
+
+- [Mobilitätsverbünde Österreich OG / Transitous](https://transitous.org/sources/). Für die Bahnhöfe jeweils `Railway Current Reference Data` und für Innsbruck `Fahrplandaten Verkehrsverbund Tirol Flex` als verarbeitetes GTFS je Fahrplanjahr laden. Die Foama-Innsbruck-Haltestellen behalten dabei ihre IFOPT-Kennungen.
+- [ÖBB Open Data](https://data.oebb.at/de/datensaetze~soll-fahrplan-gtfs~), direkter Sollfahrplan für Gleisangaben der passenden Fahrplanperiode (CC BY 4.0).
+- [FlixBus France](https://transport.data.gouv.fr/datasets/flixbus-horaires-theoriques-du-reseau-europeen-1). Der Betreiber liefert den [europäischen Sollfahrplan](https://gtfs.gis.flix.tech/gtfs_generic_eu.zip). Die bearbeiteten Fahrplandaten stehen unter ODbL 1.0 und liegen auch als [ZIP](../pwa/data/flixbus-timetable.zip) vor.
+- [Trainboard API](https://prod.cuzimmartin.dev/api/docs.json). Die veröffentlichte Schnittstelle nennt 1.200 Abfragen pro Minute und IP als Standard. Die Nutzung des Live-Fallbacks hängt von der Verfügbarkeit der beteiligten Quellen ab.
+
+Einen aktualisierten Stand mit den aktuellen und nächsten Jahresdateien bauen und vor Veröffentlichung prüfen.
+
+```sh
+python3 scripts/prepare_intercity.py \
+  --rail 2026 rail2026.zip --rail 2027 rail2027.zip \
+  --innsbruck 2026 tirol2026.zip --innsbruck 2027 tirol2027.zip \
+  --oebb 2026 GTFS_Fahrplan_2026.zip --flixbus flixbus.zip --since 2026-11-26
+npm test
+npm run build
+```

@@ -1,5 +1,5 @@
 import {jsonExportName} from './export-file.mjs?v=0.12.18';
-import {transferLink,transferBundle,mergeTransferBundle,encryptTransfer,decryptTransfer} from './transfer.mjs?v=0.12.18';
+import {transferLink,transferBundle,mergeTransferBundle,encryptTransfer,decryptTransfer} from './transfer.mjs?v=0.13.0';
 const $=id=>document.getElementById(id),escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const FAVORITES='foama.favorites.v1',ROUTES='foama.journeyFavorites.v1';let link=null,source={favorites:[],journeys:[]},received=null,expires=0,timer,request=null,finished=false,busy=false,generation=0,routeSupport=false,alternativeSupport=false,citySupport=false;
 const status=(message,error=false)=>{$('transferStatus').textContent=message;$('transferStatus').dataset.error=String(error);};
@@ -9,7 +9,7 @@ async function api(method='GET',data,current=link){
  if(!current)throw Error('Bitte einen neuen Code scannen.');request?.abort();const controller=new AbortController();request=controller;const timeout=setTimeout(()=>controller.abort(),12000);
  try{const response=await fetch('./api/transfer/'+current.session,{method,signal:controller.signal,headers:{'X-Transfer-Secret':current.auth,...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined,cache:'no-store',referrerPolicy:'no-referrer'});let value;try{value=await response.json();}catch{throw Error('Transferdienst nicht erreichbar.');}if(!response.ok)throw Object.assign(Error(value.error||'Transfer nicht erreichbar.'),{status:response.status});return value;}finally{clearTimeout(timeout);}
 }
-const regionalId=id=>/^(graz|linz|salzburg):/.test(id||'');
+const regionalId=id=>/^(graz|linz|salzburg|innsbruck):/.test(id||'');
 const watchStation=f=>citySupport||!regionalId(f.stopId);
 const watchJourney=f=>citySupport||[f,...(f.alternatives||[])].every(row=>row.legs.every(leg=>!regionalId(leg.from.stopId)&&!regionalId(leg.to.stopId)));
 function choices(){

@@ -1,9 +1,9 @@
 {
-  "version": "0.12.18",
+  "version": "0.13.0",
   "wearVersionCode": 34,
   "wearApkUrl": "/apk/foama-wien-wear-0.9.3.apk",
   "wearApkSha256": "8d3909114c211aac72beac73f91d1ec47c13fda5afd7c96864f084216519e116",
-  "changelog": "Die Seiten im Footer übernehmen das gewählte Farbschema.",
+  "changelog": "Innsbruck, Salzburger OBus-Prognosen und Abfahrtstafeln für Bahn und Fernbus.",
   "wearVersion": "0.9.3",
   "wearPackage": "at.andrew.foamawien",
   "wearApkBytes": 7196177,
@@ -15,6 +15,8 @@
     "Favoriten Richtung Baden Josefsplatz erkennen auch die abgekürzte Zielanzeige."
   ],
   "releaseNotes": [
-    "Impressum, Kontakt und alle Seiten aus dem Footer sehen in Hell, Dunkel und Retro einheitlich aus."
+    "Innsbruck ist als Stadtprofil mit Bus- und Tramfahrplänen sowie verfügbaren Live-Prognosen wählbar.",
+    "Salzburg zeigt für OBus-Abfahrten verfügbare Prognosen. Für den übrigen Stadtverkehr gilt der Fahrplan.",
+    "Bahn- und FlixBus-Tafeln für alle fünf Städte, auch für kleinere Stationen wie Wien Siemensstraße."
   ]
 }

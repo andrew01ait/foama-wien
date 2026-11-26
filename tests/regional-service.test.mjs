@@ -21,7 +21,7 @@ test('real Graz data retains planned/actual, direction and known wheelchair avai
  assert.equal(retainDepartures([],rows,[],reference).length,rows.length);
  assert.ok(journeyLineDepartures({stopId:graz.id,route:rows[0].route,mode:rows[0].mode,towards:rows[0].towards},rows,[graz],{earliest:reference,now:reference}).length);
 });
-test('Salzburg always displays planned times in its initial timetable profile, including a hypothetical realtime row',()=>{
+test('Salzburg retains the timetable for vehicles without an identifiable OBus prediction',()=>{
  const first=salzburger.stopTimes[0],ifopt=first.place.stopId.match(/P?(at:\d+:\d+)/)[1],stop={id:'salzburg:'+ifopt,ifopt,city:'salzburg',name:'Salzburg Hbf'};
  const payload=structuredClone(salzburger);payload.stopTimes.forEach(row=>row.realTime=true);
  const now=Date.parse(first.place.scheduledDeparture)-1000,rows=normalizeRegionalBoard(payload,stop,now);assert.ok(rows.length);assert.ok(rows.every(d=>d.quality==='schedule'&&d.realtime===null&&d.actual===d.scheduled));

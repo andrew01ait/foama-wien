@@ -1,4 +1,4 @@
-import {providerStationIdentity} from './regional-departures.mjs?v=0.12.18';
+import {providerStationIdentity} from './regional-departures.mjs?v=0.13.0';
 // Provider-independent journey model and fixed-service MOTIS adapter.
 // Production UI uses the bounded, same-origin journey-service endpoint.
 import {coordinate} from './journey-geometry.mjs?v=0.12.18';

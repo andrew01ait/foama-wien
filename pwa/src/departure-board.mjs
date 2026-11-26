@@ -1,4 +1,5 @@
 import {countdownMinutes, favoriteKey, favoriteMatches, reachability} from './core.mjs?v=0.12.18';
+import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.13.0';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
 
 const MAX_FAVORITES = 3;
@@ -45,7 +46,7 @@ function readPreferences(storageKey, entries, store) {
 }
 
 export function createDepartureBoard({dialog, getEntries, getCity, getDepartures, getReserve, getError,
- badge, quality, onVisibility, onTargets, store = globalThis.localStorage}) {
+ badge, quality, onVisibility, onTargets, onBoardSelection = () => {}, store = globalThis.localStorage}) {
  const details = dialog.querySelector('#boardSettings');
  const list = dialog.querySelector('#boardChoices');
  const times = dialog.querySelector('#boardWalkingTimes');
@@ -54,9 +55,28 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
  const fullScreen = dialog.querySelector('#boardFullscreen');
  const fullscreenStatus = dialog.querySelector('#boardStatus');
  const boardClock = dialog.querySelector('#boardClock');
+ const views = dialog.querySelector('#boardViews');
+ const intercity = createIntercityBoard({dialog, getCity, onSelection: onBoardSelection, store});
+ function selectView(value, options) {
+  const kind = boardKind(value);
+  dialog.dataset.boardView = kind;
+  for (const button of views.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.boardView === kind));
+  details.hidden = kind !== 'favorites';
+  dialog.querySelector('#boardTitle').textContent = kind === 'favorites' ? 'Meine Abfahrtstafel' : 'Abfahrtstafel';
+  grid.classList.toggle('departure-board-intercity', kind !== 'favorites');
+  intercity.show(kind, options);
+  if (kind === 'favorites') onBoardSelection({kind});
+ }
+ views.addEventListener('click', event => {
+  const tab = event.target.closest('button[data-board-view]');
+  if (!tab || tab.dataset.boardView === intercity.kind) return;
+  selectView(tab.dataset.boardView);
+  render();
+  onTargets();
+ });
  let entries = [], config, storageKey;
  const selected = () => config?.selected.map(key => entries.find(entry => favoriteKey(entry.favorite) === key)).filter(Boolean) || [];
- const targets = () => [...new Map(selected().map(({stop}) => [stop.id, stop])).values()];
+ const targets = () => intercity.kind === 'favorites' ? [...new Map(selected().map(({stop}) => [stop.id, stop])).values()] : [];
  const save = () => { try { store.setItem(storageKey, JSON.stringify(config)); } catch {} };
  const timing = stop => ({walking: config.timings[stop.id]?.walking ?? null, reserve: config.timings[stop.id]?.reserve ?? Math.round(getReserve())});
 
@@ -65,6 +85,7 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
   const now = Date.now();
   boardClock.dateTime = new Date(now).toISOString();
   boardClock.textContent = clock.format(now);
+  if (intercity.kind !== 'favorites') { intercity.render(now); return; }
   const choices = selected();
   if (!choices.length) {
    grid.innerHTML = '<p class="departure-board-empty">'+(entries.length ? 'Wähle oben bis zu drei Favoriten aus.' : 'Speichere zuerst eine Haltestelle oder Linie als Favorit.')+'</p>';
@@ -150,11 +171,12 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
  });
  dialog.querySelector('#boardClose').addEventListener('click', () => dialog.close());
  dialog.addEventListener('close', () => {
+  intercity.close();
   if (document.fullscreenElement === page) void document.exitFullscreen().catch(() => {});
   onVisibility(false);
  });
 
- return {get open() { return dialog.open; }, targets, render, show() {
+ return {get open() { return dialog.open; }, targets, render, show(kind, options) {
   if (dialog.open) return;
   entries = getEntries();
   storageKey = STORAGE_KEY+getCity();
@@ -164,8 +186,9 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
   filter.disabled = entries.length === 0;
   details.open = config.selected.length === 0;
   fullscreenStatus.textContent = '';
-  syncChoices();
   dialog.showModal();
+  selectView(kind, options);
+  syncChoices();
   if (entries.length) save();
   render();
   onVisibility(true);

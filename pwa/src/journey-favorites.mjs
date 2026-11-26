@@ -7,7 +7,7 @@ function endpoint(p){
  if(!Number.isFinite(p?.lat)||!Number.isFinite(p?.lon)||Math.abs(p.lat)>90||Math.abs(p.lon)>180)return null;
  return {kind:'point',name:text(p.name),lat:p.lat,lon:p.lon,...(typeof p.detail==='string'&&text(p.detail)?{detail:text(p.detail)}:{})};
 }
-function place(p){return {name:text(p?.name),stopId:/^(wl|rail|graz|linz|salzburg):[\w:-]{1,100}$/.test(p?.stopId)?p.stopId:null,platform:text(p?.platform,30),...(coordinate(p)||{})};}
+function place(p){return {name:text(p?.name),stopId:/^(wl|rail|graz|linz|salzburg|innsbruck):[\w:-]{1,100}$/.test(p?.stopId)?p.stopId:null,platform:text(p?.platform,30),...(coordinate(p)||{})};}
 export function sanitizeJourneyFavorites(input){
  if(!Array.isArray(input))return [];
  return input.slice(0,30).flatMap(row=>{

@@ -36,11 +36,11 @@ test('the rendered board includes a station clock, a compact countdown, and the 
  const row = {...departure(1), actual: new Date(Date.now() + 30_000).toISOString()};
  const elements = new Map();
  const dialog = Object.assign(new EventTarget(), {
-  open: false, ownerDocument: doc,
+  open: false, ownerDocument: doc, dataset: {},
   showModal() { this.open = true; },
   querySelector(selector) {
    if (!elements.has(selector)) {
-    elements.set(selector, Object.assign(new EventTarget(), {querySelectorAll: () => [], querySelector: this.querySelector.bind(this)}));
+    elements.set(selector, Object.assign(new EventTarget(), {classList: {toggle() {}}, querySelectorAll: () => [], querySelector: this.querySelector.bind(this)}));
    }
    return elements.get(selector);
   }

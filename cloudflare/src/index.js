@@ -1,5 +1,6 @@
 import '../../pwa/src/share-intake.js';
 import {regionalApi} from './regional-service.mjs';
+import {intercityApi} from './intercity-service.mjs';
 import {transferRelay,purgeTransfers} from './transfer-relay.mjs';
 import {pushApi,dispatchDisruptions,activeDisruptionCheck} from './push-service.mjs';
 import {pushMcp} from './push-mcp.mjs';
@@ -31,9 +32,10 @@ export default {
     const origin=request.headers.get('Origin');if(origin&&origin!==url.origin){return fail('Nur gleiche Website erlaubt',403);}
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'access-control-allow-origin':url.origin,'access-control-allow-methods':'GET,PUT,POST,DELETE,OPTIONS','access-control-allow-headers':'Content-Type','access-control-max-age':'300'}});
     if(env.DB&&!url.pathname.startsWith('/api/transfer/'))ctx.waitUntil(purgeTransfers(env.DB).catch(()=>{}));
-    if(url.pathname==='/api/health')return json({ok:true,service:'foama-wien',version:'0.12.18',serverTime:new Date().toISOString()});
+    if(url.pathname==='/api/health')return json({ok:true,service:'foama-wien',version:'0.13.0',serverTime:new Date().toISOString()});
     if(url.pathname.startsWith('/api/push/')||url.pathname==='/api/disruptions')return pushApi(request,env);
     if(url.pathname==='/api/regional/board')return regionalApi(request,env);
+    if(url.pathname==='/api/intercity/board')return intercityApi(request,env);
     if(url.pathname.startsWith('/api/journeys/'))return journeyApi(request,env);
     if(url.pathname==='/api/monitor'&&request.method==='GET'){activeDisruptionCheck(env,ctx);return proxyMonitor(request,env,ctx);}
     if(url.pathname==='/api/stops-index'&&request.method==='GET')return stopsIndex(request,ctx);

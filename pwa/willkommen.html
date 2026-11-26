@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071724"><meta name="referrer" content="no-referrer">
 <title>Foama Wien – Öffi-Abfahrten, Routen und Wear OS</title>
-<meta name="description" content="Foama Wien zeigt Abfahrten und Fußwege in Wien, Graz, Linz und Salzburg. Suche am Standort oder auf der Karte, plane von A nach B und nimm deine Favoriten auf Wear OS mit.">
+<meta name="description" content="Foama zeigt Öffi-Abfahrten und Fußwege in Wien, Graz, Linz, Salzburg und Innsbruck. Plane von A nach B und sieh Bahn- und FlixBus-Abfahrten auf der Tafel.">
 <link rel="canonical" href="https://foama-wien.endruuu.chatgpt.site/willkommen.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="de_AT">
 <meta property="og:site_name" content="Foama Wien">
 <meta property="og:title" content="Foama Wien – Öffi-Abfahrten, Routen und Wear OS">
-<meta property="og:description" content="Foama Wien zeigt Abfahrten und Fußwege in Wien, Graz, Linz und Salzburg. Suche am Standort oder auf der Karte, plane von A nach B und nimm deine Favoriten auf Wear OS mit.">
+<meta property="og:description" content="Foama zeigt Öffi-Abfahrten und Fußwege in Wien, Graz, Linz, Salzburg und Innsbruck. Plane von A nach B und sieh Bahn- und FlixBus-Abfahrten auf der Tafel.">
 <meta property="og:url" content="https://foama-wien.endruuu.chatgpt.site/willkommen.html">
 <meta property="og:image" content="https://foama-wien.endruuu.chatgpt.site/images/foama-vier-staedte-v1.webp">
 <meta property="og:image:width" content="1920">
@@ -22,9 +22,13 @@
   "@type": "WebApplication",
   "name": "Foama Wien",
   "alternateName": "foama-wien",
-  "description": "Foama Wien zeigt Abfahrten und Fußwege in Wien, Graz, Linz und Salzburg. Suche am Standort oder auf der Karte, plane von A nach B und nimm deine Favoriten auf Wear OS mit.",
+  "description": "Foama zeigt Öffi-Abfahrten und Fußwege in Wien, Graz, Linz, Salzburg und Innsbruck. Plane von A nach B und sieh Bahn- und FlixBus-Abfahrten auf der Tafel.",
   "url": "https://foama-wien.endruuu.chatgpt.site/willkommen.html",
   "image": "https://foama-wien.endruuu.chatgpt.site/images/foama-vier-staedte-v1.webp",
+  "screenshot": [
+    "https://foama-wien.endruuu.chatgpt.site/images/foama-reiseuebersicht.jpg",
+    "https://foama-wien.endruuu.chatgpt.site/images/foama-fussweg-trinkwasser.jpg"
+  ],
   "applicationCategory": "TravelApplication",
   "operatingSystem": "Web",
   "inLanguage": "de-AT",
@@ -34,7 +38,7 @@
 </script>
 <link rel="icon" type="image/svg+xml" href="./icons/foama-mark.svg?v=0.12.18"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icons/foama-192-d8c4ae76a1db.png">
 <script src="./src/site-theme.js?v=0.12.18"></script>
-<link rel="stylesheet" href="./style.css?v=0.12.18"><link rel="stylesheet" href="./welcome.css?v=0.12.18&amp;r=2">
+<link rel="stylesheet" href="./style.css?v=0.12.18"><link rel="stylesheet" href="./welcome.css?v=0.12.18&amp;r=3">
 <link rel="stylesheet" href="./site-pages.css?v=0.12.18">
 </head>
 <body><a class="welcome-skip" href="#inhalt">Zum Inhalt</a><div class="app site-page welcome-page">
@@ -47,10 +51,33 @@
 </header>
 <main id="inhalt">
 <section class="welcome-hero" aria-labelledby="welcomeTitle">
-<figure class="welcome-panorama"><img src="./images/foama-vier-staedte-v1.webp" width="1920" height="819" alt="Foama verbindet Wien, Graz, Linz und Salzburg: vier ineinander übergehende Stadtansichten mit U-Bahn, Straßenbahnen und Obus." fetchpriority="high" decoding="async"></figure>
-<div class="welcome-intro"><p class="eyebrow">FOAMA WIEN · ÖFFIS IN VIER STÄDTEN</p><h1 id="welcomeTitle">Öffis, die du <span class="accent">noch erreichst.</span></h1><p class="welcome-lead">Finde die nächste Abfahrt, plane deinen Weg und nimm deine Favoriten mit auf die Uhr. Foama begleitet dich in Wien, Graz, Linz und Salzburg.</p>
-<div class="welcome-actions"><a class="primary-btn" href="./">Jetzt App öffnen <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a><a class="outline-btn" href="#installieren">Als App installieren</a></div>
+<div class="welcome-intro"><h1 id="welcomeTitle">Öffis, die du <span class="accent">noch erreichst.</span></h1><p class="welcome-lead">Wie lange gehst du zur Haltestelle und wann fährt die nächste Bahn? Foama zeigt dir beides für Wien, Graz, Linz, Salzburg und Innsbruck.</p>
+<div class="welcome-actions"><a class="primary-btn" href="./">Abfahrten öffnen</a><a class="outline-btn" href="#installieren">Als App installieren</a></div>
 <ul class="welcome-trust" aria-label="Gut zu wissen"><li>Ohne Konto</li><li>Favoriten auf deinem Gerät</li><li>Handy &amp; Wear OS</li></ul></div>
+<figure class="welcome-route-shot">
+ <a class="welcome-image-link" href="./images/foama-reiseuebersicht.jpg" aria-label="Reiseübersicht in Originalgröße öffnen">
+  <img src="./images/foama-reiseuebersicht.jpg" width="686" height="519" alt="Vom Westbahnhof zum Karlsplatz mit U3 und U1 über den Stephansplatz. Die App vergleicht die Fahrzeiten beider Routen." fetchpriority="high" decoding="async">
+ </a>
+ <figcaption><strong>Westbahnhof bis Karlsplatz</strong><span>19 Minuten mit Umstieg oder 25 Minuten direkt. Eine Beispielroute aus der App.</span></figcaption>
+</figure>
+</section>
+<section id="einblicke" class="welcome-section welcome-examples" aria-labelledby="galleryTitle">
+ <h2 id="galleryTitle">Unterwegs mit Foama</h2>
+ <div class="welcome-gallery">
+  <figure>
+   <a class="welcome-gallery-image welcome-image-link" href="./images/foama-fussweg-trinkwasser.jpg" aria-label="Fußwegkarte in Originalgröße öffnen">
+    <img src="./images/foama-fussweg-trinkwasser.jpg" width="542" height="653" alt="Fußweg zum Trinkhydranten am Stephansplatz mit simuliertem Standort und eingezeichnetem Routenstart." loading="lazy" decoding="async">
+   </a>
+   <figcaption><strong>Zu Fuß zum Trinkwasser</strong><span>Am Stephansplatz führt die Karte vom markierten Standort bis zum Trinkhydranten.</span></figcaption>
+  </figure>
+  <figure class="welcome-watch-pair">
+   <div class="welcome-watch-shots">
+    <a class="welcome-image-link" href="./wear-preview/near.png" aria-label="Haltestellen auf der Uhr in Originalgröße öffnen"><img src="./wear-preview/near.png" width="454" height="454" alt="Wear-OS-Ansicht mit Linienfiltern und U1-Abfahrten in der Nähe." loading="lazy" decoding="async"></a>
+    <a class="welcome-image-link" href="./wear-preview/detail.png" aria-label="Abfahrtsdetail auf der Uhr in Originalgröße öffnen"><img src="./wear-preview/detail.png" width="454" height="454" alt="Die U1 Richtung Leopoldau fährt im Beispiel in vier Minuten. Die Uhr meldet „Knapp“." loading="lazy" decoding="async"></a>
+   </div>
+   <figcaption><strong>Geht sich die U1 noch aus?</strong><span>Auf der Uhr wählst du die Haltestelle. Die Detailansicht vergleicht deine Gehzeit mit der nächsten Abfahrt.</span><a class="welcome-text-link" href="./wear.html">Zur Uhr-App</a></figcaption>
+  </figure>
+ </div>
 </section>
 <section id="funktionen" class="welcome-section" aria-labelledby="featuresTitle">
  <h2 id="featuresTitle">Was du mit Foama machen kannst</h2>
@@ -80,6 +107,12 @@
    <a href="./#favoriten">Favoriten öffnen</a>
   </article>
   <article>
+   <span class="welcome-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 10h14M12 3v7M7 21l2-3m8 3-2-3M9 14h.01M15 14h.01"/></svg></span>
+   <h3>Bahn &amp; Fernbus</h3>
+   <p>Öffne die Tafel für Bahnhöfe und FlixBus-Halte in allen fünf Städten. Foama zeigt den Fahrplan und verfügbare Live-Prognosen, auch für kleinere Bahnhöfe wie Wien Siemensstraße.</p>
+   <a href="./?tafel=1&amp;verkehr=bahn">Abfahrtstafel öffnen</a>
+  </article>
+  <article>
    <span class="welcome-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="17" rx="3"/><path d="M8 2v4m8-4v4M4 10h16m-11 5 2 2 4-4"/></svg></span>
    <h3>Fahrpläne &amp; Störungen</h3>
    <p>Sieh Wiener Linienfahrpläne als Tagesübersicht, Karte oder PDF. Lade Fahrpläne für unterwegs offline und schalte auf Wunsch Hinweise zu Wiener Störungen ein.</p>
@@ -97,26 +130,11 @@
   <ul></ul>
  </details>
 </section>
-<section id="einblicke" class="welcome-section" aria-labelledby="galleryTitle">
- <h2 id="galleryTitle">Foama im Einsatz</h2>
- <div class="welcome-gallery">
-  <figure>
-   <div class="welcome-gallery-image"><img src="./images/foama-reiseuebersicht.jpg" width="686" height="519" alt="Beispielroute vom Westbahnhof zum Karlsplatz mit zwei Varianten und einem Umstieg am Stephansplatz." loading="lazy" decoding="async"></div>
-   <figcaption><strong>Reiseübersicht von A nach B</strong><span>Fahrzeit, Linien und Umstiege auf einen Blick.</span></figcaption>
-  </figure>
-  <figure>
-   <div class="welcome-gallery-image"><img src="./images/foama-fussweg-trinkwasser.jpg" width="542" height="653" alt="Fußweg zu einem Trinkhydranten am Stephansplatz mit blauem Standortpunkt und grünem Routenstart." loading="lazy" decoding="async"></div>
-   <figcaption><strong>Zu Fuß zum nächsten Trinkwasserspender</strong><span>Beispielkarte am Stephansplatz mit simuliertem Gerätestandort.</span></figcaption>
-  </figure>
-  <figure class="welcome-watch-preview">
-   <div class="welcome-gallery-image watch"><img src="./wear-preview/near.png" width="454" height="454" alt="Foama auf Wear OS mit Linienfiltern und U1-Abfahrten." loading="lazy" decoding="async"></div>
-   <figcaption><strong>Abfahrten am Handgelenk</strong><span>Die Ansicht „In der Nähe“ auf Wear OS.</span><a class="welcome-text-link" href="./wear.html">Zur Uhr-App</a></figcaption>
-  </figure>
- </div>
-</section>
 <section id="fahrzeuge" class="welcome-section welcome-vehicles" aria-labelledby="vehiclesTitle"><div><p class="eyebrow">FAHRZEUGE IM ANFLUG · WIEN</p><h2 id="vehiclesTitle">Sieh, was auf dich zukommt.</h2><p>U-Bahn, Straßenbahn und Bus auf der Stadtkarte oder im Linienschema verfolgen. Bei deiner Haltestelle siehst du bis zu fünf Halte davor und zwei danach – in Fahrtrichtung von links nach rechts.</p><ul class="welcome-vehicle-benefits"><li>165 Wiener Linien</li><li>Karte, Schema &amp; „Dein Halt“</li><li>Auch in deinen gespeicherten A-nach-B-Routen</li></ul><div class="welcome-actions"><a class="primary-btn" href="./fahrzeuge.html">Fahrzeuge im Anflug öffnen <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a><a class="welcome-text-link" href="./staedte.html#fahrzeuge-im-anflug">So funktioniert es <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a></div></div><figure class="welcome-vehicle-preview"><div class="welcome-vehicle-modes" aria-label="Verkehrsmittel"><span><svg class="vehicle-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="15" rx="4"/><path d="M5 9h14M12 3v6M8 14h1m6 0h1M8 18l-3 4m11-4 3 4M7 21h10"/></svg>U-Bahn</span><span><svg class="vehicle-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 3 8-2M12 2v3M7 19l-2 3m12-3 2 3M5 10h14"/><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M8 15h1m6 0h1"/></svg>Straßenbahn</span><span><svg class="vehicle-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="3"/><path d="M4 9h16M12 3v6M7 19v2m10-2v2M7 15h1m8 0h1"/></svg>Bus</span></div><div class="welcome-demo-heading"><strong>Dein Halt</strong><span>Fahrtrichtung →</span></div><div class="welcome-demo-track" aria-hidden="true"><span class="welcome-demo-bus"><svg class="vehicle-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="3"/><path d="M4 9h16M12 3v6M7 19v2m10-2v2M7 15h1m8 0h1"/></svg></span><span class="welcome-demo-stop ">1</span><span class="welcome-demo-stop ">2</span><span class="welcome-demo-stop ">3</span><span class="welcome-demo-stop ">4</span><span class="welcome-demo-stop ">5</span><span class="welcome-demo-stop current">6</span><span class="welcome-demo-stop ">7</span><span class="welcome-demo-stop ">8</span></div><div class="welcome-demo-focus"><span>5 Halte davor</span><strong>Deine Haltestelle</strong><span>2 danach</span></div><figcaption>Beispiel eines Stationsausschnitts.<br>Positionen werden aus Live-Abfahrten geschätzt.</figcaption></figure></section>
-<section class="welcome-section welcome-cities" aria-labelledby="citiesTitle"><div><p class="eyebrow">EINE APP · DEINE STADT</p><h2 id="citiesTitle">Wien. Graz. Linz. Salzburg.</h2><p>Wähle deine Stadt oder lass Foama sie bei freigegebenem Standort erkennen. Welche Daten und Funktionen verfügbar sind, zeigt dir unser Städtevergleich.</p></div>
-<nav class="welcome-city-links" aria-label="Funktionen nach Stadt"><a href="./staedte.html?stadt=wien">Wien <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a><a href="./staedte.html?stadt=graz">Graz <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a><a href="./staedte.html?stadt=linz">Linz <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a><a href="./staedte.html?stadt=salzburg">Salzburg <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a></nav><a class="welcome-text-link" href="./staedte.html">Alle Städte &amp; Funktionen vergleichen <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a></section>
+<section class="welcome-section welcome-cities" aria-labelledby="citiesTitle">
+<figure class="welcome-panorama"><img src="./images/foama-vier-staedte-v1.webp" srcset="./images/foama-vier-staedte-960.webp 960w, ./images/foama-vier-staedte-v1.webp 1920w" sizes="(min-width: 1040px) 990px, calc(100vw - 48px)" width="1920" height="819" alt="Illustration der vier Städte mit Wiener U-Bahn, Straßenbahnen in Graz und Linz und Salzburger Obus." loading="lazy" decoding="async"></figure>
+<div><p class="eyebrow">EINE APP · DEINE STADT</p><h2 id="citiesTitle">Wien. Graz. Linz. Salzburg. Innsbruck.</h2><p>Wähle deine Stadt oder lass Foama sie bei freigegebenem Standort erkennen. Welche Daten und Funktionen verfügbar sind, zeigt dir unser Städtevergleich.</p></div>
+<nav class="welcome-city-links" aria-label="Funktionen nach Stadt"><a href="./staedte.html?stadt=wien">Wien <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a><a href="./staedte.html?stadt=graz">Graz <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a><a href="./staedte.html?stadt=linz">Linz <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a><a href="./staedte.html?stadt=salzburg">Salzburg <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a><a href="./staedte.html?stadt=innsbruck">Innsbruck <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a></nav><a class="welcome-text-link" href="./staedte.html">Alle Städte &amp; Funktionen vergleichen <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a></section>
 <section id="installieren" class="welcome-section welcome-install" aria-labelledby="installTitle"><p class="eyebrow">DEIN STARTBILDSCHIRM · DEINE ÖFFIS</p><h2 id="installTitle">Foama wie eine App nutzen.</h2><p>Du kannst sofort im Browser loslegen oder Foama auf deinem Startbildschirm ablegen. Deine installierte App öffnet direkt den Abfahrtsmonitor.</p>
 <div class="welcome-install-prompt" data-install-panel><button type="button" class="primary-btn" data-install-app hidden>Jetzt installieren</button></div>
 <div class="welcome-install-options"><article><h3>Android &amp; Desktop</h3><p>Wähle im Chrome-Menü <strong>„App installieren“</strong>. Steht dort „Zum Startbildschirm hinzufügen“ oder „Installieren und Verknüpfung erstellen“, wähle anschließend <strong>„Installieren“</strong>.</p><a href="#android-teilen">Orte auf Android teilen</a></article><article><h3>iPhone &amp; iPad</h3><p>Öffne Foama in Safari. Wähle <strong>Teilen</strong> und anschließend <strong>„Zum Home-Bildschirm“</strong>.</p></article></div><p class="welcome-install-note">Die Uhr-App wird separat installiert. <a href="./wear.html">Download &amp; Anleitung für Wear OS <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a></p>
@@ -130,7 +148,7 @@
 <p><strong>foama-wien fehlt in der Liste?</strong> Gib in Chrome <code>chrome://webapks</code> ein. Fehlt foama-wien auch dort, installiere die App in Chrome. Ist sie eingetragen, tippe auf <strong>Update</strong>, öffne die installierte App einmal und schließe sie wieder. Für das Update sollte das Handy im WLAN und am Ladegerät sein. Öffne danach den Teilen-Dialog erneut.</p>
 </div></details>
 <details><summary>Brauche ich ein Konto?</summary><p>Nein. Favoriten und Einstellungen bleiben lokal auf deinem Gerät. Auf Handy und Uhr hast du eigene Listen; über den QR-Transfer übernimmst du sie bewusst.</p></details>
-<details><summary>Sind alle Abfahrten live?</summary><p><strong>LIVE</strong> kennzeichnet eine aktuelle Zeitprognose des Anbieters. In Graz und Linz hängt die Verfügbarkeit von der Linie ab. Salzburg zeigt im Monitor derzeit geplante Zeiten; Verspätungen und kurzfristige Änderungen können fehlen. <a href="./staedte.html">Zum genauen Städtevergleich</a></p></details>
+<details><summary>Sind alle Abfahrten live?</summary><p><strong>LIVE</strong> kennzeichnet eine aktuelle Prognose. In Salzburg sind Prognosen im Stadtmonitor auf den OBus beschränkt. In Graz, Linz und Innsbruck hängt die Verfügbarkeit von der Linie ab. Bahn und FlixBus zeigen verfügbare Live-Daten je Fahrt.</p></details>
 <details><summary>Wo finde ich Fahrzeuge im Anflug?</summary><p>In Wien auf der <a href="./fahrzeuge.html">Fahrzeugseite</a>, in den Details einer Linie oder beim Einstieg deiner A-nach-B-Route. Wähle Karte, Schema oder „Dein Halt“. Die Positionen werden aus aktuellen Abfahrten geschätzt. Beim Start kann die erste Zuordnung etwa eine Minute brauchen. <a href="./staedte.html#fahrzeuge-im-anflug">Mehr zu Anzeige und Genauigkeit</a></p></details>
 <details><summary>Wie finde ich ein WC oder Trinkwasser?</summary><p>Aktiviere die gewünschten Symbole unter <strong>Einstellungen → Standort &amp; Gehzeit → Umgebung</strong>. In „In der Nähe“ öffnest du WC &amp; Trinkwasser neben der Karte. Tippe auf einen Standort und dann auf <strong>Fußweg anzeigen</strong>. Bei erteilter Standortfreigabe ist deine Position als blauer Punkt sichtbar.</p></details>
 <details><summary>Was funktioniert ohne Internet?</summary><p>In Wien kannst du zuvor geladene Stations- oder Linienfahrpläne während ihrer Gültigkeit offline verwenden. Live-Daten, neue Routenplanung und Kartenhintergründe brauchen eine Internetverbindung. Für die anderen Städte gibt es noch kein eigenes Offline-Fahrplanpaket.</p></details>

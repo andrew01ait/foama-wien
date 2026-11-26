@@ -5,10 +5,11 @@ export const CITY_PROFILES=Object.freeze({
  wien:{id:'wien',name:'Wien',brand:'foama-wien',center:{lat:48.2082,lon:16.3738},radius:16000,departures:'live',source:'Wiener Linien · Sollfahrplan'},
  graz:{id:'graz',name:'Graz',brand:'foama-graz',center:{lat:47.0707,lon:15.4395},radius:12000,departures:'live',source:'Transitous · Verbund Linie / Graz Linien'},
  linz:{id:'linz',name:'Linz',brand:'foama-linz',center:{lat:48.3069,lon:14.2858},radius:12000,departures:'live',source:'LINZ AG EFA · Transitous-Fahrplan'},
- salzburg:{id:'salzburg',name:'Salzburg',brand:'foama-salzburg',center:{lat:47.8095,lon:13.055},radius:10000,departures:'schedule',source:'Transitous · Fahrplan, keine Live-Prognose'}
+ salzburg:{id:'salzburg',name:'Salzburg',brand:'foama-salzburg',center:{lat:47.8095,lon:13.055},radius:10000,departures:'live',source:'Salzburger Verkehrsverbund · OBus-Prognosen'},
+ innsbruck:{id:'innsbruck',name:'Innsbruck',brand:'foama-innsbruck',center:{lat:47.2692,lon:11.4041},radius:10000,departures:'live',source:'Verkehrsverbund Tirol · Live-Prognosen via Trainboard'}
 });
 export const cityPreference=value=>value==='auto'||Object.hasOwn(CITY_PROFILES,value)?value:'auto';
-export const stopCity=stop=>stop?.city||(['graz','linz','salzburg'].find(city=>String(stop?.id||stop?.stopId||'').startsWith(city+':'))||'wien');
+export const stopCity=stop=>stop?.city||(['graz','linz','salzburg','innsbruck'].find(city=>String(stop?.id||stop?.stopId||'').startsWith(city+':'))||'wien');
 export function detectedCity(fix,{now=Date.now(),margin=0}={}){
  if(!Number.isFinite(fix?.lat)||!Number.isFinite(fix?.lon)||!Number.isFinite(fix.accuracy)||fix.accuracy<0||fix.accuracy>250||!Number.isFinite(fix.timestamp)||now-fix.timestamp>90000||fix.timestamp>now+1000)return null;
  const profile=Object.values(CITY_PROFILES).find(city=>haversineMeters(fix,city.center)+fix.accuracy<=city.radius-margin);
@@ -38,12 +39,12 @@ export function renderCityBrand(root,profile){
  for(const element of root.querySelectorAll('[data-city-suffix]'))element.textContent='-'+profile.id;
  for(const element of root.querySelectorAll('[data-city-brand]'))element.textContent=profile.brand;
  for(const element of root.querySelectorAll('[data-city-source]'))element.textContent=profile.source;
- if(root.title)root.title=root.title.replace(/foama-(?:wien|graz|linz|salzburg)/g,profile.brand);
+ if(root.title)root.title=root.title.replace(/foama-(?:wien|graz|linz|salzburg|innsbruck)/g,profile.brand);
  root.documentElement?.setAttribute('data-city',profile.id);
 }
 export async function loadCityCatalogue(city,{fetch=globalThis.fetch}={}){
  if(city==='wien'||!Object.hasOwn(CITY_PROFILES,city))return [];
- const response=await fetch(`./data/cities/${city}.json?v=0.12.18`,{credentials:'omit'});
+ const response=await fetch(`./data/cities/${city}.json?v=${city==='innsbruck'?'0.13.0':'0.12.18'}`,{credentials:'omit'});
  if(!response.ok)throw Error('Stadt-Haltestellen derzeit nicht verfügbar.');
  const data=await response.json();if(data?.city!==city||!Array.isArray(data.stops)||data.stops.length>3000)throw Error('Ungültiger Stadtkatalog');return data.stops;
 }

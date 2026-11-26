@@ -1,9 +1,9 @@
 const text=(value,max=160)=>String(value??'').trim().slice(0,max);
-export const transitMode=value=>({SUBWAY:'metro',TRAM:'tram',BUS:'bus',COACH:'bus',ODM:'bus',SUBURBAN:'sbahn',REGIONAL_RAIL:'regional',LONG_DISTANCE:'long',HIGHSPEED_RAIL:'long',NIGHT_RAIL:'long'})[value]||null;
+export const transitMode=value=>({SUBWAY:'metro',TRAM:'tram',BUS:'bus',TROLLEYBUS:'bus',COACH:'bus',ODM:'bus',SUBURBAN:'sbahn',REGIONAL_RAIL:'regional',LONG_DISTANCE:'long',HIGHSPEED_RAIL:'long',NIGHT_RAIL:'long'})[value]||null;
 export function providerStationIdentity(value){return String(value||'').match(/(?:^|_)P?(at:\d+:\d+)(?::|$)/)?.[1]||null;}
 const iso=value=>typeof value==='string'&&/(?:Z|[+-]\d\d:\d\d)$/.test(value)&&Number.isFinite(Date.parse(value))?new Date(value).toISOString():null;
 
-export function normalizeRegionalBoard(payload,stop,now=Date.now()){
+export function normalizeRegionalBoard(payload,stop,now=Date.now(),hasObus=()=>false){
  if(!Array.isArray(payload?.stopTimes))throw Error('Ungültige Abfahrtsantwort');
  const result=[],seen=new Set();
  for(const row of payload.stopTimes.slice(0,200)){
@@ -11,7 +11,7 @@ export function normalizeRegionalBoard(payload,stop,now=Date.now()){
   // Exact IFOPT identity, never a similarly named neighboring station.
   if(identity!==stop.ifopt||row.cancelled===true||row.tripCancelled===true||place.cancelled===true)continue;
   const mode=transitMode(row.mode),route=text(row.routeShortName||row.displayName,30),towards=text(row.headsign);
-  const scheduled=iso(place.scheduledDeparture)||iso(place.departure),real=stop.city!=='salzburg'&&row.realTime===true?iso(place.departure):null;
+  const scheduled=iso(place.scheduledDeparture)||iso(place.departure),real=row.realTime===true&&(stop.city!=='salzburg'||hasObus(row.agencyName,row.mode))?iso(place.departure):null;
   if(!mode||!route||!towards||!scheduled)continue;const actual=real||scheduled;
   if(Date.parse(actual)<now-30000||Date.parse(actual)>now+24*3600000)continue;
   const key=JSON.stringify([stop.id,route,towards,mode,scheduled,text(row.tripId,256)]);if(seen.has(key))continue;seen.add(key);

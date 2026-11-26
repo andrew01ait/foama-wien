@@ -5,7 +5,7 @@ import {haversineMeters} from '../../pwa/src/core.mjs';
 import {motisPlanUrl,normalizeJourneys} from '../../pwa/src/journey-planning.mjs';
 
 const BASE='https://api.transitous.org/';
-const UA='foama-wien/0.12.18 (+https://foama-wien.endruuu.chatgpt.site; noncommercial open-source transit app)';
+const UA='foama-wien/0.13.0 (+https://foama-wien.endruuu.chatgpt.site; noncommercial open-source transit app)';
 const headers={'content-type':'application/json;charset=utf-8','cache-control':'no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff'};
 const answer=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
 const clean=(value,n=160)=>String(value??'').trim().slice(0,n);
@@ -15,7 +15,8 @@ const clean=(value,n=160)=>String(value??'').trim().slice(0,n);
 // window). The single conditional write is atomic even across Worker isolates.
 export async function reserveJourneyRequest(db,{now=Date.now(),kind='plan'}={}){
  if(!db)return false;
- const hour=Math.floor(now/3600000),limit=kind==='plan'?700:500;
+ const hour=Math.floor(now/3600000),limit=({plan:700,places:500,trainboard:10000,'flix-rt':4000})[kind];
+ if(!limit)return false;
  try{
   const result=await db.prepare(`INSERT INTO foama_journey_budget (id,kind,hour,count)
    SELECT ?,?,?,1 WHERE COALESCE((SELECT SUM(count) FROM foama_journey_budget WHERE kind=? AND hour>=?),0)<?

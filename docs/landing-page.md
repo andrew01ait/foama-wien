@@ -4,7 +4,7 @@
 
 ## Besucherführung
 
-Nach dem Städtepanorama folgen App-Einstieg, Funktionsübersicht, Aufnahmen der Reiseübersicht und der Fußwegkarte sowie ein Blick auf Wear OS. Fahrzeuge im Anflug, Städtevergleich, Installationshilfe und FAQ folgen darunter. Die vier Stadtlinks öffnen den jeweiligen Vergleich mit `?stadt=`.
+Zum Einstieg zeigt die Seite den Routenvergleich vom Westbahnhof zum Karlsplatz. Darauf folgen die Fußwegkarte am Stephansplatz und zwei Wear-OS-Ansichten zur nächsten Abfahrt. Alle vier Aufnahmen lassen sich in Originalgröße öffnen. Das Städtepanorama steht beim Vergleich für Wien, Graz, Linz und Salzburg. Die vier Stadtlinks öffnen den jeweiligen Vergleich mit `?stadt=`.
 
 Unter dem abschließenden App-Link steht die freiwillige Unterstützung für die Serverkosten. Buy Me a Coffee und PayPal öffnen jeweils den Anbieter. Die Original-QR-Codes stehen unter „QR-Codes anzeigen“ und werden bei Bedarf geladen.
 

@@ -1,8 +1,8 @@
-import {CITY_PREFERENCE,cityPreference,recentDetectedCity} from './city-profiles.mjs?v=0.12.18';
+import {CITY_PREFERENCE,cityPreference,recentDetectedCity} from './city-profiles.mjs?v=0.13.0';
 
 const table=document.getElementById('capabilitiesTable');
 function show(city){
- const selected=['wien','graz','linz','salzburg'].includes(city)?city:'all';
+ const selected=['wien','graz','linz','salzburg','innsbruck'].includes(city)?city:'all';
  for(const cell of table.querySelectorAll('[data-city-column]'))cell.hidden=selected!=='all'&&cell.dataset.cityColumn!==selected;
  for(const button of document.querySelectorAll('[data-city-view]'))button.setAttribute('aria-pressed',String(button.dataset.cityView===selected));
  table.classList.toggle('single-city',selected!=='all');
