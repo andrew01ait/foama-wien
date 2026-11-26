@@ -1,17 +1,31 @@
 # Willkommen bei Foama
 
-Öffentliche Adresse: https://foama-wien.endruuu.chatgpt.site/willkommen.html. Stand PWA 0.8.3 / Wear 0.7.1.
+[Öffentliche Willkommensseite](https://foama-wien.endruuu.chatgpt.site/willkommen.html)
 
 ## Besucherführung
 
-Städtepanorama → App öffnen oder Installation → konkrete Funktionen → Städtevergleich → gerätespezifische Installationshilfe → FAQ → erneuter App-Einstieg. Die Seite verwendet Original-Logo und vorhandene Städtecollage vollständig, das bestehende Farbschema und gut erreichbare Links. Die vier Stadtlinks öffnen den jeweiligen Vergleich mit ?stadt=.
+Nach dem Städtepanorama folgen App-Einstieg, Funktionsübersicht, Aufnahmen der Reiseübersicht und der Fußwegkarte sowie ein Blick auf Wear OS. Fahrzeuge im Anflug, Städtevergleich, Installationshilfe und FAQ folgen darunter. Die vier Stadtlinks öffnen den jeweiligen Vergleich mit `?stadt=`.
+
+Unter dem abschließenden App-Link steht die freiwillige Unterstützung für die Serverkosten. Buy Me a Coffee und PayPal öffnen jeweils den Anbieter. Die Original-QR-Codes stehen unter „QR-Codes anzeigen“ und werden bei Bedarf geladen.
 
 ## App und Installation
 
 Die PWA bleibt unter ./ mit derselben Manifest-ID, start_url und scope. Bestehende installierte Apps starten im Monitor. Die Einladung über App teilen führt zu einer festen öffentlichen Willkommen-Adresse. Sie übernimmt weder die aktuelle URL noch Standort-/Favoritendaten oder QR-Fragmente.
 
-welcome-page.mjs übernimmt die gespeicherte Themenwahl, bindet die vorhandene install.mjs-Komponente ein und registriert über HTTPS den bestehenden Service Worker. Ein nativer Installationsdialog wird nur angeboten, wenn der Browser beforeinstallprompt bereitstellt, und erst nach ausdrücklichem Klick geöffnet. Anleitungen bleiben als Fallback sichtbar. Es wird kein Konto angelegt, keine Standortberechtigung angefragt und kein Monitor-, Routen- oder Push-Dienst gestartet.
+Die Willkommensseite und die übrigen Seiten aus dem Footer laden `site-theme.js` vor den Styles. Das Skript übernimmt Hell, Dunkel, Retro oder die Systemeinstellung. `site-pages.css` enthält die gemeinsame Kopf- und Fußzeile sowie die Textkarten für Lizenzen, Impressum und Kontakt.
+
+`welcome-page.mjs` bindet die vorhandene Installationshilfe ein und registriert über HTTPS den Service Worker. Der native Installationsdialog steht bereit, wenn der Browser `beforeinstallprompt` bereitstellt. Die Seite öffnet ihn nach einem Klick und zeigt zusätzlich die gerätespezifischen Anleitungen.
 
 ## Pflege
 
-Wahrheitsgemäße Stadt-/Offline-/Wear-Grenzen aus STATUS.md und staedte.html übernehmen. Keine künftigen Karten-/Fahrzeugfunktionen vorab als verfügbar darstellen. Neue Versionen in Konfiguration, Feed, Quellen und Offline-Shell pflegen. Root-Monitor, QR-Sitzungen, Gerätespeicher und APK-Identität erhalten.
+Versionsnummern und „Neues in Foama“ kommen aus `pwa/update.json`. Bei Änderungen an den Hauptfunktionen auch die Übersicht, FAQ und betroffenen Screenshots prüfen. Für Aufnahmen öffentliche Beispielorte verwenden. Grundlage für Stadt-, Offline- und Wear-Angaben sind `STATUS.md` und `staedte.html`.
+
+## Suchmaschinen und Impressum
+
+Der Abfahrtsmonitor und die Willkommensseite liefern Titel, Beschreibung und kanonische Adresse direkt im HTML. Die Willkommensseite beschreibt Foama als Webanwendung im JSON-LD und enthält Open-Graph-Metadaten für Linkvorschauen. `robots.txt` verweist auf `sitemap.xml` mit den wichtigsten öffentlichen URLs.
+
+Beide Seiten verlinken auf das Impressum. Telefon und E-Mail erscheinen bei bewusstem Formularabruf. Die Serverkonfiguration ist unter [Konfiguration](configuration.md#kontakt-im-impressum) dokumentiert.
+
+## Fahrzeuge im Anflug
+
+Reguläre Funktion für 165 Wiener Linien: U-Bahn, Straßenbahn und Bus in Karte, Schema und Stationsausschnitt. Der eigene Bereich verlinkt direkt zur Anzeige und zur Erklärung im Städtevergleich; dort öffnet der Fragmentlink die passende FAQ. Die Illustration ist ausdrücklich ein Beispiel und fragt keine Live-Daten ab. Positionsschätzung aus Stationsprognosen sowie die Beschränkung auf die Smartphone-PWA/Wien werden erklärt; Graz, Linz und Salzburg erhalten keine unzutreffende Fahrzeugverfügbarkeit. Keine experimentelle Produktkennzeichnung. Neue Logoentwürfe bleiben bis zur Auswahl des Nutzers separate Vorschläge.

@@ -6,20 +6,32 @@
 
 ## Funktionen
 
+- Uhr-App 0.9.2: dezenter Standorthinweis bei ungenauer Ortung; vollständiger Wiener Offline-Fahrplan mit festem Gültigkeitsdatum und robusterer GPS-Suche ohne Internet; adaptive Abfahrten, Stationskarte, geschätzte Fahrzeuge im Anflug, fokussierte Routenschritte und Schnellzugriff-Tile. [Bedienung und Grenzen](docs/wear-experience.md).
+
+- Standortkarte mit sichtbaren Haltepunkten, verbundenen Linienlabels und Plattformkoordinaten aus dem vorhandenen Wiener Fahrplan. [Details](docs/station-map-points.md).
+- Aktueller Standort als blauer Punkt mit Genauigkeitskreis auf allen interaktiven Karten, soweit freigegeben und frisch verfügbar; eigener Knopf zum Zentrieren.
+- Fahrzeuge im Anflug erhalten Prognosen und Fahrtkennungen beim Wechsel zwischen Verbindungsdetail, A nach B und ganzer Linie. Ein kleiner Ladebalken mit verständlichem Status und nächster Aktualisierung wechselt automatisch zur Fahrzeugansicht.
+- Einheitliche Warnmeldungen in Übersicht, Verbindungsdetail und A nach B, mit Quellenstand und aufklappbaren Details ohne doppelte Symbole. Gespeicherte Wege übernehmen vorhandene Warnungen sofort beim Öffnen.
 - Live-Abfahrten in der Nähe mit Gehzeit, Erreichbarkeit und zwei nächsten Abfahrten.
+- Unter „In der Nähe“ lässt sich der Ausgangspunkt zwischen aktuellem Standort und einem Kartenpunkt umschalten. Stationen, Linien und Abfahrten folgen dem gewählten Suchradius.
+- Öffentliche WCs und Trinkwasserspender lassen sich getrennt einblenden. Der Einstieg steht bei der Standortkarte und nutzt den eingestellten Suchradius. „Fußweg anzeigen“ zeichnet die Route in Foama ein.
+- Abfahrtstafel für bis zu drei Favoriten mit farbigen Linien, Wiener Punktschrift für den Countdown, Datenstand und einstellbarer Gehzeit und Reserve pro Haltestelle. Auf breiten Fenstern stehen mehrere Favoriten nebeneinander.
+- Zusätzliches Farbschema „Retro“ unter Einstellungen → Darstellung.
+- Badner Bahn als gemeinsame Linie LB in PWA und Uhr, mit bestätigten Haltestellen von Wien bis Baden und Unterstützung vorhandener WLB-Favoriten.
 - Lokale Favoriten für ganze Haltestellen, einzelne Linien/Richtungen und A-nach-B-Wege.
-- Routenplanung mit Adressen, eigenen Orten, Karten, Alternativen und Vergleich von Fahrzeit und Umstiegen.
+- In Google Maps einen Ort teilen oder auf einer Webseite eine Adresse markieren und „Teilen“ wählen. Die installierte Android-PWA zeigt in A nach B den geteilten Pin und die mitgesendete Adresse mit Hausnummer, PLZ und Ort. Kopierte Adressen und Kartenlinks lassen sich direkt ins Zielfeld einfügen. [Hilfe zum Android-Teilen](https://foama-wien.endruuu.chatgpt.site/willkommen.html#android-teilen)
+- Routenplanung mit vollständigen Adressangaben, eigenen Orten als Start/Ziel, Karten, Alternativen vor dem Fußweg und Weiterfahrtssuche an jeder Umsteigestation. Die Reiseübersicht zeigt Gesamtzeit, Linien und Umstiege als Schema.
 - Import gespeicherter Wege auf die Uhr per Datei oder kurzlebiger verschlüsselter QR-Übertragung.
 - Dezente spätere Live-Zeitkorrekturen und Rollstuhl-Symbol bei ausdrücklich gemeldeter Fahrzeug-Barrierefreiheit in der PWA.
 - Optionale PWA-Störungshinweise für Favoriten einschließlich Routen und Alternativen; ohne Aufzüge/Fahrtreppen.
 - Tagesfahrpläne für 173 Wiener Linien mit Heute-Auswahl, farbiger aktueller Stunde und bewusster Offline-Sicherung ganzer Linien sowie PDF-Download für Tagesfahrplan oder ganze Linie.
 - Geografische OpenStreetMap-Linienkarte für 173 Wiener Linien, mit Richtungen, 965 echten Varianten und antippbaren Haltestellen in Fahrtfolge.
-- Experimentelle U6-Fahrzeugschätzung auf der ganzen U6 mit 24 Stationen: echte Karte und Schema, vorläufige Fahrt-IDs und Stationsübergaben aus Live-Prognosen.
+- Fahrzeuge im Anflug: Fahrzeugschätzung für 165 Wiener Linien: Karte, Schema und horizontaler Stationsausschnitt mit temporären IDs. „Fahrzeuge im Anflug“ in Stations- und A-nach-B-Einstiegsdetails mit umschaltbarem Schema/Kartenausschnitt und lesbaren Kennungen wie U6 · 01.
 - Teilbarer Städtevergleich mit grünen Haken, roten Kreuzen und aufklappbaren FAQ.
 - Kompakte Einstellungen mit aufklappbaren Themen und Erklärungen direkt bei der Option.
 - Uhr mit getrennten Routen-/Stationsfavoriten je Stadt, bleibender Hauptnavigation in A nach B, Updatevorschau, bestätigtem Download und optionalem Ultra-Sparmodus.
 
-Aktueller App-Stand: **PWA 0.10.2 und Wear 0.7.4**, nativer Versionscode **26**. Versionen stehen verbindlich in [PWA-Konfiguration](pwa/config.json), [Uhr-Konfiguration](wear/build-config.json) und [Updatefeed](pwa/update.json). [STATUS.md](STATUS.md) nennt Grenzen und offene Arbeiten.
+Aktueller App-Stand **PWA 0.12.18 und Wear 0.9.3**, nativer Versionscode **34**. Versionen stehen verbindlich in [PWA-Konfiguration](pwa/config.json), [Uhr-Konfiguration](wear/build-config.json) und [Updatefeed](pwa/update.json). [STATUS.md](STATUS.md) nennt Grenzen und offene Arbeiten.
 
 ## Entwicklung starten
 

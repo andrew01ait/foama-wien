@@ -10,12 +10,14 @@ const app=await readFile(new URL('../pwa/src/app.mjs',import.meta.url),'utf8');
 
 function preferenceFixture(preference='auto'){
  const waits=new Map(),positions=[],calls={init:0,stop:0,refresh:0},favorites=[{stopId:'wl:60201468',route:'U6'}];
- const state={manual:preference!=='auto',position:preference==='auto'?null:CITY_PROFILES[preference].center,locationData:{old:true},nearby:[{id:'old'}],favorites};
+ const state={manual:preference!=='auto',position:preference==='auto'?null:CITY_PROFILES[preference].center,locationData:{old:true},nearby:[{id:'old'}],routes:new Map(),favorites};
  const cityControl=createCityController({preference});
  const context=vm.createContext({state,cityControl,CITY_PREFERENCE,cityPreference,haversineMeters,localStorage:{setItem(){}},renderCity(){},
   ensureCityStops:city=>new Promise(resolve=>waits.set(city,resolve)),locationControl:{init:()=>calls.init++,stop:()=>calls.stop++},
+  cancelMonitor(){},syncMapTracking(){},
   setPosition(position,manual){state.position=position;state.manual=manual;positions.push(position);},refreshNearby:()=>calls.refresh++});
  vm.runInContext(app.slice(app.indexOf('async function chooseCityPreference('),app.indexOf('function learnedFor(')),context);
+ vm.runInContext(app.slice(app.indexOf('function clearManualPosition('),app.indexOf('function requestLocation(')),context);
  return {context,state,waits,positions,calls,favorites,cityControl};
 }
 test('returning from a manual city to automatic rechecks existing GPS permission and removes only the manual position',async()=>{

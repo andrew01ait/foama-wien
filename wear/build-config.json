@@ -1,14 +1,13 @@
 {
   "applicationId": "at.andrew.foamawien",
-  "versionName": "0.7.4",
-  "versionCode": 26,
+  "versionName": "0.9.3",
+  "versionCode": 34,
   "minSdk": 30,
   "targetSdk": 34,
   "compileSdk": 34,
   "releaseNotes": [
-    "Update-Dialog bleibt während Download und Vorbereitung sichtbar wach.",
-    "Kurze sichtbare Unterbrechungen brechen bestätigte Downloads nicht mehr ab.",
-    "Android-Installation wird ohne Blockieren der Oberfläche vorbereitet.",
-    "Installer-Fehler werden angezeigt; Abbruch und Bildschirm-Aus bleiben möglich."
+    "Badner Bahn: Live-Abfahrten und bestehende Linienfavoriten verwenden die gemeinsame Linie LB.",
+    "Zusätzliche Haltestellen von Vösendorf bis Baden erscheinen in der Nähe-Suche.",
+    "Favoriten Richtung Baden Josefsplatz erkennen auch die abgekürzte Zielanzeige."
   ]
 }

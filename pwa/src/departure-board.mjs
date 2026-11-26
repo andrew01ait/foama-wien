@@ -1,0 +1,173 @@
+import {countdownMinutes, favoriteKey, favoriteMatches, reachability} from './core.mjs?v=0.12.18';
+import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
+
+const MAX_FAVORITES = 3;
+const MAX_DEPARTURES = 4;
+const STORAGE_KEY = 'foama.abfahrtstafel.v1.';
+const clock = new Intl.DateTimeFormat('de-AT', {timeZone: 'Europe/Vienna', hour: '2-digit', minute: '2-digit'});
+const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[character]);
+const minutes = (value, maximum) => Number.isInteger(value) && value >= 0 && value <= maximum ? value : null;
+
+export function departuresForBoard(entry, departures, {walking, reserve, reachableOnly, quality, now = Date.now()}) {
+ if (reachableOnly && walking === null) return [];
+ const rows = [];
+ for (const departure of departures) {
+  const when = Date.parse(departure.actual);
+  if (!(when >= now) || !departureAtStation(entry.stop, departure) || !favoriteMatches(entry.favorite, departure)) continue;
+  const label = quality(departure, now);
+  if (reachableOnly) {
+   const reachable = reachability(departure.actual, walking, reserve, now).status;
+   if (label === 'ÄLTER' || (reachable !== 'good' && reachable !== 'tight')) continue;
+  }
+  rows.push({departure, when, label});
+ }
+ return rows.sort((a, b) => a.when - b.when).slice(0, MAX_DEPARTURES);
+}
+
+function favoriteTitle(entry) {
+ const {route, towards} = entry.favorite;
+ return [route, towards].filter(Boolean).join(' → ');
+}
+
+function readPreferences(storageKey, entries, store) {
+ let saved;
+ try { saved = JSON.parse(store.getItem(storageKey)); } catch {}
+ const keys = entries.map(entry => favoriteKey(entry.favorite));
+ const selected = Array.isArray(saved?.selected)
+  ? [...new Set(saved.selected.filter(key => keys.includes(key)))].slice(0, MAX_FAVORITES)
+  : keys.slice(0, MAX_FAVORITES);
+ const timings = {};
+ for (const {stop} of entries) {
+  const values = saved?.timings?.[stop.id];
+  if (values) timings[stop.id] = {walking: minutes(values.walking, 90), reserve: minutes(values.reserve, 15)};
+ }
+ return {selected, timings, reachableOnly: saved?.reachableOnly === true};
+}
+
+export function createDepartureBoard({dialog, getEntries, getCity, getDepartures, getReserve, getError,
+ badge, quality, onVisibility, onTargets, store = globalThis.localStorage}) {
+ const details = dialog.querySelector('#boardSettings');
+ const list = dialog.querySelector('#boardChoices');
+ const times = dialog.querySelector('#boardWalkingTimes');
+ const grid = dialog.querySelector('#boardCards');
+ const filter = dialog.querySelector('#boardReachableOnly');
+ const fullScreen = dialog.querySelector('#boardFullscreen');
+ const fullscreenStatus = dialog.querySelector('#boardStatus');
+ const boardClock = dialog.querySelector('#boardClock');
+ let entries = [], config, storageKey;
+ const selected = () => config?.selected.map(key => entries.find(entry => favoriteKey(entry.favorite) === key)).filter(Boolean) || [];
+ const targets = () => [...new Map(selected().map(({stop}) => [stop.id, stop])).values()];
+ const save = () => { try { store.setItem(storageKey, JSON.stringify(config)); } catch {} };
+ const timing = stop => ({walking: config.timings[stop.id]?.walking ?? null, reserve: config.timings[stop.id]?.reserve ?? Math.round(getReserve())});
+
+ function render() {
+  if (!dialog.open) return;
+  const now = Date.now();
+  boardClock.dateTime = new Date(now).toISOString();
+  boardClock.textContent = clock.format(now);
+  const choices = selected();
+  if (!choices.length) {
+   grid.innerHTML = '<p class="departure-board-empty">'+(entries.length ? 'Wähle oben bis zu drei Favoriten aus.' : 'Speichere zuerst eine Haltestelle oder Linie als Favorit.')+'</p>';
+   return;
+  }
+  const departures = getDepartures();
+  grid.innerHTML = choices.map(entry => {
+   const walk = timing(entry.stop);
+   const rows = departuresForBoard(entry, departures, {...walk, reachableOnly: config.reachableOnly, quality, now});
+   const sourceTime = Math.max(...rows.map(({departure}) => Date.parse(departure.fetchedAt)).filter(Number.isFinite));
+   const title = favoriteTitle(entry);
+   const status = config.reachableOnly && walk.walking === null ? 'Gehzeit in den Tafel-Einstellungen eintragen.'
+    : getError(entry.stop) ? 'Aktuelle Abfahrten sind gerade nicht verfügbar.'
+    : config.reachableOnly ? 'Derzeit keine erreichbare Abfahrt verfügbar.' : 'Derzeit keine Abfahrt verfügbar.';
+   const headings = '<div class="departure-board-columns" aria-hidden="true"><span>Linie</span><span>Richtung</span><span>Abfahrt</span><span>In</span></div>';
+   const content = rows.length ? headings + '<ul class="departure-board-rows" role="list">'+rows.map(({departure, when, label}) => {
+    const count = countdownMinutes(departure.actual, now);
+    return `<li><span class="departure-board-line">${badge(departure.route, departure.mode)}</span><strong class="departure-board-destination">${escape(departure.towards)}</strong><span class="departure-board-source"><time datetime="${escape(departure.actual)}">${clock.format(when)}</time><span class="departure-board-quality" data-quality="${escape(label)}">${escape(label)}</span></span><strong class="departure-board-minutes"><span aria-hidden="true">${count}<span class="departure-board-minute-unit"> min</span></span><span class="departure-board-sr-only">In ${count} ${count === 1 ? 'Minute' : 'Minuten'}</span></strong></li>`;
+   }).join('')+'</ul>' : '<p class="departure-board-empty">'+status+'</p>';
+   return `<section class="departure-board-card"><header><h2>${escape(entry.stop.name)}</h2>${title?'<p>'+escape(title)+'</p>':''}</header>${content}${Number.isFinite(sourceTime)?'<p class="departure-board-updated">Datenstand '+clock.format(sourceTime)+'</p>':''}</section>`;
+  }).join('');
+ }
+
+ function syncChoices() {
+  const limit = config.selected.length >= MAX_FAVORITES;
+  for (const input of list.querySelectorAll('input')) {
+   input.checked = config.selected.includes(input.value);
+   input.disabled = !input.checked && limit;
+  }
+  dialog.querySelector('#boardCount').textContent = config.selected.length+' von '+MAX_FAVORITES+' ausgewählt';
+  times.hidden = !config.reachableOnly || targets().length === 0;
+  times.querySelector('.departure-board-timings').innerHTML = targets().map(stop => {
+   const {walking, reserve} = timing(stop);
+   return `<div class="departure-board-timing"><strong>${escape(stop.name)}</strong><label>Gehzeit (Min.) <input type="number" inputmode="numeric" min="0" max="90" step="1" data-board-stop="${escape(stop.id)}" data-board-time="walking" value="${walking ?? ''}"></label><label>Reserve (Min.) <input type="number" inputmode="numeric" min="0" max="15" step="1" data-board-stop="${escape(stop.id)}" data-board-time="reserve" value="${reserve}"></label></div>`;
+  }).join('');
+ }
+
+ list.addEventListener('change', event => {
+  const input = event.target;
+  if (!input.matches('input[type="checkbox"]')) return;
+  if (input.checked && config.selected.length < MAX_FAVORITES) config.selected.push(input.value);
+  if (!input.checked) config.selected = config.selected.filter(key => key !== input.value);
+  syncChoices();
+  save();
+  render();
+  onTargets();
+ });
+ filter.addEventListener('change', () => {
+  config.reachableOnly = filter.checked;
+  syncChoices();
+  save();
+  render();
+ });
+ times.addEventListener('change', event => {
+  const input = event.target;
+  if (!input.matches('input[data-board-time]')) return;
+  const {boardStop, boardTime} = input.dataset;
+  const value = minutes(input.valueAsNumber, Number(input.max));
+  input.value = value ?? (boardTime === 'reserve' ? Math.round(getReserve()) : '');
+  (config.timings[boardStop] ||= {})[boardTime] = value;
+  save();
+  render();
+ });
+
+ const document = dialog.ownerDocument;
+ const page = document.documentElement;
+ fullScreen.hidden = !document.fullscreenEnabled || typeof page.requestFullscreen !== 'function';
+ fullScreen.addEventListener('click', async () => {
+  fullscreenStatus.textContent = '';
+  try {
+   if (document.fullscreenElement === page) {
+    await document.exitFullscreen();
+   } else {
+    await page.requestFullscreen();
+    if (!dialog.open && document.fullscreenElement === page) await document.exitFullscreen();
+   }
+  } catch {
+   fullscreenStatus.textContent = 'Die Tafel füllt das Browserfenster. Der Browser hat den Vollbildwechsel abgelehnt.';
+  }
+ });
+ document.addEventListener('fullscreenchange', () => {
+  fullScreen.textContent = document.fullscreenElement === page ? 'Vollbild beenden' : 'Vollbild';
+ });
+ dialog.querySelector('#boardClose').addEventListener('click', () => dialog.close());
+ dialog.addEventListener('close', () => {
+  if (document.fullscreenElement === page) void document.exitFullscreen().catch(() => {});
+  onVisibility(false);
+ });
+
+ return {get open() { return dialog.open; }, targets, render, show() {
+  if (dialog.open) return;
+  entries = getEntries();
+  storageKey = STORAGE_KEY+getCity();
+  config = readPreferences(storageKey, entries, store);
+  list.innerHTML = entries.map(entry => `<label><input type="checkbox" value="${escape(favoriteKey(entry.favorite))}"><span>${escape(entry.stop.name)}${favoriteTitle(entry)?'<small>'+escape(favoriteTitle(entry))+'</small>':''}</span></label>`).join('');
+  filter.checked = config.reachableOnly;
+  filter.disabled = entries.length === 0;
+  details.open = config.selected.length === 0;
+  fullscreenStatus.textContent = '';
+  syncChoices();
+  dialog.showModal();
+  if (entries.length) save();
+  render();
+  onVisibility(true);
+ }};
+}

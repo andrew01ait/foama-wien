@@ -1,3 +1,5 @@
+import {badnerBahnRoute} from './core.mjs?v=0.12.18';
+
 const MAX_AGE=10*60_000,MAX_RECORDS=3000;
 const observed=new WeakSet(),corrections=new WeakMap(),CORRECTION_AGE=120_000,MIN_CORRECTION=30_000;
 function predictionKey(d){
@@ -29,7 +31,9 @@ export function retainDepartures(previous=[],incoming=[],replacedIds=[],now=Date
   const unique=new Map();
   for(const d of all){const fetched=Date.parse(d.fetchedAt),actual=Date.parse(d.actual);
     if(d.source==='linz-efa'&&d.towards==='0'||!['wl','transitous'].includes(d.provider)||!Number.isFinite(fetched)||fetched>now+30_000||now-fetched>MAX_AGE||!Number.isFinite(actual)||actual<now-30_000)continue;
-    unique.set(d.id,d);
+    const route=d.provider==='wl'?badnerBahnRoute(d.route,d.mode):d.route;
+    const row=route===d.route?d:{...d,route,id:typeof d.id==='string'?d.id.replace('|WLB|','|LB|'):d.id};
+    unique.set(row.id,row);
   }
   return [...unique.values()].sort((a,b)=>Date.parse(b.fetchedAt)-Date.parse(a.fetchedAt)).slice(0,MAX_RECORDS);
 }

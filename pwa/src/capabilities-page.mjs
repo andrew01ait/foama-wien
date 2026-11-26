@@ -1,8 +1,5 @@
-import {createThemeController} from './theme.mjs?v=0.10.2';
-import {CITY_PREFERENCE,cityPreference,recentDetectedCity} from './city-profiles.mjs?v=0.10.2';
+import {CITY_PREFERENCE,cityPreference,recentDetectedCity} from './city-profiles.mjs?v=0.12.18';
 
-let theme='system';try{theme=JSON.parse(localStorage.getItem('foama.settings.v1')||'{}').theme;}catch{}
-createThemeController({preference:theme});
 const table=document.getElementById('capabilitiesTable');
 function show(city){
  const selected=['wien','graz','linz','salzburg'].includes(city)?city:'all';

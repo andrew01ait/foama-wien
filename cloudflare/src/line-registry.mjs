@@ -1,4 +1,5 @@
 import {CONFIRMATION_MS,EVIDENCE_RETENTION_MS,lineKey,validEvidenceLine} from '../../pwa/src/line-evidence.mjs';
+import {badnerBahnRoute} from '../../pwa/src/core.mjs';
 
 const localParts=now=>Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Vienna',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(now).map(p=>[p.type,p.value]));
 function localCheck(now){const p=localParts(now);return {day:p.year+'-'+p.month+'-'+p.day,band:Math.floor(Number(p.hour)/6)};}
@@ -37,7 +38,7 @@ export async function stationLineRegistry(payload,requestedIds,catalogue,db,{fre
     if(!Array.isArray(monitor.lines)){invalid.add(stop.id);continue;}
     for(const line of monitor.lines.slice(0,64)){
      for(const source of [line,...(line.departures?.departure||[]).slice(0,100).map(d=>d.vehicle).filter(Boolean)]){
-      const route=String(source.name||line.name||'').trim(),mode=inferMode(source.type||line.type||monitor.type,route),item={route,mode};
+      const name=String(source.name||line.name||'').trim(),mode=inferMode(source.type||line.type||monitor.type,name),route=badnerBahnRoute(name,mode),item={route,mode};
       if(validEvidenceLine(item))observed.set(idFor(stop.id,route,mode),{...item,stopId:stop.id});
      }
     }
@@ -60,7 +61,13 @@ export async function stationLineRegistry(payload,requestedIds,catalogue,db,{fre
   const observations=(await db.prepare('SELECT station_id,route,mode,first_seen,last_seen FROM foama_station_lines WHERE station_id IN ('+placeholders+') AND last_seen>=?').bind(...ids,now-EVIDENCE_RETENTION_MS).all()).results||[];
   const checks=(await db.prepare('SELECT station_id,day,band,first_checked,last_checked FROM foama_station_check_days WHERE station_id IN ('+placeholders+') AND last_checked>=?').bind(...ids,now-EVIDENCE_RETENTION_MS).all()).results||[];
   const stations=selected.map(stop=>{
-   const seen=observations.filter(row=>row.station_id===stop.id),history=checks.filter(row=>row.station_id===stop.id);
+   const seenByLine=new Map();
+   for(const row of observations){
+    if(row.station_id!==stop.id)continue;
+    const item={...row,route:badnerBahnRoute(row.route,row.mode)},key=lineKey(item);
+    if(!seenByLine.has(key)||seenByLine.get(key).last_seen<item.last_seen)seenByLine.set(key,item);
+   }
+   const seen=[...seenByLine.values()],history=checks.filter(row=>row.station_id===stop.id);
    const candidates=new Map([...(stop.candidateLines||[]),...seen].filter(validEvidenceLine).map(line=>[lineKey(line),line]));
    const suppressed=[...candidates.values()].filter(line=>shouldSuppressLine(line,seen.find(row=>lineKey(row)===lineKey(line)),history,stop.lines||[],now)).map(({route,mode})=>({route,mode}));
    return {stopId:stop.id,checkedAt:now,lines:seen.map(row=>({route:row.route,mode:row.mode,lastSeen:row.last_seen,confirmed:now-row.last_seen<=CONFIRMATION_MS})),suppressed};

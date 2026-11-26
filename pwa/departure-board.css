@@ -1,0 +1,251 @@
+.favorite-tools .open-departure-board {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+}
+
+:root dialog.departure-board {
+  --board-background: #0d1519;
+  --board-panel: #152126;
+  --board-border: #34454b;
+  --board-text: #eef4f1;
+  --board-muted: #aebfbc;
+  --board-amber: #f7e895;
+  --board-font: Doto, ui-monospace, monospace;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--board-background);
+  color: var(--board-text);
+  color-scheme: dark;
+  box-shadow: none;
+  overscroll-behavior: contain;
+}
+
+body:has(#departureBoard[open]) { overflow: hidden; }
+
+.departure-board-shell {
+  --board-width: 79rem;
+  --board-gutter: clamp(.875rem, 3vw, 2.5rem);
+  min-height: 100%;
+  padding: max(var(--board-gutter), env(safe-area-inset-top)) max(var(--board-gutter), env(safe-area-inset-right))
+    max(var(--board-gutter), env(safe-area-inset-bottom)) max(var(--board-gutter), env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 50% 0%, #1a2a2e 0%, var(--board-background) 32rem);
+}
+
+.departure-board-shell:has(.departure-board-card:only-child) { --board-width: 58rem; }
+
+.departure-board-header,
+.departure-board-cards,
+.departure-board-settings,
+.departure-board-status {
+  width: min(100%, var(--board-width));
+  margin-inline: auto;
+}
+
+.departure-board-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  flex-wrap: wrap;
+  padding-bottom: clamp(.7rem, 1.5vw, 1.05rem);
+  border-bottom: 1px solid var(--board-border);
+}
+
+.departure-board-brand, .departure-board-actions {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+}
+
+.departure-board-brand img { width: 2.5rem; height: 2.5rem; border-radius: .55rem; }
+.departure-board-actions { flex-wrap: wrap; }
+
+.departure-board-brand h1 {
+  margin: 0;
+  font-size: clamp(1.2rem, 3.1vw, 2.15rem);
+  letter-spacing: -.025em;
+}
+
+.departure-board-clock {
+  margin-inline-end: .125rem;
+  padding-inline-end: .75rem;
+  border-inline-end: 1px solid var(--board-border);
+  color: var(--board-text);
+  font-size: clamp(1.1rem, 2.1vw, 1.55rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.departure-board-actions button, .departure-board-settings summary {
+  min-height: 44px;
+  border: 1px solid var(--board-border);
+  border-radius: .55rem;
+  background: transparent;
+  color: var(--board-text);
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.departure-board-actions button { padding: .45rem .8rem; }
+.departure-board-actions button:hover, .departure-board-settings summary:hover { background: var(--board-panel); }
+.departure-board :is(button, input, summary):focus-visible { outline: 2px solid var(--board-amber); outline-offset: 2px; }
+.departure-board-settings { margin-block: .85rem clamp(.875rem, 2vw, 1.4rem); }
+
+.departure-board-settings summary {
+  width: fit-content;
+  padding: .65rem .75rem;
+  cursor: pointer;
+}
+
+.departure-board-settings fieldset {
+  margin: .75rem 0;
+  padding: .55rem;
+  min-width: 0;
+  border: 1px solid var(--board-border);
+  border-radius: .55rem;
+}
+
+.departure-board-settings legend { padding-inline: .25rem; }
+.departure-board-count { margin: .45rem 0 0; color: var(--board-muted); font-size: .875rem; }
+.departure-board-choices { max-block-size: 14rem; overflow: auto; }
+
+.departure-board-choices label, .departure-board-filter {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 44px;
+  padding: .3rem .4rem;
+}
+
+.departure-board-choices small { display: block; color: var(--board-muted); }
+.departure-board [type="checkbox"] { width: 1.15rem; height: 1.15rem; accent-color: var(--board-amber); }
+
+.departure-board-timing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  margin: .5rem .3rem;
+}
+
+.departure-board-timing strong { flex-basis: 100%; }
+.departure-board-timing input {
+  width: 4.25rem;
+  min-height: 44px;
+  padding: .35rem;
+  border: 1px solid var(--board-border);
+  border-radius: .35rem;
+  background: var(--board-panel);
+  color: var(--board-text);
+}
+
+.departure-board-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: clamp(.75rem, 1.75vw, 1.25rem);
+}
+
+.departure-board-card {
+  min-width: 0;
+  container: departure / inline-size;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--board-border);
+  border-radius: .85rem;
+  background: var(--board-panel);
+  box-shadow: 0 .8rem 1.75rem #0002;
+}
+
+.departure-board-card header {
+  padding: .9rem clamp(.85rem, 2vw, 1.4rem);
+  border-bottom: 1px solid var(--board-border);
+}
+.departure-board-card h2 { margin: 0; overflow-wrap: anywhere; font-size: clamp(1.2rem, 2.3vw, 1.85rem); line-height: 1.2; }
+.departure-board-card header p { margin: .35rem 0 0; color: var(--board-muted); overflow-wrap: anywhere; }
+.departure-board-rows { list-style: none; padding: 0; margin: 0; }
+.departure-board-columns,
+.departure-board-rows li {
+  --row-gutter: clamp(.85rem, 2vw, 1.4rem);
+  display: grid;
+  align-items: center;
+  column-gap: clamp(.45rem, 1.4vw, .9rem);
+  padding-inline: var(--row-gutter);
+}
+.departure-board-columns { display: none; }
+.departure-board-rows li {
+  grid-template-columns: 3.6rem minmax(0, 1fr) auto;
+  grid-template-areas: "line destination minutes" "line source minutes";
+  gap: .25rem clamp(.45rem, 1.4vw, .9rem);
+  min-height: 4.15rem;
+  align-content: center;
+  padding-block: .6rem;
+  border-top: 1px solid var(--board-border);
+}
+.departure-board-rows li:nth-child(even) { background: #ffffff05; }
+.departure-board-line { grid-area: line; }
+.departure-board-line .route-pill { min-width: 2.45rem; max-width: 100%; min-height: 1.8rem; padding-inline: .4rem; font-size: .875rem; text-align: center; overflow-wrap: anywhere; }
+.departure-board-line .route-pill[data-route="U3"] { color: #231e18; }
+.departure-board-destination { grid-area: destination; overflow-wrap: anywhere; font-size: clamp(.975rem, 4cqi, 1.3rem); line-height: 1.2; }
+.departure-board-source {
+  grid-area: source;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .15rem .45rem;
+  color: var(--board-muted);
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+}
+.departure-board-quality { font-size: .68rem; font-weight: 750; letter-spacing: .045em; }
+.departure-board-quality[data-quality="LIVE"] { color: #a9e5bf; }
+.departure-board-quality[data-quality="ÄLTER"] { color: #f3ca8f; }
+
+.departure-board-minutes {
+  grid-area: minutes;
+  justify-self: end;
+  color: var(--board-amber);
+  font: 850 clamp(1.55rem, 6cqi, 2.95rem)/1 var(--board-font);
+  white-space: nowrap;
+}
+.departure-board-minute-unit { font: 650 .75rem/1 system-ui, sans-serif; margin-inline-start: .15rem; }
+.departure-board-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.departure-board-updated, .departure-board-empty, .departure-board-status { color: var(--board-muted); }
+.departure-board-updated { margin: auto 0 0; padding: .7rem clamp(.85rem, 2vw, 1.4rem); border-top: 1px solid var(--board-border); font-size: .825rem; }
+.departure-board-empty { margin: 0; padding: 1rem clamp(.85rem, 2vw, 1.4rem); }
+.departure-board-status:empty { display: none; }
+
+@container departure (min-width: 34rem) {
+  .departure-board-columns, .departure-board-rows li {
+    grid-template-columns: 3.6rem minmax(0, 1fr) 4.8rem minmax(5.25rem, auto);
+  }
+  .departure-board-columns {
+    display: grid;
+    padding-block: .6rem;
+    color: var(--board-muted);
+    font-size: .75rem;
+    font-weight: 750;
+    letter-spacing: .075em;
+    text-transform: uppercase;
+  }
+  .departure-board-columns span:last-child { text-align: right; }
+  .departure-board-rows li {
+    grid-template-areas: "line destination source minutes";
+    min-height: 4.6rem;
+  }
+  .departure-board-source { flex-direction: column; font-size: .94rem; }
+}
+
+@media (max-width: 32rem) {
+  .departure-board-header { align-items: flex-start; flex-direction: column; }
+}

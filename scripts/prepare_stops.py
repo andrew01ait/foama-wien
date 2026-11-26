@@ -18,6 +18,25 @@ from wl_gtfs_catalog import passenger_line_mapping, GTFS_SOURCE
 SOURCE = 'https://www.wienerlinien.at/ogd_realtime/doku/ogd/wienerlinien-ogd-haltepunkte.csv'
 LINES=SOURCE.replace('haltepunkte','linien')
 PATTERNS=SOURCE.replace('haltepunkte','fahrwegverlaeufe')
+BADNER_BAHN_REFERENCE = Path(__file__).with_name('data') / 'badner-bahn-stations.json'
+
+def supplement_badner_bahn(catalogue):
+    reference = json.loads(BADNER_BAHN_REFERENCE.read_text())
+    added = 0
+    for stop in catalogue['stops']:
+        if stop['id'] not in reference['stopIds'] or stop['provider'] != 'wl':
+            continue
+        candidate = {'route': 'LB', 'mode': 'tram'}
+        if candidate not in stop['candidateLines'] or candidate in stop['lines']:
+            continue
+        stop['lines'].append(candidate)
+        stop['lines'].sort(key=lambda line: (line['mode'], line['route']))
+        stop['modes'] = sorted({line['mode'] for line in stop['lines']})
+        added += 1
+    catalogue['lineMappedStops'] = sum(bool(stop['lines']) for stop in catalogue['stops'])
+    if added or 'additionalLineSources' in catalogue:
+        catalogue['additionalLineSources'] = [reference['source']]
+    return added
 
 def read_rows(path,url):
     raw=path.read_bytes() if path else urlopen(Request(url,headers={'User-Agent':'foama-wien/0.1 (noncommercial transit app)'}),timeout=40).read(8_000_000)
@@ -81,6 +100,7 @@ def main():
     covered=sum(bool(s['lines']) for s in groups.values())
     if covered<1500:raise ValueError(f'Incomplete line mapping: {covered} groups')
     output={'source':SOURCE,'lineSources':[LINES,GTFS_SOURCE],'patternSource':PATTERNS,'lineMapping':proof,'updated':datetime.now(timezone.utc).isoformat(),'lineMappedStops':covered,'stops':sorted(groups.values(),key=lambda s:s['name'])}
+    supplement_badner_bahn(output)
     a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(output,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     print(f'Prepared {len(groups)} Wiener Linien stop groups -> {a.output} ({a.output.stat().st_size:,} bytes)')
 if __name__=='__main__':main()

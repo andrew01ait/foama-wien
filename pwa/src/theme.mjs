@@ -1,11 +1,27 @@
-export const themePreference=value=>['system','dark','light'].includes(value)?value:'system';
+export const themePreference=value=>['system','dark','light','stadtplan'].includes(value)?value:'system';
+
+export function applyDepartureDisplay(value, doc = document) {
+ const display = value === 'matrix' ? 'matrix' : 'standard';
+ doc.documentElement.dataset.departureDisplay = display;
+ for (const button of doc.querySelectorAll('[data-departure-display-choice]')) {
+  button.setAttribute('aria-pressed', String(button.dataset.departureDisplayChoice === display));
+ }
+ return display;
+}
+
 export function createThemeController({doc=document,win=window,preference='system'}={}){
  let selected=themePreference(preference);
  const media=win.matchMedia?.('(prefers-color-scheme: dark)')||{matches:false};
  function apply(){
-  const effective=selected==='system'?(media.matches?'dark':'light'):selected;
-  doc.documentElement.dataset.theme=effective;doc.documentElement.style.colorScheme=effective;
-  doc.querySelector('meta[name="theme-color"]')?.setAttribute('content',effective==='dark'?'#0e2538':'#edf4f7');
+  const cityMap=selected==='stadtplan';
+  const effective=selected==='system'?(media.matches?'dark':'light'):cityMap?'light':selected;
+  const root=doc.documentElement;
+  root.dataset.theme=effective;
+  if(cityMap)root.dataset.appStyle=selected;
+  else delete root.dataset.appStyle;
+  root.style.colorScheme=effective;
+  const chromeColor=cityMap?'#f2ead7':effective==='dark'?'#0e2538':'#edf4f7';
+  doc.querySelector('meta[name="theme-color"]')?.setAttribute('content',chromeColor);
   for(const button of doc.querySelectorAll('[data-theme-choice]'))button.setAttribute('aria-pressed',String(button.dataset.themeChoice===selected));
   return effective;
  }

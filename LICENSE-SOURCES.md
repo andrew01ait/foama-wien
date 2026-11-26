@@ -21,6 +21,15 @@ Quelle: Stadt Wien / Wiener Linien, CC BY 4.0, offizielle Datei https://www.wien
 
 Leaflet 1.9.4, BSD-2-Clause, unveränderte Distribution unter pwa/vendor/leaflet, Lizenzdatei daneben. Quelle: https://unpkg.com/leaflet@1.9.4/dist/ (vom bestehenden verwendeten Release); Lizenz: https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE. Kartenkacheln weiterhin © OpenStreetMap-Mitwirkende.
 
+## Öffentliche WCs und Trinkwasserspender
+
+- Wien: Stadt Wien – data.wien.gv.at, CC BY 4.0. [Öffentliche WCs](https://www.data.gv.at/datasets/146384fc-3f64-4482-a78a-2f082411a27d) (`ogdwien:WCANLAGE2OGD`) und [Trinkbrunnen](https://data.europa.eu/data/datasets/stadt-wien_trinkbrunnenstandortewien?locale=de) (`ogdwien:TRINKBRUNNENOGD`).
+- Graz: Stadt Graz, CC BY 4.0. [Öffentliche WCs](https://data.europa.eu/data/datasets/oeffentliche-wc-anlagen-graz?locale=de) und [Öffentliche Brunnen](https://data.europa.eu/data/datasets/stadt-graz_ffentliche-brunnen?locale=de), gefiltert auf Trinkbrunnen.
+- Linz: Stadt Linz, CC BY 4.0, Datenstand 2023. Die vom Ars-Electronica-Hackathon in WGS84 aufbereiteten Dateien stammen aus den städtischen Katalogen für [WC-Anlagen](https://hackathon.ars.electronica.art/en/datasets/wc-anlagen/) und [Trinkbrunnen](https://hackathon.ars.electronica.art/en/datasets/trinkbrunnen/).
+- Salzburg: [Stadt Salzburg Open Data](https://www.stadt-salzburg.at/index.php?id=47948), CC BY 3.0 AT. Geodaten-WFS `ogdsbg:wcanlage` und `ogdsbg:trinkwasserbrunnen`, einschließlich der städtischen „Netten Toiletten“.
+
+Foama normalisiert Koordinaten und Texte, kürzt auf die für die Anzeige benötigten Felder und filtert unter anderem reine Pissoirs in Wien, alte mobile WCs in Linz sowie Anlagen ohne belegte Trinkwasserfunktion aus. Abrufdatum im ausgelieferten Katalog. Mit `python3 scripts/prepare_public_places.py` lässt sich der Katalog aus den Quellen neu erzeugen.
+
 Betriebsmeldungen: offizielle Wiener-Linien-Monitorantwort mit fest aktivierten Kategorien stoerunglang, stoerungkurz, aufzugsinfo, fahrtreppeninfo, information. Details aus https://www.wienerlinien.at/ogd_realtime/doku/ogd/wienerlinien-echtzeitdaten-dokumentation.pdf, V1.6 vom 19.10.2026; Angaben und Gültigkeit stammen vom Anbieter.
 
 ## Vorbereitete A-nach-B-Verarbeitung
@@ -36,3 +45,9 @@ Transitous produktiv für ausdrücklich ausgelöste Planung/Orts-/Fußwegsuche; 
 - Unabhängige Wiener Abfahrten: offizielles [Wiener-Linien-GTFS](https://www.wienerlinien.at/ogd_realtime/doku/ogd/gtfs/gtfs.zip), Datenquelle Stadt Wien – data.wien.gv.at, CC BY 4.0; Abruf 09.11.2026, Kalender/Quellhash im Paketmanifest. Für die App komprimiert/kalendervalidiert; keine Live-Daten.
 - Graz: Verkehrsverbund Steiermark / Graz Linien; Linz: LINZ AG und Oberösterreichischer Verkehrsverbund; Salzburg: Salzburger Verkehrsverbund / regionale Betreiber; Bahnanteile ÖBB. Öffentliche auf IFOPT reduzierte Transitous-Katalogproben vom 09.11.2026, [tatsächliche Quellen und jeweilige Lizenzen](https://transitous.org/sources/), [MVO-Nutzungsbedingungen](https://mobilitaetsverbuende.atlassian.net/wiki/spaces/DBP/pages/185237505/Terms%2Bof%2BUse). Keine pauschale MIT-Lizenzierung der Daten. Eigenständige direkte MVO-Downloads erfordern separate manuelle Voraussetzungen.
 - Linzer Echtzeit: feste öffentlich dokumentierte [LINZ-AG-EFA-Schnittstelle](https://data.linz.gv.at/katalog/linz_ag/linz_ag_linien/fahrplan/); IFOPT-Identität aus der Anbieterantwort. Legacy/Best Effort. Testfixtures enthalten ausschließlich öffentliche Beispielstationen mit datierter Quellenangabe.
+
+## Doto
+
+Die optionale Wiener Anzeige verwendet die lokal gebündelte [Doto-Schrift](https://github.com/oliverlalan/Doto) unter der [SIL Open Font License 1.1](pwa/vendor/doto/OFL.txt). Die WOFF2-Dateien stammen aus der Google-Fonts-Distribution.
+
+Die 17 zusätzlichen Stationszuordnungen der Badner Bahn gleichen die CC-BY-4.0-Haltepunkte und Linienreferenzen der Wiener Linien mit dem [Betreiberfahrplan der Wiener Lokalbahnen](https://www.wlb.at/fahrplan) ab. Die App enthält daraus nur die Zuordnung der Haltestellen zur Linie.

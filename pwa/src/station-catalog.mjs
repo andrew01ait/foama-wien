@@ -1,4 +1,4 @@
-import {isEnabled,withinRadius} from './core.mjs?v=0.10.2';
+import {badnerBahnRoute,isEnabled,withinRadius} from './core.mjs?v=0.12.18';
 
 export const MODE_LABELS={metro:'U-Bahn',tram:'Tram',bus:'Bus',sbahn:'S-Bahn',regional:'Regional',long:'Fernverkehr'};
 export function stationPriority(stop,settings,learned=[]){
@@ -8,8 +8,12 @@ export function stationPriority(stop,settings,learned=[]){
 }
 export function stationLines(stop,learned=[]){
   const lines=new Map();
-  const hidden=new Set(learned.filter(line=>line.suppressed).map(line=>line.mode+'|'+line.route));
-  for(const line of [...(stop.lines||[]),...learned])if(line?.route&&MODE_LABELS[line.mode]&&!hidden.has(line.mode+'|'+line.route))lines.set(line.mode+'|'+line.route,{route:line.route,mode:line.mode});
+  const routeFor=line=>stop.provider==='wl'?badnerBahnRoute(line.route,line.mode):line.route;
+  const hidden=new Set(learned.filter(line=>line.suppressed).map(line=>line.mode+'|'+routeFor(line)));
+  for(const line of [...(stop.lines||[]),...learned])if(line?.route&&MODE_LABELS[line.mode]){
+    const route=routeFor(line),key=line.mode+'|'+route;
+    if(!hidden.has(key) || (stop.provider==='wl'&&route==='LB'&&line.mode==='tram'&&stop.lines?.some(item=>item.route==='LB'&&item.mode==='tram')))lines.set(key,{route,mode:line.mode});
+  }
   return [...lines.values()].sort((a,b)=>Object.keys(MODE_LABELS).indexOf(a.mode)-Object.keys(MODE_LABELS).indexOf(b.mode)||a.route.localeCompare(b.route,'de-AT',{numeric:true}));
 }
 export function stationMatchesModes(stop,settings,learned=[]){

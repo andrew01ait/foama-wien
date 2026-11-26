@@ -7,3 +7,10 @@ export function googleMapsWalk(destination,manualStart=null){
  if(manualStart)params.set('origin',`${manualStart.lat},${manualStart.lon}`);
  return `https://www.google.com/maps/dir/?${params}`;
 }
+
+export function openStreetMapWalk(destination,from=null){
+ const {lat,lon}=destination;
+ if(!from)return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}`;
+ const params=new URLSearchParams({engine:'fossgis_valhalla_foot',route:`${from.lat},${from.lon};${lat},${lon}`});
+ return `https://www.openstreetmap.org/directions?${params}`;
+}
