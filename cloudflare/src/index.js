@@ -5,6 +5,7 @@ import {pushApi,dispatchDisruptions,activeDisruptionCheck} from './push-service.
 import {pushMcp} from './push-mcp.mjs';
 import {stationLineRegistry} from './line-registry.mjs';
 import {journeyApi} from './journey-service.mjs';
+import {imprintContact} from './imprint-contact.mjs';
 /* Cloudflare Worker: same-origin static PWA, modest WL CORS relay, short-lived QR transfer.
  * Transfer key is NEVER transmitted: only URL fragment on client, and AES-GCM ciphertext here.
  */
@@ -26,6 +27,7 @@ export default {
     const url=new URL(request.url);
     if(['/share-location','/share-target'].includes(url.pathname)&&request.method==='POST')return globalThis.foamaShareRedirect(request);
     if(url.pathname==='/mcp')return pushMcp(request,env);if(!url.pathname.startsWith('/api/')){return env.ASSETS.fetch(request);}
+    if(url.pathname==='/api/impressum/kontakt')return imprintContact(request,env);
     const origin=request.headers.get('Origin');if(origin&&origin!==url.origin){return fail('Nur gleiche Website erlaubt',403);}
     if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'access-control-allow-origin':url.origin,'access-control-allow-methods':'GET,PUT,POST,DELETE,OPTIONS','access-control-allow-headers':'Content-Type','access-control-max-age':'300'}});
     if(env.DB&&!url.pathname.startsWith('/api/transfer/'))ctx.waitUntil(purgeTransfers(env.DB).catch(()=>{}));

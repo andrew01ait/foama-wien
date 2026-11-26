@@ -386,3 +386,36 @@ button.station-line-button.line-unconfirmed>.route-pill,.connection-destination.
 @media(max-width:380px){.warning-disclosure>summary.warning-heading{padding:12px;gap:8px;grid-template-columns:22px minmax(0,1fr) auto 16px}.warning-disclosure .warning-content{padding:0 12px 10px}}
 
 .warning-disclosure .warning-content .traffic-notice:first-child{border-color:var(--notice-border)}
+
+:root[data-app-style="stadtplan"] {
+  --bg: #f2ead7;
+  --surface: #fffcf4;
+  --surface2: #eee5d1;
+  --stroke: #b5a992;
+  --text: #252321;
+  --muted: #655b4d;
+  --mint: #283d93;
+  --mint-deep: #e1e7f9;
+  --amber: #784a08;
+  --red: #b02e26;
+  --shadow: 3px 3px 0 #302922;
+  --stadt-ink: #302922;
+  --stadt-red: #b02e26;
+}
+[data-app-style="stadtplan"] body { background: var(--bg); }
+[data-app-style="stadtplan"] .brand-mark { box-shadow: none; }
+[data-app-style="stadtplan"] :is(.app, dialog:not(.departure-board)) .primary-btn {
+  background: var(--stadt-red);
+  border-color: var(--stadt-ink);
+  border-radius: .55rem;
+  color: white;
+  box-shadow: var(--shadow);
+}
+[data-app-style="stadtplan"] :is(.app, dialog:not(.departure-board)) .primary-btn:disabled { box-shadow: none; }
+[data-app-style="stadtplan"] :is(.app, dialog:not(.departure-board)) :is(.outline-btn, .small-btn, .icon-btn, .journey-search-place) {
+  background: var(--surface);
+  border-color: var(--stadt-ink);
+  border-radius: .55rem;
+  color: var(--text);
+}
+[data-app-style="stadtplan"] :is(.app, dialog:not(.departure-board)) :focus-visible { outline-color: var(--mint); }
