@@ -137,6 +137,7 @@ test('intercity typing narrows station options without querying departures until
 test('own board walking labels use the routed distance and identify the direct-distance fallback', () => {
  const origin = {lat:48.269, lon:16.427}, station = {lat:48.2695, lon:16.428};
  assert.equal(walkingHint(origin, station, 4.5, 435), 'ca. 6 Min. zu Fuß · 435 m');
+ assert.equal(walkingHint(origin, station, 4.5, 435, {compact:true}), 'ca. 6 Min. · 435 m');
  assert.match(walkingHint(origin, station, 4.5), /^\d+ m Luftlinie$/);
  assert.equal(walkingHint(null, station, 4.5, 435), '');
 });

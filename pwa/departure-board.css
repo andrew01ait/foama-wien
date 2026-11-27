@@ -198,6 +198,12 @@ body:has(#departureBoard[open]) { overflow: hidden; }
 .departure-board-layout:has(.custom-board-map-panel:not([hidden])) .departure-board-cards {
   grid-template-columns: minmax(0, 1fr);
 }
+.departure-board-layout:has(.custom-board-map-panel:not([hidden])) .departure-board-rows li {
+  --row-gutter: .85rem;
+  min-height: 3.75rem;
+  padding-block: .48rem;
+}
+.departure-board-layout:has(.custom-board-map-panel:not([hidden])) .board-next-stops { font-size: .775rem; }
 .custom-board-map-panel { min-width: 0; margin-bottom: 1rem; }
 .custom-board-map {
   height: clamp(16rem, 55svh, 29rem);
@@ -207,6 +213,9 @@ body:has(#departureBoard[open]) { overflow: hidden; }
 }
 .custom-board-map .leaflet-tooltip {
   padding: .2rem .38rem;
+  max-width: min(11rem, 40vw);
+  white-space: normal;
+  overflow-wrap: anywhere;
   border-radius: .35rem;
   font-size: .75rem;
   font-weight: 650;
@@ -231,7 +240,7 @@ body:has(#departureBoard[open]) { overflow: hidden; }
 @media (min-width: 58rem) {
   .departure-board-layout:has(.custom-board-map-panel:not([hidden])) {
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr);
     align-items: start;
     gap: clamp(.75rem, 1.75vw, 1.25rem);
   }

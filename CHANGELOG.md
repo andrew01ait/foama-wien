@@ -1,3 +1,7 @@
+## PWA 0.13.7 · Lesbarere Kartenansicht der Abfahrtstafel · 27.11.2026
+
+Die Kartenansicht lässt Platz für die kompakten Distanzlabels rund um die Stationspunkte und zeigt die Abfahrten daneben mit weniger Zeilenabstand.
+
 ## PWA 0.13.6 · Übersichtliche Abfahrtstafeln mit Kartenansicht · 27.11.2026
 
 - Mit „Tafel einstellen“ lassen sich Favoriten, Bahn, Fernbus und eigene Tafeln einheitlich konfigurieren. Bahn- und Fernbusstationen können beim Tippen gefiltert werden.

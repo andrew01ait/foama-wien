@@ -6,13 +6,14 @@ import {boardSymbol} from './board-identity.mjs?v=0.13.4';
 
 const kilometers = new Intl.NumberFormat('de-AT', {maximumFractionDigits: 1});
 
-export function walkingHint(origin, stop, speed, walked) {
+export function walkingHint(origin, stop, speed, walked, {compact = false} = {}) {
  if (!origin || !coordinate(stop)) return '';
  const meters = walked ?? haversineMeters(origin, stop);
  const length = meters >= 1000 ? kilometers.format(meters/1000)+' km' : Math.round(meters)+' m';
  if (walked == null) return length+' Luftlinie';
  const minutes = walkingMinutes(meters, speed);
- return minutes == null ? length : 'ca. '+Math.ceil(minutes)+' Min. zu Fuß · '+length;
+ if (minutes == null) return length;
+ return 'ca. '+Math.ceil(minutes)+' Min.'+(compact ? '' : ' zu Fuß')+' · '+length;
 }
 
 export function mountCustomBoardMap({holder, status, origin, stops, walks, speed, showStation}) {
@@ -35,7 +36,7 @@ export function mountCustomBoardMap({holder, status, origin, stops, walks, speed
   const point = marker.getElement();
   point?.setAttribute('aria-label', [stop.name, hint.textContent].filter(Boolean).join(' · '));
   if (hint.textContent) {
-   const label = text('span', hint.textContent);
+   const label = text('span', walkingHint(origin, stop, speed, route?.distance, {compact:true}));
    if (marker.getTooltip()) marker.setTooltipContent(label);
    else marker.bindTooltip(label, {permanent: true, direction: 'top', offset: [0,-18]});
   } else marker.bindTooltip(text('span', stop.name), {direction: 'top', offset: [0,-18]});
@@ -47,7 +48,7 @@ export function mountCustomBoardMap({holder, status, origin, stops, walks, speed
   if (disposed) return;
   leaflet = L;
   const start = origin || mappedStops[0];
-  map = L.map(holder, {scrollWheelZoom: false, showCurrentPosition: false}).setView([start.lat, start.lon], 15);
+  map = L.map(holder, {scrollWheelZoom: false, showCurrentPosition: false, zoomSnap: .5}).setView([start.lat, start.lon], 15);
   status.textContent = !mappedStops.length ? 'Für diese Tafel sind gerade keine Stationspositionen verfügbar.'
    : mappedStops.length < stops.length ? 'Für einige Stationen fehlen Kartenpunkte.' : '';
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -76,7 +77,8 @@ export function mountCustomBoardMap({holder, status, origin, stops, walks, speed
   }
   const points = (origin ? [origin, ...mappedStops] : mappedStops).map(stop => [stop.lat, stop.lon]);
   map.invalidateSize();
-  map.fitBounds(points, {padding: [38,38], maxZoom: 17, animate: false});
+  const labelPadding = Math.min(92, Math.round(holder.clientWidth * .23));
+  map.fitBounds(points, {padding: [labelPadding,40], maxZoom: 17, animate: false});
  }).catch(() => {
   if (disposed) return;
   map?.remove();
