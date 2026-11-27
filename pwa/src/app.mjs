@@ -29,13 +29,13 @@ import {createAddressLookup} from './address-index.mjs?v=0.12.18';
 import {googleMapsLocation,googleMapsWalk,openStreetMapWalk} from './map-links.mjs?v=0.12.18';
 import {mountPublicPlaceMarkers,publicPlaceKinds,publicPlaceLabel,showNearbyPublicPlaces} from './public-places.mjs?v=0.12.18';
 import {updateTrafficCache,readTrafficCache,saveTrafficCache,mergeTrafficCaches,TRAFFIC_STORAGE_KEY,noticePriorityGroups,trafficAtStation,affectedNoticeLines} from './traffic-info.mjs?v=0.12.18';
-import {createDebugging} from './debugging.mjs?v=0.13.0&r=2';
+import {createDebugging} from './debugging.mjs?v=0.13.1&r=2';
 import {DEFAULTS,MAX_STOP_IDS,mergeSettings,parseWlStopsCsv,parseWlMonitors,normalizeApiDate,modeFromWl,badnerBahnRoute,withinRadius,haversineMeters,walkingMinutes,reachability,countdownMinutes,availableDeparts,railDepartures,dedupeFavorites,favoriteKey,favoriteMatches} from './core.mjs?v=0.12.18';
 import {mergeObservedLines,evidenceForStation} from './line-evidence.mjs?v=0.12.18';
 import {getCatalogue,putCatalogue} from './storage.mjs?v=0.12.18';
 import {departureAtStation,connectionDepartures,connectionRequestIds,lineHasCurrentDeparture,createConnectionNavigation,connectionUrlTarget} from './connection-detail.mjs?v=0.12.18';
 import {createStationVehiclePanel} from './vehicle-strip.mjs?v=0.12.18';
-import {createDepartureBoard} from './departure-board.mjs?v=0.13.0';
+import {createDepartureBoard} from './departure-board.mjs?v=0.13.1';
 const $=id=>document.getElementById(id), escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let notifications=null;
 const warningUi=createWarningPanel($('warningPanel'));
@@ -43,13 +43,13 @@ const timetable=createTimetable();
 let plannedDepartures=[],scheduleRequest=null,regionalRequest=null,regionalRetry=0,regionalCycle=0;const cityLoads=new Map();
 let walkingMatrixRequest=null,nearbyPinMap=null,nearbyPinRadius=null,renderNearbyPinStations=null,nearbyPinGeneration=0;
 let renderNearbyPinPlaces;
-const appUpdates=createAppUpdates({version:'0.13.0'});
+const appUpdates=createAppUpdates({version:'0.13.1'});
 const keys={settings:'foama.settings.v1',favorites:'foama.favorites.v1',stops:'foama.stops.v1',rail:'foama.rail.v1',departures:'foama.departures.v1',lines:'foama.stationLines.v1'};
 function datasetDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(Error('IndexedDB fehlt'));const request=indexedDB.open('foama-wien',1);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('datasets'))db.createObjectStore('datasets');};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
 async function datasetGet(key){let db;try{db=await datasetDB();return await new Promise((resolve,reject)=>{const tx=db.transaction('datasets','readonly'),request=tx.objectStore('datasets').get(key);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error);});}catch{return null;}finally{db?.close();}}
 async function datasetPut(key,value){const db=await datasetDB();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('datasets','readwrite');tx.objectStore('datasets').put(value,key);tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error);});}finally{db.close();}}
 function retrieve(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
-const state={settings:mergeSettings(retrieve(keys.settings,{})),favorites:dedupeFavorites(retrieve(keys.favorites,[])),stops:[],rail:null,position:null,manual:false,nearby:[],expanded:new Set(),departures:[],fetchError:'',locationError:'',routes:new Map(),lastWlFetch:0,lastRefresh:null,watchId:null,timer:null,renderTimer:null,fetchLock:false,mode:'',transfer:null,config:{apiBase:'',version:'0.13.0'},idleMode:false,stopsUnavailable:false,lastQueryKey:'',nextFetchTimer:null,lastRouteAt:0,lastWlData:[],map:null,liveSource:'auto'};
+const state={settings:mergeSettings(retrieve(keys.settings,{})),favorites:dedupeFavorites(retrieve(keys.favorites,[])),stops:[],rail:null,position:null,manual:false,nearby:[],expanded:new Set(),departures:[],fetchError:'',locationError:'',routes:new Map(),lastWlFetch:0,lastRefresh:null,watchId:null,timer:null,renderTimer:null,fetchLock:false,mode:'',transfer:null,config:{apiBase:'',version:'0.13.1'},idleMode:false,stopsUnavailable:false,lastQueryKey:'',nextFetchTimer:null,lastRouteAt:0,lastWlData:[],map:null,liveSource:'auto'};
 Object.assign(state,{locationData:{},locationPhase:'ready',locationInfo:{phase:'ready'},nearbyAnchor:null,addressLookup:null,bundledStops:[],learnedLines:retrieve(keys.lines,{}),apiFailures:0,retryAt:0,batchCycle:0,queriedIds:new Set(),platformChecks:new Map(),positionMap:null});
 const themeControl=createThemeController({preference:state.settings.theme});
 applyDepartureDisplay(state.settings.departureDisplay);
@@ -69,6 +69,11 @@ const board = createDepartureBoard({
   .filter(entry => entry.stop && stopCity(entry.stop) === state.cityProfile.id),
  getCity: () => state.cityProfile.id,
  getDepartures: displayDepartures,
+ getSettings: () => state.settings,
+ async loadUrban(city) {
+  await ensureCityStops(city);
+  return state.stops.filter(stop => stopCity(stop) === city && stop.provider !== 'rail');
+ },
  getReserve: () => state.settings.buffer,
  getError: stop => stop.provider === 'transitous' ? state.regionalError : state.fetchError,
  badge: routeBadge,
@@ -78,8 +83,9 @@ const board = createDepartureBoard({
   if (kind === 'favorites') {
    for (const key of ['verkehr', 'stadt', 'station']) url.searchParams.delete(key);
   } else {
-   url.searchParams.set('verkehr', kind === 'rail' ? 'bahn' : 'fernbus');
+   url.searchParams.set('verkehr', kind === 'custom' ? 'eigen' : kind === 'rail' ? 'bahn' : 'fernbus');
    if (city) url.searchParams.set('stadt', city);
+   else url.searchParams.delete('stadt');
    if (station) url.searchParams.set('station', station);
    else url.searchParams.delete('station');
   }

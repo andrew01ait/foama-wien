@@ -103,3 +103,18 @@ test('FlixBus matches the direct prediction by trip, service day and exact board
  assert.equal(merged[2].source,'gtfs');
  assert.equal(mergeBoardRows([merged[0]], [{...base, source:'trainboard', realtime:time(12), actual:time(12)}])[0].source,'flix-rt');
 });
+
+test('destination filtering searches scheduled intermediate stops before trimming a busy board', async () => {
+ const station = catalogue.stations.find(item => item.name === 'Wien Siemensstraße' && item.kind === 'rail');
+ const tables = await Promise.all(['rail-wien-2026','rail-wien-2027'].map(timetable));
+ const now = Date.parse('2026-11-27T08:00:00+01:00');
+ const env = {INTERCITY_CATALOG: catalogue, INTERCITY_DATA: async () => tables};
+ const query = new URLSearchParams({station: station.id, ziel: 'Wien Handelskai'});
+ const request = new Request('https://board-test.example/api/intercity/board?' + query);
+ const response = await intercityApi(request, env, {now, cache:null});
+ assert.equal(response.status,200);
+ const {departures} = await response.json();
+ assert.ok(departures.length > 4);
+ assert.ok(departures.some(row => !row.towards.includes('Handelskai') && row.calls.includes('Wien Handelskai')));
+ assert.ok(departures.every(row => row.towards.includes('Handelskai') || row.calls.includes('Wien Handelskai')));
+});

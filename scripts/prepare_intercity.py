@@ -197,6 +197,18 @@ def extract(input_path, kind, name, since, stations, urban_catalog, tracks):
             if stop_id in chosen and row.get('pickup_type') != '1' and row['departure_time']:
                 board_events[trip_id].append(row)
         days, calendar = load_calendar(feed, {trips[trip]['service_id'] for trip in board_events}, since, timezone)
+        calls_by_trip = defaultdict(list)
+        if kind in ('rail', 'coach'):
+            for row in rows(feed, 'stop_times'):
+                trip_id, stop_id = row['trip_id'], row['stop_id']
+                if trip_id not in board_events or trips[trip_id]['service_id'] not in calendar:
+                    continue
+                if stop_id not in all_stops or row.get('drop_off_type') == '1':
+                    continue
+                stop = all_stops[stop_id]
+                parent = all_stops.get(stop['parent_station'], stop)
+                stop_name = parent['stop_name'].strip()
+                calls_by_trip[trip_id].append((int(row['stop_sequence']), DISPLAY_NAMES.get(stop_name, stop_name)))
         output = defaultdict(list)
         for trip_id, events in board_events.items():
             trip = trips[trip_id]
@@ -206,6 +218,7 @@ def extract(input_path, kind, name, since, stations, urban_catalog, tracks):
             mode, route, agency_id = routes[trip['route_id']]
             line = label(route, trip, mode)
             last_sequence, last_stop = termini[trip_id]
+            calls = sorted(calls_by_trip.get(trip_id, ()))
             headsign = trip['trip_headsign'].strip() or all_stops[last_stop]['stop_name'].strip()
             for row in events:
                 sequence = int(row['stop_sequence'])
@@ -215,9 +228,11 @@ def extract(input_path, kind, name, since, stations, urban_catalog, tracks):
                 station_id, city, stop, station_name = chosen[stop_id]
                 platform = all_stops[stop_id].get('platform_code', '').strip() or tracks.get(stop_id, '')
                 destination = row.get('stop_headsign', '').strip() or headsign
-                output[station_id].append((service, seconds(row['departure_time']), line, destination, platform,
+                next_stops = tuple(dict.fromkeys(stop_name for index, stop_name in calls if index > sequence))
+                event = (service, seconds(row['departure_time']), line, destination, platform,
                                            trip_id if kind == 'coach' else '', stop_id if kind == 'coach' else '', sequence if kind == 'coach' else 0,
-                                           mode, agency[agency_id]['agency_name']))
+                         mode, agency[agency_id]['agency_name'])
+                output[station_id].append(event if kind == 'urban' else (*event, next_stops, route))
                 if kind == 'urban':
                     identity = local_identity(stop_id)
                     item = urban_catalog.setdefault(station_id, {
@@ -246,10 +261,17 @@ def extract(input_path, kind, name, since, stations, urban_catalog, tracks):
         for (city, shard), boards in sorted(by_city.items()):
             file = f'{kind}-{city}-{name}' if shard is None else f'{kind}-{city}-{name}-{shard}'
             used = {event[0] for events in boards.values() for event in events}
-            strings = sorted({event[i] for events in boards.values() for event in events for i in (2, 3, 4, 5, 6, 8, 9)})
+            paths = sorted({event[10] for events in boards.values() for event in events if len(event) > 10})
+            path_index = {path: index for index, path in enumerate(paths)}
+            words = {event[i] for events in boards.values() for event in events for i in (2, 3, 4, 5, 6, 8, 9)}
+            words.update(event[11] for events in boards.values() for event in events if len(event) > 11)
+            strings = sorted(words.union(name for path in paths for name in path))
             string_index = {value: index for index, value in enumerate(strings)}
             data = {'days': days, 'calendar': {key: calendar[key] for key in sorted(used)}, 'strings': strings,
-                    'stations': {key: [[value if i in (0, 1, 7) else string_index[value] for i, value in enumerate(event)] for event in events] for key, events in sorted(boards.items())}}
+                    'stations': {key: [[value if i in (0, 1, 7) else path_index[value] if i == 10 else string_index[value]
+                                        for i, value in enumerate(event)] for event in events] for key, events in sorted(boards.items())}}
+            if paths:
+                data['paths'] = [[string_index[value] for value in path] for path in paths]
             dest = BOARDS / (file + '.json.gz')
             written.add(dest)
             dest.write_bytes(gzip.compress(compact(data).encode(), mtime=0))

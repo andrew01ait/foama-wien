@@ -11,6 +11,16 @@ Bahn und Fernbus haben je einen Reiter in der Abfahrtstafel der Smartphone-PWA. 
 
 Die Tafel zeigt die 12 nächsten Abfahrten. Datum und Uhrzeit entsprechen der Zeitzone `Europe/Vienna`. Fahrten nach Mitternacht können zum vorhergehenden GTFS-Betriebstag gehören. Ein aktueller Fahrplan bleibt auch bei ausgefallener Live-Quelle abrufbar. Die Tafel erneuert ihre Abfrage jede Minute bei sichtbarer App. Trainboard- und FlixBus-Antworten werden serverseitig kurz wiederverwendet. Die Datenquellen benötigen in diesem Aufbau weder Schlüssel noch Benutzerkonten.
 
+## Eigene Tafeln und Fahrtdetails
+
+Unter **Abfahrtstafel → Eigene Tafeln** lassen sich benannte Tafeln mit bis zu sechs Stationseinträgen speichern. Jeder Eintrag kann Stadtverkehr, Bahn oder Fernbus zeigen. Die Filter für Linie, Zugnummer und Ziele gelten pro Eintrag. Mehrere Ziele werden durch Kommas getrennt. Bei Bahn und FlixBus berücksichtigt Foama auch planmäßige Zwischenhalte zum Aussteigen. Für Live-Fahrten ohne bekannte Haltefolge ist das gemeldete Ziel durchsuchbar.
+
+Der optionale Startpunkt lässt sich als Adresse suchen oder auf der Karte wählen. Die Tafel zeigt Gehzeiten anhand des in Foama gewählten Gehtempos. Foama nutzt den vorhandenen Fußwegdienst für den Start- und Stationspunkt. Bei fehlender Route steht die Luftlinie dabei. Name, Stationsauswahl und Startpunkt werden im Browser gespeichert.
+
+Über eine einzelne Abfahrt sind die bekannten Zeiten, der Betreiber, Gleis oder Steig, planmäßige Folgehalte und je nach Fahrt eine Betreiber-Auskunft erreichbar. **Fernbus** umfasst derzeit FlixBus. Trainboard dient dort als zweite Bezugsquelle für FlixBus.
+
+Die Verkehrsmittel-Auswahl unter **In der Nähe** gilt für Haltestellen und Abfahrten des Stadtprofils. S-Bahn, Regional und Fernverkehr filtern vorhandene Eisenbahndaten. Der gebündelte Wiener Stadtmonitor basiert auf Wiener-Linien-Halten. Die österreichischen Bahnhofstafeln sind über das Zug-Symbol erreichbar und haben eigene Filter.
+
 ## Fahrplan aktualisieren
 
 Der Import übernimmt nur die Stationen und Fahrten im Foama-Gebiet und berücksichtigt Kalendertage, Ausnahmen, Einstieg und Endstationen. Die veröffentlichten Fahrplanstände sind im Bahnhof- und Fernbus-Endpunkt über `validUntil` sichtbar. Gültige Jahresfahrpläne dürfen sich zeitlich ergänzen. Alte erzeugte Jahresdateien werden beim Import entfernt.

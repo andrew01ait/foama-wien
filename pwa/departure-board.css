@@ -6,13 +6,14 @@
 }
 
 :root dialog.departure-board {
-  --board-background: #0d1519;
-  --board-panel: #152126;
-  --board-border: #34454b;
-  --board-text: #eef4f1;
-  --board-muted: #aebfbc;
-  --board-amber: #f7e895;
-  --board-font: Doto, ui-monospace, monospace;
+  --board-background: var(--bg);
+  --board-panel: var(--surface);
+  --board-border: var(--stroke);
+  --board-text: var(--text);
+  --board-muted: var(--muted);
+  --board-amber: var(--mint);
+  --board-live: var(--mint);
+  --board-font: system-ui, sans-serif;
   position: fixed;
   inset: 0;
   width: 100%;
@@ -25,7 +26,7 @@
   border-radius: 0;
   background: var(--board-background);
   color: var(--board-text);
-  color-scheme: dark;
+  color-scheme: inherit;
   box-shadow: none;
   overscroll-behavior: contain;
 }
@@ -38,7 +39,7 @@ body:has(#departureBoard[open]) { overflow: hidden; }
   min-height: 100%;
   padding: max(var(--board-gutter), env(safe-area-inset-top)) max(var(--board-gutter), env(safe-area-inset-right))
     max(var(--board-gutter), env(safe-area-inset-bottom)) max(var(--board-gutter), env(safe-area-inset-left));
-  background: radial-gradient(ellipse at 50% 0%, #1a2a2e 0%, var(--board-background) 32rem);
+  background: radial-gradient(ellipse at 50% 0%, var(--surface2), var(--board-background) 32rem);
 }
 
 .departure-board[data-board-view="rail"] .departure-board-shell,
@@ -50,6 +51,7 @@ body:has(#departureBoard[open]) { overflow: hidden; }
 .departure-board-settings,
 .departure-board-views,
 .departure-board-stations,
+.board-custom-tools,
 .departure-board-status {
   width: min(100%, var(--board-width));
   margin-inline: auto;
@@ -71,6 +73,7 @@ body:has(#departureBoard[open]) { overflow: hidden; }
   gap: .625rem;
 }
 
+.departure-board-brand { min-width: 0; }
 .departure-board-brand img { width: 2.5rem; height: 2.5rem; border-radius: .55rem; }
 .departure-board-actions { flex-wrap: wrap; }
 
@@ -78,6 +81,7 @@ body:has(#departureBoard[open]) { overflow: hidden; }
   margin: 0;
   font-size: clamp(1.2rem, 3.1vw, 2.15rem);
   letter-spacing: -.025em;
+  overflow-wrap: anywhere;
 }
 
 .departure-board-clock {
@@ -167,7 +171,7 @@ body:has(#departureBoard[open]) { overflow: hidden; }
   border: 1px solid var(--board-border);
   border-radius: .85rem;
   background: var(--board-panel);
-  box-shadow: 0 .8rem 1.75rem #0002;
+  box-shadow: var(--shadow);
 }
 
 .departure-board-card header {
@@ -187,6 +191,7 @@ body:has(#departureBoard[open]) { overflow: hidden; }
 }
 .departure-board-columns { display: none; }
 .departure-board-rows li {
+  position: relative;
   grid-template-columns: 3.6rem minmax(0, 1fr) auto;
   grid-template-areas: "line destination minutes" "line source minutes";
   gap: .25rem clamp(.45rem, 1.4vw, .9rem);
@@ -211,8 +216,9 @@ body:has(#departureBoard[open]) { overflow: hidden; }
   font-variant-numeric: tabular-nums;
 }
 .departure-board-quality { font-size: .68rem; font-weight: 750; letter-spacing: .045em; }
-.departure-board-quality[data-quality="LIVE"] { color: #a9e5bf; }
-.departure-board-quality[data-quality="ÄLTER"] { color: #f3ca8f; }
+.departure-board-quality[data-quality="LIVE"] { color: var(--board-live); }
+.departure-board-quality[data-quality="ÄLTER"] { color: var(--amber); }
+.departure-board-quality[data-quality="Fällt aus"] { color: var(--red); }
 
 .departure-board-minutes {
   grid-area: minutes;
@@ -271,9 +277,9 @@ body:has(#departureBoard[open]) { overflow: hidden; }
   font-size: .92rem;
 }
 .departure-board-views button[aria-pressed="true"] {
-  background: #b5f4d7;
-  border-color: #b5f4d7;
-  color: #123327;
+  background: var(--mint-deep);
+  border-color: var(--mint);
+  color: var(--mint);
   font-weight: 700;
 }
 .departure-board-stations {
@@ -285,35 +291,114 @@ body:has(#departureBoard[open]) { overflow: hidden; }
 }
 .departure-board-stations[hidden],
 .departure-board-settings[hidden] { display: none; }
-.departure-board-stations label {
+.departure-board-stations label, .board-field, .board-custom-tools label, .board-fields label {
   display: grid;
   gap: .25rem;
   min-width: 0;
   font-size: .85rem;
 }
-.departure-board-stations select {
+.departure-board-stations select, .board-custom-tools select, .board-field input, .board-fields :is(input, select) {
   min-width: 0;
   min-height: 2.6rem;
-  background: #1b374b;
-  border: 1px solid #6b899c;
+  background: var(--surface);
+  border: 1px solid var(--stroke);
   border-radius: .55rem;
-  color: #f2f7fa;
+  color: var(--text);
   padding: .3rem .45rem;
   font: inherit;
-  color-scheme: dark;
 }
 #intercityStatus { grid-column: 1/-1; font-size: .9rem; margin: 0; }
 #intercityStatus:empty { display: none; }
 .departure-board-intercity { display: block; }
-.intercity-card .departure-board-destination small {
+.departure-board-destination small {
   display: block;
-  font-weight: 500;
-  margin-top: .15rem;
+  font: 500 .83rem/1.25 system-ui, sans-serif;
+  margin-top: .2rem;
 }
-.intercity-line { text-wrap: balance; color: #b5f4d7; }
-.intercity-in { white-space: nowrap; text-align: right; }
-.intercity-card .departure-board-rows li,
-.intercity-card .departure-board-columns {
-  grid-template-columns: minmax(3.1rem,.65fr) minmax(0,3fr) minmax(3.75rem,.75fr) minmax(3.1rem,.65fr);
+.board-service { color: var(--board-amber); overflow-wrap: anywhere; }
+.board-trip-link {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+  cursor: pointer;
 }
-.intercity-card [data-quality="Fällt aus"] { color: #ffd1ca; }
+.departure-board-rows li:has(.board-trip-link:is(:hover, :focus-visible)) .departure-board-destination > strong {
+  text-decoration: underline;
+  text-underline-offset: .16em;
+}
+
+:root[data-app-style="stadtplan"] .departure-board-card { border-color: var(--stadt-ink); }
+:root[data-app-style="stadtplan"] .departure-board-brand h1 { letter-spacing: -.04em; }
+:root[data-app-style="stadtplan"] :is(.departure-board-header, .board-subdialog .dialog-title) { border-bottom: 2px solid var(--stadt-ink); }
+:root[data-departure-display="matrix"] .departure-board-rows {
+  background: var(--display-background);
+  color: var(--display-light);
+  --board-muted: var(--display-text);
+  --board-amber: var(--display-light);
+  --board-border: var(--display-border);
+  --board-live: #a7ebbe;
+  --board-font: var(--display-type);
+  --amber: #ffcf83;
+  --red: #ffabab;
+}
+:root[data-departure-display="matrix"] .departure-board-rows :is(.board-service, .departure-board-destination > strong, .departure-board-source time, .route-pill) {
+  font: 850 1rem/1.2 var(--display-type);
+  color: var(--display-light);
+}
+:root[data-departure-display="matrix"] .departure-board-rows .route-pill { background: transparent; }
+
+.board-wide { grid-column: 1 / -1; }
+.board-custom-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: end;
+  margin-block: .7rem 1rem;
+}
+.board-custom-tools label { min-width: min(13rem, 100%); }
+#customBoardOrigin { flex-basis: 100%; color: var(--muted); margin: 0; font-size: .9rem; }
+#customBoardOrigin:empty, .board-subdialog p:empty, #boardStationStatus:empty { display: none; }
+#intercityFilterDetails { margin-top: .25rem; }
+#intercityFilterDetails summary, .board-subdialog summary { cursor: pointer; font-weight: 700; padding-block: .4rem; }
+#intercityFilterDetails form { margin-top: .4rem; }
+.board-subdialog {
+  width: min(100% - 1rem, 38rem);
+  color: var(--text);
+  background: var(--surface);
+}
+.board-subdialog .dialog-title { align-items: start; }
+.board-subdialog h2 { overflow-wrap: anywhere; }
+.board-subdialog h3 { margin-bottom: .5rem; }
+.board-editor #boardEditorForm > * + * { margin-top: .8rem; }
+.board-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem .75rem;
+}
+.board-editor-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .55rem; }
+.board-editor-actions button { min-height: 2.55rem; }
+.board-editor-stations { list-style: none; padding: 0; margin: 0; }
+.board-editor-stations li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem;
+  padding: .55rem 0;
+  border-bottom: 1px solid var(--stroke);
+}
+.board-editor-stations li > div { flex: 1 1 8rem; }
+.board-editor-stations small { display: block; color: var(--muted); overflow-wrap: anywhere; }
+#boardAddressMatches { display: grid; gap: .3rem; }
+#boardAddressMatches button { text-align: left; }
+#boardOriginMapHolder { height: min(55dvh, 25rem); width: 100%; min-height: 12rem; background: var(--surface2); }
+#boardOriginMapHolder .journey-map-popup { display: grid; gap: .55rem; }
+.board-trip-facts { display: grid; gap: .45rem; margin: 0; padding-block: .75rem; }
+.board-trip-facts > div { display: grid; grid-template-columns: minmax(4.8rem, 1fr) minmax(0, 2fr); gap: .65rem; }
+.board-trip-facts dt { color: var(--muted); }
+.board-trip-facts dd { margin: 0; overflow-wrap: anywhere; font-weight: 650; }
+#boardTripContent > a { display: inline-flex; margin-block: .6rem; }
+@media (max-width: 27rem) {
+  .board-editor .board-fields { grid-template-columns: minmax(0, 1fr); }
+}

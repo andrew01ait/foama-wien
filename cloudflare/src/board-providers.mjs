@@ -124,7 +124,9 @@ export function realtimeBoard(payload, {stationId, kind, now}) {
   if (!route || !towards) continue;
   departures.push({
    route, towards, mode, scheduled, actual, realtime: realtime || null, cancelled, source: 'trainboard',
-   number: str(row.tripNumber, 32), operator: str(row.operator, 100),
+   number: str(row.tripNumber, 32),
+   ...(Array.isArray(row.via) && row.via.length ? {calls: row.via.map(stop => str(stop?.name || stop)).filter(Boolean).slice(0, 40)} : {}),
+   operator: str(row.operator, 100),
    platform: str(row.platformNormalized || row.platform?.name || row.platform, 24),
    barrierFree: [true, 'ACCESSIBLE'].includes(row.vehicle?.wheelchairAccessible) ? true : null,
    fetchedAt: new Date(at).toISOString(),
@@ -166,7 +168,9 @@ export function mergeBoardRows(scheduledRows, updates) {
   });
   if (candidates.length === 1) {
    const {i} = candidates[0];
-   if (rows[i].source !== 'flix-rt') rows[i] = {...rows[i], ...update, platform: update.platform || rows[i].platform};
+   const before = rows[i];
+   if (before.source !== 'flix-rt') rows[i] = {...before, ...update, platform: update.platform || before.platform,
+    scheduledRoute: before.route, operator: before.operator || update.operator, calls: before.calls || update.calls};
   } else if (!rows.some(row => sameTime(row) && (row.mode === 'rail' && trainNumber(row) && trainNumber(row) === trainNumber(update) ||
      normalizedLine(row.route) === normalizedLine(update.route) && normalizedName(row.towards) === normalizedName(update.towards)))) {
    rows.push(update);

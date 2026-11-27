@@ -1,0 +1,38 @@
+const text = (value, max = 90) => typeof value === 'string' ? value.trim().slice(0, max) : '';
+
+export function boardFilters(line, destinations) {
+ const names = typeof destinations === 'string' ? destinations.split(',') : Array.isArray(destinations) ? destinations : [];
+ return {line: text(line, 40), destinations: [...new Set(names.map(name => text(name)).filter(Boolean))].slice(0, 5)};
+}
+
+function stationWords(value) {
+ return text(value, 250).toLowerCase().replace(/ß/g, 'ss').normalize('NFKD').replace(/\p{Diacritic}/gu, '')
+  .replace(/\b(vienna|salzburg south)\b/g, name => name === 'vienna' ? 'wien' : 'salzburg sud')
+  .replace(/\b(hbf|central station)\b/g, 'hauptbahnhof')
+  .replace(/\b(bahnhof|bahnhst|bahnhaltestelle)\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+const lineKey = value => text(value).toLowerCase().replace(/^(flixbus|stadtbus|regionalbus)\s+/, '').replace(/\s+/g, '');
+
+export function matchesBoardFilters(row, {line, destinations}) {
+ if (line) {
+  const key = lineKey(line);
+  const lines = [row.route, row.lineName, row.scheduledRoute, row.number].filter(Boolean).map(lineKey);
+  if (!lines.includes(key) && ![row.route, row.scheduledRoute].some(value =>
+   /^[a-z]+$/i.test(key) && new RegExp('^' + key + '[0-9]').test(lineKey(value)) ||
+   /^\d+$/.test(key) && lineKey(value).match(/[a-z](\d+)$/)?.[1] === key)) return false;
+ }
+ if (!destinations.length) return true;
+ const stops = [row.towards, ...(row.calls || [])].map(name => ' ' + stationWords(name) + ' ');
+ return destinations.some(name => {
+  const words = stationWords(name);
+  return words && stops.some(stop => stop.includes(' ' + words + ' '));
+ });
+}
+
+export function intercityBoardUrl(station, filters = boardFilters()) {
+ const query = new URLSearchParams({station});
+ if (filters.line) query.set('linie', filters.line);
+ for (const destination of filters.destinations) query.append('ziel', destination);
+ return './api/intercity/board?' + query;
+}

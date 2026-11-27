@@ -16,6 +16,7 @@
 - Unter „In der Nähe“ lässt sich der Ausgangspunkt zwischen aktuellem Standort und einem Kartenpunkt umschalten. Stationen, Linien und Abfahrten folgen dem gewählten Suchradius.
 - Öffentliche WCs und Trinkwasserspender lassen sich getrennt einblenden. Der Einstieg steht bei der Standortkarte und nutzt den eingestellten Suchradius. „Fußweg anzeigen“ zeichnet die Route in Foama ein.
 - Abfahrtstafel für bis zu drei Favoriten mit farbigen Linien, Wiener Punktschrift für den Countdown, Datenstand und einstellbarer Gehzeit und Reserve pro Haltestelle. Auf breiten Fenstern stehen mehrere Favoriten nebeneinander.
+- Eigene Abfahrtstafeln mit frei benennbaren Stationsgruppen, Filtern und optionalem Kartenstartpunkt für Gehzeiten.
 - Bahn- und FlixBus-Abfahrtstafeln für alle fünf Städte, mit Fahrplan, Prognose und Gleis oder Bussteig, sofern bekannt. Siehe [Datenquellen und Fahrplanimport](docs/intercity.md).
 - Innsbruck mit Bus und Tram. Der Salzburger Stadtmonitor zeigt Live-Prognosen für den OBus.
 - Zusätzliches Farbschema „Retro“ unter Einstellungen → Darstellung.
@@ -33,7 +34,7 @@
 - Kompakte Einstellungen mit aufklappbaren Themen und Erklärungen direkt bei der Option.
 - Uhr mit getrennten Routen-/Stationsfavoriten je Stadt, bleibender Hauptnavigation in A nach B, Updatevorschau, bestätigtem Download und optionalem Ultra-Sparmodus.
 
-Aktueller App-Stand **PWA 0.13.0 und Wear 0.9.3**, nativer Versionscode **34**. Versionen stehen verbindlich in [PWA-Konfiguration](pwa/config.json), [Uhr-Konfiguration](wear/build-config.json) und [Updatefeed](pwa/update.json). [STATUS.md](STATUS.md) nennt Grenzen und offene Arbeiten.
+Aktueller App-Stand **PWA 0.13.1 und Wear 0.9.3**, nativer Versionscode **34**. Versionen stehen verbindlich in [PWA-Konfiguration](pwa/config.json), [Uhr-Konfiguration](wear/build-config.json) und [Updatefeed](pwa/update.json). [STATUS.md](STATUS.md) nennt Grenzen und offene Arbeiten.
 
 ## Entwicklung starten
 

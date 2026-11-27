@@ -1,12 +1,12 @@
-import {countdownMinutes, favoriteKey, favoriteMatches, reachability} from './core.mjs?v=0.12.18';
-import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.13.0';
+import {favoriteKey, favoriteMatches, reachability} from './core.mjs?v=0.12.18';
+import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.13.1';
+import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.13.1';
+import {createCustomBoard} from './custom-board.mjs?v=0.13.1';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
 
 const MAX_FAVORITES = 3;
 const MAX_DEPARTURES = 4;
 const STORAGE_KEY = 'foama.abfahrtstafel.v1.';
-const clock = new Intl.DateTimeFormat('de-AT', {timeZone: 'Europe/Vienna', hour: '2-digit', minute: '2-digit'});
-const escape = value => String(value ?? '').replace(/[&<>"']/g, character => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[character]);
 const minutes = (value, maximum) => Number.isInteger(value) && value >= 0 && value <= maximum ? value : null;
 
 export function departuresForBoard(entry, departures, {walking, reserve, reachableOnly, quality, now = Date.now()}) {
@@ -46,7 +46,7 @@ function readPreferences(storageKey, entries, store) {
 }
 
 export function createDepartureBoard({dialog, getEntries, getCity, getDepartures, getReserve, getError,
- badge, quality, onVisibility, onTargets, onBoardSelection = () => {}, store = globalThis.localStorage}) {
+ badge, quality, onVisibility, onTargets, loadUrban, getSettings, onBoardSelection = () => {}, store = globalThis.localStorage}) {
  const details = dialog.querySelector('#boardSettings');
  const list = dialog.querySelector('#boardChoices');
  const times = dialog.querySelector('#boardWalkingTimes');
@@ -56,27 +56,41 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
  const fullscreenStatus = dialog.querySelector('#boardStatus');
  const boardClock = dialog.querySelector('#boardClock');
  const views = dialog.querySelector('#boardViews');
- const intercity = createIntercityBoard({dialog, getCity, onSelection: onBoardSelection, store});
+ const title = dialog.querySelector('#boardTitle');
+ const document = dialog.ownerDocument;
+ const renderCards = createBoardCards(grid, badge, createTripDetails(document.getElementById?.('boardTripDetails')));
+ const intercity = createIntercityBoard({dialog, getCity, onSelection: onBoardSelection, renderCards, store});
+ const custom = document.getElementById?.('customBoardTools') && createCustomBoard({
+  dialog, getCity, getDepartures, getError, getSettings, loadUrban, quality, onTargets, renderCards, store,
+  setTitle: value => { title.textContent = value; },
+ });
+ let kind = 'favorites';
  function selectView(value, options) {
-  const kind = boardKind(value);
+  kind = boardKind(value);
   dialog.dataset.boardView = kind;
   for (const button of views.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.boardView === kind));
   details.hidden = kind !== 'favorites';
-  dialog.querySelector('#boardTitle').textContent = kind === 'favorites' ? 'Meine Abfahrtstafel' : 'Abfahrtstafel';
-  grid.classList.toggle('departure-board-intercity', kind !== 'favorites');
-  intercity.show(kind, options);
-  if (kind === 'favorites') onBoardSelection({kind});
+  title.textContent = kind === 'favorites' ? 'Meine Abfahrtstafel' : 'Abfahrtstafel';
+  grid.classList.toggle('departure-board-intercity', kind === 'rail' || kind === 'coach');
+  intercity.close();
+  custom?.close();
+  if (kind === 'rail' || kind === 'coach') intercity.show(kind, options);
+  else {
+   onBoardSelection({kind});
+   if (kind === 'custom') custom?.show();
+  }
  }
  views.addEventListener('click', event => {
   const tab = event.target.closest('button[data-board-view]');
-  if (!tab || tab.dataset.boardView === intercity.kind) return;
+  if (!tab || tab.dataset.boardView === kind) return;
   selectView(tab.dataset.boardView);
   render();
   onTargets();
  });
  let entries = [], config, storageKey;
  const selected = () => config?.selected.map(key => entries.find(entry => favoriteKey(entry.favorite) === key)).filter(Boolean) || [];
- const targets = () => intercity.kind === 'favorites' ? [...new Map(selected().map(({stop}) => [stop.id, stop])).values()] : [];
+ const targets = () => kind === 'favorites' ? favoriteTargets() : kind === 'custom' ? custom?.targets() || [] : [];
+ const favoriteTargets = () => [...new Map(selected().map(({stop}) => [stop.id, stop])).values()];
  const save = () => { try { store.setItem(storageKey, JSON.stringify(config)); } catch {} };
  const timing = stop => ({walking: config.timings[stop.id]?.walking ?? null, reserve: config.timings[stop.id]?.reserve ?? Math.round(getReserve())});
 
@@ -85,14 +99,15 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
   const now = Date.now();
   boardClock.dateTime = new Date(now).toISOString();
   boardClock.textContent = clock.format(now);
-  if (intercity.kind !== 'favorites') { intercity.render(now); return; }
+  if (kind === 'custom') { custom?.render(now); return; }
+  if (kind !== 'favorites') { intercity.render(now); return; }
   const choices = selected();
   if (!choices.length) {
-   grid.innerHTML = '<p class="departure-board-empty">'+(entries.length ? 'Wähle oben bis zu drei Favoriten aus.' : 'Speichere zuerst eine Haltestelle oder Linie als Favorit.')+'</p>';
+   renderCards(entries.length ? 'Wähle oben bis zu drei Favoriten aus.' : 'Speichere zuerst eine Haltestelle oder Linie als Favorit.');
    return;
   }
   const departures = getDepartures();
-  grid.innerHTML = choices.map(entry => {
+  renderCards(choices.map(entry => {
    const walk = timing(entry.stop);
    const rows = departuresForBoard(entry, departures, {...walk, reachableOnly: config.reachableOnly, quality, now});
    const sourceTime = Math.max(...rows.map(({departure}) => Date.parse(departure.fetchedAt)).filter(Number.isFinite));
@@ -100,13 +115,9 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
    const status = config.reachableOnly && walk.walking === null ? 'Gehzeit in den Tafel-Einstellungen eintragen.'
     : getError(entry.stop) ? 'Aktuelle Abfahrten sind gerade nicht verfügbar.'
     : config.reachableOnly ? 'Derzeit keine erreichbare Abfahrt verfügbar.' : 'Derzeit keine Abfahrt verfügbar.';
-   const headings = '<div class="departure-board-columns" aria-hidden="true"><span>Linie</span><span>Richtung</span><span>Abfahrt</span><span>In</span></div>';
-   const content = rows.length ? headings + '<ul class="departure-board-rows" role="list">'+rows.map(({departure, when, label}) => {
-    const count = countdownMinutes(departure.actual, now);
-    return `<li><span class="departure-board-line">${badge(departure.route, departure.mode)}</span><strong class="departure-board-destination">${escape(departure.towards)}</strong><span class="departure-board-source"><time datetime="${escape(departure.actual)}">${clock.format(when)}</time><span class="departure-board-quality" data-quality="${escape(label)}">${escape(label)}</span></span><strong class="departure-board-minutes"><span aria-hidden="true">${count}<span class="departure-board-minute-unit"> min</span></span><span class="departure-board-sr-only">In ${count} ${count === 1 ? 'Minute' : 'Minuten'}</span></strong></li>`;
-   }).join('')+'</ul>' : '<p class="departure-board-empty">'+status+'</p>';
-   return `<section class="departure-board-card"><header><h2>${escape(entry.stop.name)}</h2>${title?'<p>'+escape(title)+'</p>':''}</header>${content}${Number.isFinite(sourceTime)?'<p class="departure-board-updated">Datenstand '+clock.format(sourceTime)+'</p>':''}</section>`;
-  }).join('');
+   return {station:entry.stop, rows, hint:title, empty:status, now,
+    foot:Number.isFinite(sourceTime) ? 'Datenstand '+clock.format(sourceTime) : ''};
+  }));
  }
 
  function syncChoices() {
@@ -116,8 +127,8 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
    input.disabled = !input.checked && limit;
   }
   dialog.querySelector('#boardCount').textContent = config.selected.length+' von '+MAX_FAVORITES+' ausgewählt';
-  times.hidden = !config.reachableOnly || targets().length === 0;
-  times.querySelector('.departure-board-timings').innerHTML = targets().map(stop => {
+  times.hidden = !config.reachableOnly || favoriteTargets().length === 0;
+  times.querySelector('.departure-board-timings').innerHTML = favoriteTargets().map(stop => {
    const {walking, reserve} = timing(stop);
    return `<div class="departure-board-timing"><strong>${escape(stop.name)}</strong><label>Gehzeit (Min.) <input type="number" inputmode="numeric" min="0" max="90" step="1" data-board-stop="${escape(stop.id)}" data-board-time="walking" value="${walking ?? ''}"></label><label>Reserve (Min.) <input type="number" inputmode="numeric" min="0" max="15" step="1" data-board-stop="${escape(stop.id)}" data-board-time="reserve" value="${reserve}"></label></div>`;
   }).join('');
@@ -150,7 +161,6 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
   render();
  });
 
- const document = dialog.ownerDocument;
  const page = document.documentElement;
  fullScreen.hidden = !document.fullscreenEnabled || typeof page.requestFullscreen !== 'function';
  fullScreen.addEventListener('click', async () => {
@@ -172,6 +182,7 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
  dialog.querySelector('#boardClose').addEventListener('click', () => dialog.close());
  dialog.addEventListener('close', () => {
   intercity.close();
+  custom?.close();
   if (document.fullscreenElement === page) void document.exitFullscreen().catch(() => {});
   onVisibility(false);
  });
