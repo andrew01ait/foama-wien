@@ -1,7 +1,7 @@
 import {haversineMeters, walkingMinutes} from './core.mjs?v=0.12.18';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
 import {loadWalkingRoute} from './walking-map.mjs?v=0.12.18';
-import {createCustomBoardEditor} from './custom-board-editor.mjs?v=0.13.1';
+import {createCustomBoardEditor} from './custom-board-editor.mjs?v=0.13.2';
 import {boardQueryKey, MAX_BOARDS, readCustomBoards, writeCustomBoards} from './custom-board-model.mjs?v=0.13.1';
 import {matchesBoardFilters} from './board-filters.mjs?v=0.13.1';
 import {intercityRows, option, providerSources} from './board-cards.mjs?v=0.13.1';
@@ -84,7 +84,7 @@ export function createCustomBoard({dialog, getCity, loadUrban, getDepartures, ge
      if (!stop || haversineMeters(origin, stop) > 12_000) continue;
      const signal = requests.signal;
      void loadWalkingRoute(origin, stop, {base:getSettings().routingBase, signal}).then(result => {
-      const distance = result?.result?.routes?.[0]?.distance;
+      const distance = result?.routes?.[0]?.distance;
       if (generation !== revision || !Number.isFinite(distance) || distance < 0) return;
       walks.set(id, distance);
       render(Date.now());

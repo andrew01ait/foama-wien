@@ -1,4 +1,5 @@
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
+import {uniqueJourneyPlaces} from './journey-planning.mjs?v=0.13.0';
 import {createJourneyClient} from './journey-client.mjs?v=0.13.0';
 import {createJourneyMap} from './journey-map.mjs?v=0.12.18';
 import {boardFilters, matchesBoardFilters} from './board-filters.mjs?v=0.13.1';
@@ -156,7 +157,7 @@ export function createCustomBoardEditor({document, getCity, loadUrban, onSave, o
   try {
    const result = await client.places(query, city.value);
    if (!dialog.open || $('boardAddress').value.trim() !== query) return;
-   matches = result.places.filter(point => point.kind === 'address' && boardPoint(point)).slice(0, 6);
+   matches = uniqueJourneyPlaces(result.places.filter(point => point.kind === 'address')).slice(0, 6);
    $('boardAddressMatches').innerHTML = matches.map((point, index) =>
     `<button type="button" class="small-btn" data-address-match="${index}">${escape([point.name, point.detail].filter(Boolean).join(' · '))}</button>`).join('');
    addressStatus.textContent = matches.length ? 'Wähle eine Adresse.' : 'Keine passende Adresse gefunden.';

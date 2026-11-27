@@ -1,7 +1,7 @@
 import {favoriteKey, favoriteMatches, reachability} from './core.mjs?v=0.12.18';
 import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.13.1';
 import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.13.1';
-import {createCustomBoard} from './custom-board.mjs?v=0.13.1';
+import {createCustomBoard} from './custom-board.mjs?v=0.13.2';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
 
 const MAX_FAVORITES = 3;
