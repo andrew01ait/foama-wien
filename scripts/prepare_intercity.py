@@ -9,6 +9,7 @@ import gzip
 import io
 import json
 import re
+import subprocess
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from zipfile import ZipFile, ZipInfo
@@ -17,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1] / 'pwa' / 'data'
 BOARDS = ROOT / 'intercity'
 RAIL_SOURCE = 'Mobilitätsverbünde Österreich · ÖBB und weitere Bahnen'
 FLIX_SOURCE = 'FlixBus France'
+BLA_SOURCE = 'BlaBlaCar Bus · COMUTO'
 INNSBRUCK_SOURCE = 'Verkehrsverbund Tirol · IVB und weitere Betreiber'
 CITY_CENTERS = {
     'wien': (48.209, 16.420, .126, .243),
@@ -53,6 +55,8 @@ DISPLAY_NAMES = {
     'Vienna West Station (Felberstraße)': 'Wien Westbahnhof (Felberstraße)',
     'Vienna Matzleinsdorferplatz (Triester Straße)': 'Wien Matzleinsdorfer Platz (Triester Straße)',
     'Vienna (Karlsplatz)': 'Wien Karlsplatz',
+    'Vienna - Bus Station': 'Wien Erdberg (VIB) · BlaBlaCar Bus',
+    'Salzburg P&R South': 'Salzburg P+R Süd · BlaBlaCar Bus',
     'Linz central train station (Wissensturm)': 'Linz Hauptbahnhof (Wissensturm)',
     'Salzburg South (Hellbrunner Landesstraße)': 'Salzburg Süd (Hellbrunner Landesstraße)',
 }
@@ -67,11 +71,12 @@ def rows(feed, table):
 def compact(data):
     return json.dumps(data, ensure_ascii=False, separators=(',', ':'))
 
-def identify_city(stop):
+def identify_city(stop, allow_base_names=False):
     name = stop['stop_name'].strip()
     lat, lon = float(stop['stop_lat']), float(stop['stop_lon'])
     for city, (y, x, dy, dx) in CITY_CENTERS.items():
-        if abs(lat-y) <= dy and abs(lon-x) <= dx and name.startswith(CITY_NAMES[city]):
+        matches = name.startswith(CITY_NAMES[city]) or allow_base_names and name in (prefix.strip() for prefix in CITY_NAMES[city])
+        if abs(lat-y) <= dy and abs(lon-x) <= dx and matches:
             return city
     return None
 
@@ -133,13 +138,13 @@ def seconds(value):
     hour, minute, second = map(int, value.split(':'))
     return 3600 * hour + 60 * minute + second
 
-def source_routes(feed, kind):
+def source_routes(feed, kind, blablacar=False):
     routes = {}
     for row in rows(feed, 'routes'):
         mode, route_type = None, int(row['route_type'])
         if kind == 'rail' and (route_type == 2 or 100 <= route_type < 200):
             mode = 'rail'
-        elif kind == 'coach' and row['agency_id'] == 'FLIXBUS-eu' and route_type in (3, 200):
+        elif kind == 'coach' and route_type in (3, 200) and (row['agency_id'] == 'FLIXBUS-eu' or blablacar):
             mode = 'coach'
         elif kind == 'urban':
             mode = local_mode(route_type)
@@ -147,15 +152,18 @@ def source_routes(feed, kind):
             routes[row['route_id']] = (mode, row['route_short_name'].strip(), row['agency_id'])
     return routes
 
-def label(name, trip, mode):
+def label(name, trip, mode, blablacar=False):
     if mode == 'rail':
         return trip.get('trip_short_name', '').strip() or name or 'Zug'
     if mode == 'coach':
+        if blablacar:
+            return trip.get('trip_short_name', '').strip() or 'BlaBlaCar Bus'
         return name.removeprefix('FlixBus ').strip() or 'FlixBus'
     return name
 
 def extract(input_path, kind, name, since, stations, urban_catalog, tracks):
     written = set()
+    blablacar = kind == 'coach' and name == 'blablacar'
     with ZipFile(input_path) as feed:
         agency = {row['agency_id']: row for row in rows(feed, 'agency')}
         timezone = next(iter(agency.values()))['agency_timezone']
@@ -164,7 +172,7 @@ def extract(input_path, kind, name, since, stations, urban_catalog, tracks):
         for stop_id, row in all_stops.items():
             if not row.get('stop_lat') or not row.get('stop_lon'):
                 continue
-            parent_id = row['parent_station']
+            parent_id = row.get('parent_station', '')
             parent = all_stops.get(parent_id, row)
             station_name = parent['stop_name'].strip()
             if kind == 'urban':
@@ -174,16 +182,18 @@ def extract(input_path, kind, name, since, stations, urban_catalog, tracks):
                 if not identity or abs(lat-47.269) > .084 or abs(lon-11.400) > .135:
                     continue
             else:
-                city = identify_city(parent)
-                if not city or kind == 'coach' and row['location_type'] not in ('', '0'):
+                city = identify_city(parent, blablacar)
+                if not city or kind == 'coach' and row.get('location_type', '') not in ('', '0'):
                     continue
                 identity = stop_id if kind == 'coach' else local_identity(parent_id or stop_id)
                 if not identity:
                     continue
+                if blablacar:
+                    identity = 'blablacar:' + identity
             station_id = ('innsbruck' if kind == 'urban' else kind) + ':' + identity
             chosen[stop_id] = (station_id, city, parent, station_name)
 
-        routes = source_routes(feed, kind)
+        routes = source_routes(feed, kind, blablacar)
         trips = {row['trip_id']: row for row in rows(feed, 'trips') if row['route_id'] in routes}
         board_events = defaultdict(list)
         termini = {}
@@ -206,7 +216,7 @@ def extract(input_path, kind, name, since, stations, urban_catalog, tracks):
                 if stop_id not in all_stops or row.get('drop_off_type') == '1':
                     continue
                 stop = all_stops[stop_id]
-                parent = all_stops.get(stop['parent_station'], stop)
+                parent = all_stops.get(stop.get('parent_station', ''), stop)
                 stop_name = parent['stop_name'].strip()
                 calls_by_trip[trip_id].append((int(row['stop_sequence']), DISPLAY_NAMES.get(stop_name, stop_name)))
         output = defaultdict(list)
@@ -216,10 +226,12 @@ def extract(input_path, kind, name, since, stations, urban_catalog, tracks):
             if service not in calendar:
                 continue
             mode, route, agency_id = routes[trip['route_id']]
-            line = label(route, trip, mode)
+            line = label(route, trip, mode, blablacar)
             last_sequence, last_stop = termini[trip_id]
             calls = sorted(calls_by_trip.get(trip_id, ()))
             headsign = trip['trip_headsign'].strip() or all_stops[last_stop]['stop_name'].strip()
+            if blablacar:
+                headsign = all_stops[last_stop]['stop_name'].strip()
             for row in events:
                 sequence = int(row['stop_sequence'])
                 if sequence >= last_sequence:
@@ -253,6 +265,10 @@ def extract(input_path, kind, name, since, stations, urban_catalog, tracks):
                         'lat': float(stop['stop_lat']), 'lon': float(stop['stop_lon']),
                         'providerId': stop_id if kind == 'coach' else EVA.get(station_name),
                     }
+                    if blablacar:
+                        stations[station_id].update(source='blablacar', scheduleSource=BLA_SOURCE)
+                        if station_name in ('Graz', 'Innsbruck'):
+                            stations[station_id]['name'] = station_name + ' · BlaBlaCar Bus'
         by_city = defaultdict(dict)
         for station_id, events in output.items():
             city = 'innsbruck' if kind == 'urban' else stations[station_id]['city']
@@ -285,6 +301,7 @@ def main():
     parser.add_argument('--oebb', action='append', nargs=2, default=[], metavar=('FEED_NAME', 'GTFS_ZIP'),
                         help='Add platform labels directly from the matching year of the ÖBB operator feed')
     parser.add_argument('--flixbus', type=Path, required=True)
+    parser.add_argument('--blablacar', type=Path, help='Optional public BlaBlaCar Bus operator GTFS ZIP')
     parser.add_argument('--since', type=date.fromisoformat, help='Earliest published date, in YYYY-MM-DD')
     args = parser.parse_args()
 
@@ -297,7 +314,10 @@ def main():
         with ZipFile(archive) as feed:
             direct_tracks[name] = {row['stop_id']: row['platform_code'].strip()
                                    for row in rows(feed, 'stops') if row.get('platform_code')}
-    for kind, feeds in [('rail', args.rail), ('coach', [('flixbus', args.flixbus)]), ('urban', args.innsbruck)]:
+    coach_feeds = [('flixbus', args.flixbus)]
+    if args.blablacar:
+        coach_feeds.append(('blablacar', args.blablacar))
+    for kind, feeds in [('rail', args.rail), ('coach', coach_feeds), ('urban', args.innsbruck)]:
         for name, path in feeds:
             if not re.fullmatch(r'[a-z0-9-]+', name):
                 parser.error('Feed names may contain lowercase ASCII letters, numbers and hyphens')
@@ -310,15 +330,16 @@ def main():
                          'Open Database License 1.0: https://opendatacommons.org/licenses/odbl/1-0/\n'
                          'Original: https://transport.data.gouv.fr/datasets/flixbus-horaires-theoriques-du-reseau-europeen-1\n')
         archive.writestr(ZipInfo('stations.json'), compact({
-            'stations': [station for station in stations.values() if station['kind'] == 'coach'],
+            'stations': [station for station in stations.values() if station['kind'] == 'coach' and station.get('source') != 'blablacar'],
         }))
         for path in sorted(written):
-            if path.name.startswith('coach-'):
+            if path.name.startswith('coach-') and path.name.endswith('-flixbus.json.gz'):
                 archive.writestr(ZipInfo(path.name), path.read_bytes())
     (BOARDS / 'stations.json').write_text(compact({
         'sources': {'rail': RAIL_SOURCE, 'coach': FLIX_SOURCE},
         'stations': sorted(stations.values(), key=lambda item: (item['city'], item['kind'], item['name'])),
     }) + '\n')
+    subprocess.run(['node', str(Path(__file__).with_name('annotate_rail_services.mjs')), str(BOARDS)], check=True)
     for item in urban_catalog.values():
         for key in ('modes', 'providerStopIds'):
             item[key] = sorted(item[key])

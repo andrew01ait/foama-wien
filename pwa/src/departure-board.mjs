@@ -1,7 +1,7 @@
 import {favoriteKey, favoriteMatches, reachability} from './core.mjs?v=0.12.18';
-import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.14.1';
-import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.13.9';
-import {createCustomBoard} from './custom-board.mjs?v=0.14.1';
+import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.15.0';
+import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.15.0';
+import {createCustomBoard} from './custom-board.mjs?v=0.15.0';
 import {createBoardCalls} from './board-calls.mjs?v=0.13.6';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
 
@@ -195,7 +195,7 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
     if (!dialog.open && document.fullscreenElement === page) await document.exitFullscreen();
    }
   } catch {
-   fullscreenStatus.textContent = 'Die Tafel füllt das Browserfenster. Der Browser hat den Vollbildwechsel abgelehnt.';
+   fullscreenStatus.textContent = 'Der Browser hat den Vollbildwechsel abgelehnt.';
   }
  });
  document.addEventListener('fullscreenchange', () => {
@@ -219,7 +219,7 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
   syncChoices();
  }
 
- return {get open() { return dialog.open; }, targets, render,
+ return {get open() { return dialog.open; }, targets, render, close: () => dialog.close(),
  changeCity() {
   if (!dialog.open) return;
   settingsOpen.clear();
@@ -231,15 +231,16 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
  refreshFavorites() {
   if (dialog.open && kind === 'favorites') { refreshFavorites(); render(); }
  },
- show(kind, options) {
+ show(view = kind, options) {
   if (dialog.open) return;
   settingsOpen.clear();
   refreshFavorites();
   fullscreenStatus.textContent = '';
-  dialog.showModal();
-  selectView(kind, options);
+  dialog.show();
+  selectView(view, options);
   if (entries.length) save();
   render();
   onVisibility(true);
+  dialog.querySelector('#boardTitle')?.focus?.({preventScroll: true});
  }};
 }

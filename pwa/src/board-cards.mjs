@@ -1,11 +1,11 @@
-import {boardRouteName, boardSymbol, tripIdentity} from './board-identity.mjs?v=0.13.8';
+import {boardOperator, boardRouteName, boardSymbol, tripIdentity} from './board-identity.mjs?v=0.15.0';
 import {countdownMinutes} from './core.mjs?v=0.12.18';
 import {stopCity} from './city-profiles.mjs?v=0.13.0';
 
 export const clock = new Intl.DateTimeFormat('de-AT', {timeZone: 'Europe/Vienna', hour: '2-digit', minute: '2-digit'});
 export const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
 export const option = (label, value) => `<option value="${escape(value)}">${escape(label)}</option>`;
-const providerSources = {'flix-rt': 'FlixBus', trainboard: 'Trainboard', wl: 'Wiener Linien', 'linz-efa': 'LINZ AG EFA', transitous: 'Transitous'};
+const providerSources = {'flix-rt': 'FlixBus', 'blablacar-rt':'BlaBlaCar Bus', trainboard: 'Trainboard', wl: 'Wiener Linien', 'linz-efa': 'LINZ AG EFA', transitous: 'Transitous'};
 
 function departureSource(row, station, scheduleSource) {
  if (row.source === 'gtfs') {
@@ -96,7 +96,9 @@ const areas = {
 };
 
 export function providerLink(row, station) {
- if (row.mode === 'coach') return ['FlixBus-Fahrt verfolgen', 'https://global.flixbus.com/track'];
+ if (row.mode === 'coach') return boardOperator(row, station) === 'BlaBlaCar Bus'
+  ? ['BlaBlaCar Bus', 'https://www.blablacar.de/bus']
+  : ['FlixBus-Fahrt verfolgen', 'https://global.flixbus.com/track'];
  if (row.mode === 'rail' || station.provider === 'rail' || ['sbahn', 'regional', 'long'].includes(row.mode)) {
   if (/westbahn/i.test(row.operator || '')) return ['WESTbahn-Fahrplan und ZugFinder', 'https://westbahn.at/fahrplan'];
   return ['ÖBB-Bahnhofstafel (InfoToGo)', 'https://infotogo.oebb.at/'];

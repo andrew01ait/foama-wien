@@ -1,8 +1,8 @@
 # Aktueller Projektstand
 
-Stand 27. November 2026. **PWA 0.14.1, Wear 0.9.3 / Code 34.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
+Stand 27. November 2026. **PWA 0.15.0, Wear 0.9.3 / Code 34.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
 
-Favoriten → Abfahrtstafel öffnet die Tafel für bis zu drei Favoriten. Bahn, Fernbus und eigene Tafeln verwenden ebenfalls das aktive Stadtprofil. Pro Station lassen sich bis zu fünf Linien oder Zugnummern und fünf Ziele oder Zwischenhalte filtern. [Abfahrtstafeln und Datenquellen](docs/intercity.md)
+Der Haupttab „Tafeln“ bündelt Favoriten, Bahn, Fernbus und eigene Tafeln. „Als Tafel anzeigen“ öffnet die Tafel für bis zu drei Favoriten. Bahn, Fernbus und eigene Tafeln verwenden ebenfalls das aktive Stadtprofil. Pro Station lassen sich bis zu fünf Linien oder Zugnummern und fünf Ziele oder Zwischenhalte filtern. [Abfahrtstafeln und Datenquellen](docs/intercity.md)
 
 ## Was funktioniert?
 
@@ -10,7 +10,7 @@ Favoriten → Abfahrtstafel öffnet die Tafel für bis zu drei Favoriten. Bahn, 
 | --- | --- |
 | Willkommen | Eigene Startinfo mit Panorama, App-Einstieg, Installationshilfe, Funktionen und FAQ; App-Teilen führt zur Willkommen-Seite |
 | Stadtprofile | Wien, Graz, Linz, Salzburg in PWA und nativer Uhr. Zusätzlich Innsbruck in der PWA. Wien als Standard, automatische Auswahl per Vordergrundortung oder manuelle Auswahl unter Einstellungen → Stadtprofil |
-| Abfahrten | Nähe/Favoriten, Filter, Gehzeit und Erreichbarkeit; sichtbare Aktualisierung alle 30 Sekunden mit gemeinsamen Budgets und Rücksicht auf Sichtbarkeit |
+| Abfahrten | Nähe/Favoriten, Filter, Gehzeit und Erreichbarkeit. S-Bahn und Regionalzüge als Vorschau im Suchradius. Zugang zum Fernverkehr über die Bahnhofstafel. Sichtbare Aktualisierung alle 30 Sekunden mit gemeinsamen Budgets und Rücksicht auf Sichtbarkeit |
 | Datenqualität | Wiener Linien, Graz/Transitous und Linz/EFA nach Datenlage live. In Salzburg Prognosen für OBus-Fahrten, in Innsbruck für verfügbare VVT-/IVB-Fahrten. Bahnhofstafeln mit Trainboard, Fernbus mit FlixBus und Trainboard. Fehlende Prognosen bleiben Sollzeiten |
 | Favoriten/QR | Lokale Gerätefavoriten, Stationen und Linien, importierte Routen auf der Uhr je gewählter Stadt; stadtübergreifende Wege in allen betroffenen Profilen; Vorschau/bewusste Übernahme, zehn Minuten verschlüsselt; alte Uhren sperren regionale Auswahl weiter |
 | A nach B | Gemeinsamer Seitenaufbau mit Titel vor Hauptnavigation, Vollplanung, Karten, Alternativen und Orte in der PWA; Uhr zeigt importierte Routen mit aktuellen passenden Linienzeiten |

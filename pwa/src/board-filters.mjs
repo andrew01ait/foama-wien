@@ -1,4 +1,4 @@
-import {boardOperator} from './board-identity.mjs?v=0.13.8';
+import {boardOperator} from './board-identity.mjs?v=0.15.0';
 
 const text = (value, max = 90) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 
@@ -80,5 +80,6 @@ export function intercityBoardUrl(station, filters = boardFilters(), view = '') 
  if (view) query.set('ansicht', view);
  for (const destination of filters.destinations) query.append('ziel', destination);
  for (const operator of filters.operators || []) query.append('betreiber', operator);
+ for (const railClass of filters.railClasses || []) query.append('zugart', railClass);
  return './api/intercity/board?' + query;
 }

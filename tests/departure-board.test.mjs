@@ -43,7 +43,7 @@ test('the rendered board includes a station clock, a compact countdown, and the 
  const elements = new Map();
  const dialog = Object.assign(new EventTarget(), {
   open: false, ownerDocument: doc, dataset: {},
-  showModal() { this.open = true; },
+  show() { this.open = true; },
   querySelector(selector) {
    if (!elements.has(selector)) {
     elements.set(selector, Object.assign(new EventTarget(), {classList: {toggle() {}}, querySelectorAll: () => [], querySelector: this.querySelector.bind(this)}));
@@ -201,7 +201,7 @@ test('the board stays open when fullscreen is denied and exits page fullscreen w
  button.dispatchEvent(new Event('click'));
  await new Promise(setImmediate);
  assert.equal(board.open, true);
- assert.match(status.textContent, /füllt das Browserfenster/);
+ assert.match(status.textContent, /Vollbildwechsel abgelehnt/);
 
  denied = false;
  button.dispatchEvent(new Event('click'));

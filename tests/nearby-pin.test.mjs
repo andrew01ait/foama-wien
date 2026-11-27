@@ -41,6 +41,7 @@ function fixture({enabled=false,slowMap=false}={}){
   refreshDepartures(){if(!dialog.open)refreshes.push(...state.nearby.map(stop=>stop.id));}
  });
  vm.runInContext([
+  functions('function nearbyLocalSettings(', 'function renderNearbyCards('),
   functions('function nearbyStopsFrom(', 'function locationDescription('),
   functions('function setPosition(', 'function locationState('),
   functions('function usingDevicePosition(', 'function stopActive('),

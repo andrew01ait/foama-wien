@@ -32,6 +32,7 @@ function railType(row) {
 
 const operatorNames = [
  [/flixbus/i, 'FlixBus'],
+ [/blablacar\s*bus|blablabus|ouibus/i, 'BlaBlaCar Bus'],
  [/öbb|oebb|\bobb\b|österreichische bundesbahnen/i, 'ÖBB'],
  [/westbahn/i, 'WESTbahn'],
  [/wiener lokalbahnen/i, 'Wiener Lokalbahnen'],
@@ -54,7 +55,7 @@ export function boardOperator(row, station = {}) {
  const known = operatorNames.find(([pattern]) => pattern.test(raw))?.[1];
  if (known) return known;
  if (raw && !/^(zug|train|bus|coach|nahreisezug|regional(?:verkehr|zug)?|fernverkehr|n ?a|unknown|bahn\s*&\s*s-bahn)$/i.test(raw)) return raw;
- if (row.mode === 'coach') return 'FlixBus';
+ if (row.mode === 'coach') return station.source === 'blablacar' ? 'BlaBlaCar Bus' : 'FlixBus';
  if (row.provider === 'wl' || station.provider === 'wl') return ['LB','WLB'].includes(row.route) ? 'Wiener Lokalbahnen' : 'Wiener Linien';
  if (row.source === 'linz-efa') return 'LINZ AG';
  return '';

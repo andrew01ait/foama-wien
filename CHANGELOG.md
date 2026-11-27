@@ -1,3 +1,9 @@
+## PWA 0.15.0 · Tafeln und Bahnhöfe in der Nähe · 27.11.2026
+
+- Haupttab „Tafeln“ mit Favoriten, Bahn, Fernbus und eigenen Tafeln. „Als Tafel anzeigen“ öffnet die Favoritentafel.
+- Bis zu drei kommende S-Bahn- und Regionalabfahrten im Suchradius. Fernverkehr führt an bedienten Bahnhöfen zur Bahnhofstafel.
+- Öffentlicher BlaBlaCar-Bus-Import und Prognosen über SIRI Lite vorbereitet. Die geprüften Datenstände enthalten keine einsteigbaren Fahrten in Foamas österreichischen Stadtprofilen.
+
 ## PWA 0.14.1 · Start der Abfahrtstafeln · 27.11.2026
 
 Die App und der Offline-Cache laden zusammengehörige Tafelmodule unter derselben Version.

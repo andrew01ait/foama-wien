@@ -15,7 +15,7 @@ const clean=(value,n=160)=>String(value??'').trim().slice(0,n);
 // window). The single conditional write is atomic even across Worker isolates.
 export async function reserveJourneyRequest(db,{now=Date.now(),kind='plan'}={}){
  if(!db)return false;
- const hour=Math.floor(now/3600000),limit=({plan:700,places:500,trainboard:10000,'flix-rt':4000})[kind];
+ const hour=Math.floor(now/3600000),limit=({plan:700,places:500,trainboard:10000,'flix-rt':4000,'blablacar-rt':2200})[kind];
  if(!limit)return false;
  try{
   const result=await db.prepare(`INSERT INTO foama_journey_budget (id,kind,hour,count)

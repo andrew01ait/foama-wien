@@ -8,6 +8,7 @@ import {normalizeRegionalBoard} from '../pwa/src/regional-departures.mjs';
 import {overlayFlix, parseFlixRealtime} from '../cloudflare/src/flix-realtime.mjs';
 import {localD1} from '../site/local-d1.mjs';
 import {CITY_PROFILES} from '../pwa/src/city-profiles.mjs';
+import {overlayBlaBlaCar, parseBlaBlaCarRealtime} from '../cloudflare/src/blablacar-realtime.mjs';
 
 const dataPath = name => new URL('../pwa/data/intercity/' + name, import.meta.url);
 const timetable = async name => JSON.parse(gunzipSync(await readFile(dataPath(name + '.json.gz'))));
@@ -197,6 +198,39 @@ test('a coach board supplements individual FlixBus forecasts with Trainboard and
    ['123','flix-rt',time(11)], ['N456','trainboard',time(25)], ['789','gtfs',null],
   ]);
  } finally { db.close(); }
+});
+
+test('BlaBlaCar uses departure predictions from the exact dated trip, stop, order and scheduled time', () => {
+ const call = {stopPointRef:{value:'VIE'},order:3,aimedDepartureTime:time(10),expectedDepartureTime:time(14),departureStatus:'DELAYED'};
+ const payload = {status:true,responseTimestamp:time(),validUntil:time(1),estimatedJourneyVersionFrame:[
+  {recordedAtTime:time(),estimatedVehicleJourney:[{datedVehicleJourneyRef:{value:'5130:2026-11-26'},
+   estimatedCalls:{estimatedCall:[call,{...call,order:7,departureStatus:'NO_REPORT'}]}}],
+  },
+ ]};
+ const snapshot = parseBlaBlaCarRealtime(payload,'VIE',now);
+ const planned = {route:'5130',stopId:'VIE',sequence:3,serviceDay:'20261126',scheduled:time(10),source:'gtfs'};
+ const rows = overlayBlaBlaCar([planned,{...planned,stopId:'GRZ'},{...planned,serviceDay:'20261127'},
+  {...planned,sequence:7},{...planned,scheduled:time(11)}],snapshot);
+ assert.deepEqual(rows.map(row=>row.source),['blablacar-rt','gtfs','gtfs','gtfs','gtfs']);
+ assert.equal(rows[0].actual,time(14));
+ assert.equal(parseBlaBlaCarRealtime(payload,'VIE',now+65_000),null);
+});
+
+test('nearby rail service filters run before the board limit', async () => {
+ const station = catalogue.stations.find(row => row.name === 'Wien Hauptbahnhof' && row.kind === 'rail');
+ const strings = ['RJ 45','REX 45','S 45','Ziel','','rail','ÖBB','S1'];
+ const events = [...Array.from({length:17},(_,i)=>[0,600+i*30,0,3,4,4,4,0,5,6]),
+  [0,1300,1,3,4,4,4,0,5,6],[0,1400,2,3,4,4,4,0,5,6,0,7]];
+ const data = {days:[['20261126',now/1000]],calendar:['1'],strings,stations:{[station.id]:events}};
+ const env = {INTERCITY_CATALOG:catalogue,INTERCITY_DATA:async () => [data]};
+ const query = new URLSearchParams({station:station.id,ansicht:'fahrplan'});
+ query.append('zugart','sbahn');
+ query.append('zugart','regional');
+ const url = 'https://near-rail.example/api/intercity/board?';
+ const response = await intercityApi(new Request(url+query),env,{now});
+ assert.deepEqual((await response.json()).departures.map(item=>item.route),['REX 45','S 45']);
+ query.set('zugart','long');
+ assert.equal((await intercityApi(new Request(url+query),env,{now})).status,400);
 });
 
 test('destination filtering searches scheduled intermediate stops before trimming a busy board', async () => {

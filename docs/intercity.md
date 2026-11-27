@@ -1,6 +1,6 @@
 # Abfahrtstafeln für Bahn, Fernbus und Innsbruck
 
-Bahn und Fernbus haben je einen Reiter in der Abfahrtstafel der PWA. Die Stadt kommt aus **Einstellungen → Stadtprofil**. Unter **Tafel einstellen** kannst du die Stationsliste beim Tippen durchsuchen und Abfahrten filtern. Die Abfahrten der gewählten Station bleiben beim Tippen sichtbar. Der Zug-Knopf in der Kopfzeile öffnet die Tafel direkt. Die Karte, die Favoriten und die normale Umgebungssuche bieten die Innsbrucker Haltestellen über das Stadtprofil an.
+Der Haupttab **Tafeln** öffnet die Abfahrtstafel der PWA mit den Ansichten Favoriten, Bahn, Fernbus und Eigene Tafeln. **Als Tafel anzeigen** führt aus den Favoriten direkt zur Favoritentafel. Die Stadt kommt aus **Einstellungen → Stadtprofil**. Unter **Tafel einstellen** kannst du die Stationsliste beim Tippen durchsuchen und Abfahrten filtern. Die Abfahrten der gewählten Station bleiben beim Tippen sichtbar. Die Karte, die Favoriten und die normale Umgebungssuche bieten die Innsbrucker Haltestellen über das Stadtprofil an.
 
 | Daten | Fahrplan | Prognosen |
 | --- | --- | --- |
@@ -21,9 +21,9 @@ Unter **Abfahrtstafel → Eigene Tafeln** lassen sich benannte Tafeln mit bis zu
 
 Der optionale Startpunkt lässt sich als Adresse suchen oder auf der Karte wählen. Die Kartenübersicht zeigt Ringe für fünf und zehn Gehminuten als Luftlinie beim eingestellten Gehtempo. Beim Antippen einer Station zeigt Foama deren Fußweg, die Weglänge und die Gehzeit. Ist keine Fußroute verfügbar, steht die Luftlinie bei der ausgewählten Station. **Übersicht** bringt die Ringe zurück. Ein verfügbarer Gerätestandort erscheint als blauer Punkt. Name, Stationsauswahl und Startpunkt werden im Browser gespeichert.
 
-Bis zu drei bekannte Folgehalte stehen direkt bei der Abfahrt. Für Wiener Linien nutzt Foama die veröffentlichte Haltefolge passender Linienvarianten. Bei mehrdeutigen Verläufen erscheint nur die übereinstimmende Haltefolge. Die Datenquelle steht unter jeder Stationstafel. Ein Klick auf die Abfahrt öffnet Zeiten, Betreiber, Gleis oder Steig, weitere verfügbare Halte und die Betreiber-Auskunft. **Fernbus** umfasst derzeit FlixBus. Trainboard dient dort als zweite Bezugsquelle für FlixBus.
+Bis zu drei bekannte Folgehalte stehen direkt bei der Abfahrt. Für Wiener Linien nutzt Foama die veröffentlichte Haltefolge passender Linienvarianten. Bei mehrdeutigen Verläufen erscheint nur die übereinstimmende Haltefolge. Die Datenquelle steht unter jeder Stationstafel. Ein Klick auf die Abfahrt öffnet Zeiten, Betreiber, Gleis oder Steig, weitere verfügbare Halte und die Betreiber-Auskunft. **Fernbus** umfasst in den österreichischen Stadtprofilen derzeit FlixBus. Trainboard dient als zweite Bezugsquelle für dessen Prognosen. Der optionale BlaBlaCar-Bus-Import übernimmt nur Halte mit Einstiegsfahrten aus dem Betreiber-GTFS. Die Datenstände vom 26. und 27. November 2026 enthalten für die österreichischen Foama-Halte keine Fahrten. Der SIRI-Lite-Abgleich nutzt Betriebstag, Fahrtkennung, Halt, Reihenfolge und Soll-Abfahrtszeit.
 
-Die Verkehrsmittel-Auswahl unter **In der Nähe** gilt für Haltestellen und Abfahrten des Stadtprofils. S-Bahn, Regional und Fernverkehr filtern vorhandene Eisenbahndaten. Der gebündelte Wiener Stadtmonitor basiert auf Wiener-Linien-Halten. Die österreichischen Bahnhofstafeln sind über das Zug-Symbol erreichbar und haben eigene Filter.
+Unter **In der Nähe** gelten Stadtprofil, Suchradius und Verkehrsmittelfilter auch für Österreichs Bahnhofskatalog. Aktivierte S-Bahn- und Regionalzüge zeigen am Halt bis zu drei nächste Abfahrten. Bei einem gemeinsam identifizierten Halt steht die Bahn unter den Stadtlinien. Fernverkehr zeigt am passenden Bahnhof die Schaltfläche **Bahnhofstafel öffnen**. Nur bestätigte Prognosen erscheinen als live. Fehlende Prognosen bleiben als Sollzeiten sichtbar.
 
 ## Fahrplan aktualisieren
 
@@ -34,6 +34,7 @@ Der Import übernimmt nur die Stationen und Fahrten im Foama-Gebiet und berücks
 - [Mobilitätsverbünde Österreich OG / Transitous](https://transitous.org/sources/). Für die Bahnhöfe jeweils `Railway Current Reference Data` und für Innsbruck `Fahrplandaten Verkehrsverbund Tirol Flex` als verarbeitetes GTFS je Fahrplanjahr laden. Die Foama-Innsbruck-Haltestellen behalten dabei ihre IFOPT-Kennungen.
 - [ÖBB Open Data](https://data.oebb.at/de/datensaetze~soll-fahrplan-gtfs~), direkter Sollfahrplan für Gleisangaben der passenden Fahrplanperiode (CC BY 4.0).
 - [FlixBus France](https://transport.data.gouv.fr/datasets/flixbus-horaires-theoriques-du-reseau-europeen-1). Der Betreiber liefert den [europäischen Sollfahrplan](https://gtfs.gis.flix.tech/gtfs_generic_eu.zip). Die bearbeiteten Fahrplandaten stehen unter ODbL 1.0 und liegen auch als [ZIP](../pwa/data/flixbus-timetable.zip) vor.
+- [BlaBlaCar Bus / COMUTO](https://transport.data.gouv.fr/datasets/blablacar-bus-horaires-theoriques-et-temps-reel-du-reseau-europeen) veröffentlicht GTFS und SIRI Lite unter ODbL 1.0. Den öffentlichen GTFS-Download optional mit `--blablacar` an den Import übergeben.
 - [Trainboard API](https://prod.cuzimmartin.dev/api/docs.json). Die veröffentlichte Schnittstelle nennt 1.200 Abfragen pro Minute und IP als Standard. Die Nutzung des Live-Fallbacks hängt von der Verfügbarkeit der beteiligten Quellen ab.
 
 Einen aktualisierten Stand mit den aktuellen und nächsten Jahresdateien bauen und vor Veröffentlichung prüfen.

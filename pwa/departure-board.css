@@ -14,11 +14,11 @@
   --board-amber: var(--mint);
   --board-live: var(--mint);
   --board-font: system-ui, sans-serif;
-  position: fixed;
-  inset: 0;
+  position: relative;
+  inset: auto;
   width: 100%;
   max-width: none;
-  height: 100%;
+  height: auto;
   max-height: none;
   padding: 0;
   margin: 0;
@@ -31,16 +31,32 @@
   overscroll-behavior: contain;
 }
 
-body:has(#departureBoard[open]) { overflow: hidden; }
+.monitor-app:has(#departureBoard[open]) { width: min(100%, 86rem); }
+.monitor-app:has(#departureBoard[open]) :is(#appHeader, .tabs) { width: min(100%, 58rem); margin-inline: auto; }
+:root:not(:fullscreen) .departure-board-brand img { display: none; }
+:root:fullscreen dialog.departure-board[open] { position: fixed; inset: 0; height: 100%; overflow: auto; z-index: 10; }
 
 .departure-board-shell {
   --board-width: 79rem;
-  --board-gutter: clamp(.875rem, 3vw, 2.5rem);
+  --board-gutter: clamp(.15rem, 1vw, .75rem);
   min-height: 100%;
   padding: max(var(--board-gutter), env(safe-area-inset-top)) max(var(--board-gutter), env(safe-area-inset-right))
     max(var(--board-gutter), env(safe-area-inset-bottom)) max(var(--board-gutter), env(safe-area-inset-left));
   background: radial-gradient(ellipse at 50% 0%, var(--surface2), var(--board-background) 32rem);
 }
+:root:fullscreen .departure-board-shell { --board-gutter: clamp(.875rem, 3vw, 2.5rem); }
+
+.nearby-rail { margin-top: .55rem; padding-top: .55rem; border-top: 1px solid var(--stroke); }
+.nearby-rail-standalone { padding: .75rem; }
+.nearby-rail h3, .nearby-rail p { margin: 0 0 .35rem; overflow-wrap: anywhere; }
+.nearby-rail p { color: var(--muted); font-size: .82rem; }
+.nearby-rail ol { list-style: none; padding: 0; margin: 0 0 .15rem; }
+.nearby-rail li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .5rem; padding-block: .3rem; }
+.nearby-rail li > span:nth-child(2) { font-size: .88rem; overflow-wrap: anywhere; }
+.nearby-rail-time { display: flex; align-items: baseline; gap: .35rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nearby-rail-time small { color: var(--muted); font-size: .72rem; }
+.nearby-rail a { display: inline-flex; min-height: 44px; align-items: center; gap: .3rem; text-decoration: none; }
+@media (max-width: 360px) { .nearby-rail-time { display: grid; gap: 0; justify-items: end; } }
 
 .departure-board[data-board-view="rail"] .departure-board-shell,
 .departure-board[data-board-view="coach"] .departure-board-shell,
@@ -76,7 +92,7 @@ body:has(#departureBoard[open]) { overflow: hidden; }
 .departure-board-brand img { width: 2.5rem; height: 2.5rem; border-radius: .55rem; }
 .departure-board-actions { flex-wrap: wrap; }
 
-.departure-board-brand h1 {
+.departure-board-brand h2 {
   margin: 0;
   font-size: clamp(1.2rem, 3.1vw, 2.15rem);
   letter-spacing: -.025em;
@@ -470,7 +486,7 @@ body:has(#departureBoard[open]) { overflow: hidden; }
 }
 
 :root[data-app-style="stadtplan"] .departure-board-card { border-color: var(--stadt-ink); }
-:root[data-app-style="stadtplan"] .departure-board-brand h1 { letter-spacing: -.04em; }
+:root[data-app-style="stadtplan"] .departure-board-brand h2 { letter-spacing: -.04em; }
 :root[data-app-style="stadtplan"] :is(.departure-board-header, .board-subdialog .dialog-title) { border-bottom: 2px solid var(--stadt-ink); }
 :root[data-departure-display="matrix"] .departure-board-rows {
   background: var(--display-background);

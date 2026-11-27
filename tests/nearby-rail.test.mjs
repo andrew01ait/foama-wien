@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {readFile} from 'node:fs/promises';
+import {createNearbyRail, nearbyRailMarkup, nearRailStations, railLocalId, railPreview} from '../pwa/src/nearby-rail.mjs';
+
+const catalog = JSON.parse(await readFile(new URL('../pwa/data/intercity/stations.json', import.meta.url))).stations;
+const siemens = catalog.find(row => row.name === 'Wien Siemensstraße');
+
+test('nearby rail stays in the city and radius and matches the Wiener-Linien station by code and name', () => {
+ assert.deepEqual(nearRailStations(catalog,'wien',siemens,{modes:{sbahn:true},radius:100}).map(row=>row.id),[siemens.id]);
+ assert.deepEqual(nearRailStations(catalog,'graz',siemens,{modes:{sbahn:true},radius:2000}),[]);
+ assert.deepEqual(nearRailStations(catalog,'wien',siemens,{modes:{long:true},radius:100}),[]);
+ const local = {...siemens, id:'wl:60201248', name:'Siemensstraße S', lon:16.42117};
+ assert.equal(railLocalId(siemens,[{...local,id:'wl:60200495'},local]),local.id);
+ assert.equal(railLocalId(siemens,[{...local,name:'Anderer Halt'}]),undefined);
+ const huetteldorf=catalog.find(row=>row.name==='Wien Hütteldorf');
+ assert.equal(railLocalId(huetteldorf,[{...huetteldorf,id:'wl:60200560',name:'Bhf. Hütteldorf'}]),'wl:60200560');
+ const linz = catalog.find(row=>row.name==='Linz Hauptbahnhof'&&row.kind==='rail');
+ assert.equal(railLocalId(linz,[{ifopt:'at:44:41164',id:'linz:at:44:41164'}]),'linz:at:44:41164');
+});
+
+test('nearby rail shows up to three ordered local departures and queries zero timetables in long-distance mode', async () => {
+ const now = Date.now();
+ const departures = ['RJ 50','S1','R 501','S2','S3'].map((route,index) => {
+  const time = new Date(now+(index+1)*60_000).toISOString();
+  return {route,mode:'rail',towards:'Wien',scheduled:time,actual:time,source:'gtfs'};
+ });
+ assert.deepEqual(railPreview({departures},['regional','sbahn'],now).map(row=>row.departure.route),['S1','R 501','S2']);
+ const hbf = catalog.find(row=>row.name==='Wien Hauptbahnhof'&&row.kind==='rail');
+ const queries = [];
+ const rail = createNearbyRail({onChange(){},loadCatalogue:async()=>catalog,
+  fetchBoard:async (id, filters)=>{queries.push([id,filters]);return {departures};}});
+ const input = {city:'wien',position:hbf,settings:{modes:{long:true},radius:100},active:true};
+ rail.renderData(input);
+ await new Promise(setImmediate);
+ const [entry] = rail.renderData(input);
+ assert.equal(entry.station.id,hbf.id);
+ assert.equal(queries.length,0);
+ const markup = nearbyRailMarkup(hbf,{...entry,standalone:true,badge:route=>route});
+ assert.match(markup,/Bahnhofstafel öffnen/);
+ assert.doesNotMatch(markup,/Bahnabfahrten werden geladen/);
+ rail.renderData({...input,settings:{modes:{sbahn:true},radius:100}});
+ await new Promise(setImmediate);
+ assert.deepEqual(queries.map(([id,f])=>[id,f.railClasses]),[[hbf.id,['sbahn']]]);
+ rail.pause();
+});

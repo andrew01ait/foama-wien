@@ -1,9 +1,9 @@
 {
-  "version": "0.14.1",
+  "version": "0.15.0",
   "wearVersionCode": 34,
   "wearApkUrl": "/apk/foama-wien-wear-0.9.3.apk",
   "wearApkSha256": "8d3909114c211aac72beac73f91d1ec47c13fda5afd7c96864f084216519e116",
-  "changelog": "Abfahrtstafeln nach Stadt, Mehrfachfilter und ergänzte Live-Prognosen.",
+  "changelog": "Haupttab Tafeln und Bahnabfahrten in deiner Nähe.",
   "wearVersion": "0.9.3",
   "wearPackage": "at.andrew.foamawien",
   "wearApkBytes": 7196177,
@@ -15,8 +15,7 @@
     "Favoriten Richtung Baden Josefsplatz erkennen auch die abgekürzte Zielanzeige."
   ],
   "releaseNotes": [
-    "Die Abfahrtstafeln zeigen Stationen des in den Einstellungen gewählten Stadtprofils.",
-    "Wähle mehrere Linien, Zugnummern, Ziele oder Zwischenhalte, zum Beispiel S1 und S2.",
-    "Bei FlixBus kann Trainboard fehlende Live-Prognosen für einzelne Fahrten ergänzen. Ohne Prognose bleibt die Sollzeit sichtbar."
+    "Der Haupttab Tafeln bündelt Favoriten, Bahn, Fernbus und eigene Tafeln.",
+    "In der Nähe zeigt bis zu drei nächste Abfahrten für aktivierte S-Bahn- und Regionalzüge. Der Fernverkehr ist über die Bahnhofstafel erreichbar."
   ]
 }
