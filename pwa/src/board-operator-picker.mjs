@@ -1,4 +1,4 @@
-import {escape} from './board-cards.mjs?v=0.13.8';
+import {escape} from './board-cards.mjs?v=0.13.9';
 import {boardOperators} from './board-filters.mjs?v=0.13.8';
 
 export function createOperatorPicker(field) {

@@ -104,33 +104,61 @@ export function providerLink(row, station) {
  return areas[station.city] || areas.wien;
 }
 
-export function createTripDetails(dialog) {
+function tripStops(calls, via) {
+ const stops = calls.length ? calls : via || [];
+ if (!stops.length) return '';
+ const list = (values, start) => '<ol class="board-trip-stops" role="list" start="'+start+'">'+values.map(name => '<li>'+escape(name)+'</li>').join('')+'</ol>';
+ const more = stops.length - 3;
+ const expansion = more > 0 ? '<details class="board-trip-more"><summary>'+(more === 1 ? '1 weiterer Halt' : 'Weitere '+more+' Halte')+
+  '</summary>'+list(stops.slice(3),4)+'</details>' : '';
+ return '<section class="board-trip-path"><h3>'+(calls.length ? 'Nächste Halte' : 'Gemeldete Zwischenhalte')+
+  '</h3>'+list(stops.slice(0,3),1)+expansion+'</section>';
+}
+
+export function createTripDetails(dialog, badge) {
  if (!dialog) return null;
  const content = dialog.querySelector('#boardTripContent');
+ const route = dialog.querySelector('#boardTripRoute');
+ const title = dialog.querySelector('#boardTripTitle');
+ const origin = dialog.querySelector('#boardTripOrigin');
  const close = dialog.querySelector('#boardCloseTrip');
  close.addEventListener('click', () => dialog.close());
- return ({departure, station, label, scheduleSource, calls}) => {
+ return ({departure, station, label, scheduleSource, calls = []}) => {
   const planned = Date.parse(departure.scheduled), actual = Date.parse(departure.actual);
-  const hasPrediction = label === 'LIVE' && Number.isFinite(actual);
-  const delay = Math.round((actual - planned) / 60_000);
+  const state = label === 'Fällt aus' ? 'cancelled' : label === 'LIVE' && Number.isFinite(actual) ? 'live'
+   : label === 'ÄLTER' && Number.isFinite(actual) ? 'stale' : 'schedule';
+  const predicted = state === 'live' || state === 'stale';
+  const when = predicted || !Number.isFinite(planned) ? actual : planned;
+  const status = {live:'Live-Prognose', stale:'Ältere Daten', schedule:'Fahrplan', cancelled:'Fällt aus'}[state];
+  const time = Number.isFinite(when) ? '<time class="board-trip-time" datetime="'+new Date(when).toISOString()+'">'+clock.format(when)+'</time>'
+   : '<span class="board-trip-time">–</span>';
+  const delay = Math.round((when-planned)/60_000);
+  const plan = predicted && Number.isFinite(planned) && clock.format(when) !== clock.format(planned)
+   ? 'Planmäßig '+clock.format(planned)+(delay ? ' · '+(delay > 0 ? '+' : '−')+Math.abs(delay)+' Min.' : '') : '';
   const [link, url] = providerLink(departure, station);
   const identity = tripIdentity(departure, station);
-  const stops = calls.length ? calls : departure.via || [];
-  const field = (name, value) => value ? `<div><dt>${name}</dt><dd>${escape(value)}</dd></div>` : '';
-  const number = departure.number || (departure.mode === 'rail' && /\s+(\d+)$/.exec(departure.scheduledRoute || departure.route)?.[1]);
-  dialog.querySelector('h2').textContent = boardRouteName(departure) + ' nach ' + departure.towards;
-  content.innerHTML = `<dl class="board-trip-facts">
-   ${field('Abfahrt ab', station.name)}
-   ${field('Status', label === 'ÄLTER' ? 'Ältere Daten' : label === 'LIVE' ? 'Live-Prognose' : label === 'Fällt aus' ? label : 'Fahrplan')}
-   ${field('Planmäßig', Number.isFinite(planned) ? clock.format(planned) : '')}
-   ${field('Prognose', hasPrediction ? clock.format(actual)+(delay ? ' ('+(delay>0?'+':'')+delay+' Min.)' : '') : '')}
-   ${field(departure.mode === 'rail' ? 'Gleis' : 'Steig', departure.platform)}
-   ${field(departure.mode === 'rail' ? 'Zugnummer' : 'Fahrtnummer', number)}
-   ${field('Betreiber', identity.operator)}
-   ${field('Verkehrsmittel', identity.label)}
-   ${field('Datenquelle', departureSource(departure, station, scheduleSource))}
-  </dl>${stops.length ? '<details><summary>'+(calls.length ? 'Weitere Halte laut Fahrplan' : 'Gemeldete Zwischenhalte')+'</summary><ol>'+stops.map(name=>'<li>'+escape(name)+'</li>').join('')+'</ol></details>' : ''}
-  <a class="outline-btn" href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(link)}</a>`;
+  const source = departureSource(departure, station, scheduleSource);
+  const sameSource = source && source === identity.operator;
+  const service = [sameSource ? '' : identity.operator, identity.label].filter(Boolean).join(' · ');
+  const sourceText = source ? (sameSource ? 'Betreiber und Datenquelle ' : 'Datenquelle ')+source : '';
+  const rail = departure.mode === 'rail';
+  const number = departure.number || (rail && /\s+(\d+)$/.exec(departure.scheduledRoute || departure.route)?.[1]);
+  const line = boardRouteName(departure);
+  route.innerHTML = rail || departure.mode === 'coach' ? '<strong>'+escape(line)+'</strong>' : badge(line,departure.mode);
+  title.innerHTML = '<span class="departure-board-sr-only">'+escape(line)+' nach </span>'+escape(departure.towards);
+  origin.textContent = 'ab '+station.name;
+  content.innerHTML = `<div class="board-trip-departure">
+   <div><span class="board-trip-time-label">${state === 'cancelled' ? 'Geplante Abfahrt' : 'Abfahrt'}</span>
+   ${time}${plan ? '<p class="board-trip-plan">'+escape(plan)+'</p>' : ''}</div>
+   <div class="board-trip-side"><span class="board-trip-status" data-state="${state}">${status}</span>
+   ${departure.platform ? '<span class="board-trip-platform">'+(rail ? 'Gleis ' : 'Steig ')+'<strong>'+escape(departure.platform)+'</strong></span>' : ''}</div>
+  </div>
+  <div class="board-trip-service">${service ? boardSymbol(identity.mode)+'<span>'+escape(service)+'</span>' : ''}
+  ${number ? '<span class="board-trip-number">'+(rail ? 'Zugnummer ' : 'Fahrtnummer ')+escape(number)+'</span>' : ''}</div>
+  ${tripStops(calls,departure.via)}
+  <footer class="board-trip-footer">${sourceText ? '<small>'+escape(sourceText)+'</small>' : ''}
+  <a class="outline-btn" href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(link)}</a></footer>`;
+  dialog.scrollTop = 0;
   if (!dialog.open) dialog.showModal();
  };
 }

@@ -1,9 +1,9 @@
 {
-  "version": "0.13.8",
+  "version": "0.13.9",
   "wearVersionCode": 34,
   "wearApkUrl": "/apk/foama-wien-wear-0.9.3.apk",
   "wearApkSha256": "8d3909114c211aac72beac73f91d1ec47c13fda5afd7c96864f084216519e116",
-  "changelog": "Eigene Tafeln mit chronologischer Liste, Gehzeitringen und Betreiberfiltern.",
+  "changelog": "Neue Fahrtdetails, chronologische Abfahrten, Gehzeitringe und Betreiberfilter.",
   "wearVersion": "0.9.3",
   "wearPackage": "at.andrew.foamawien",
   "wearApkBytes": 7196177,
@@ -15,6 +15,7 @@
     "Favoriten Richtung Baden Josefsplatz erkennen auch die abgekürzte Zielanzeige."
   ],
   "releaseNotes": [
+    "Die Fahrtdetails zeigen Abfahrtszeit, Steig oder Gleis und die nächsten Halte kompakt untereinander.",
     "Alle Abfahrten zeigt die nächsten Fahrten deiner Stationen in zeitlicher Reihenfolge und nennt den Einstiegshalt.",
     "Die Kartenübersicht zeigt 5- und 10-Minuten-Ringe. Tippe auf eine Station, um ihren Fußweg zu sehen. Ein verfügbarer Gerätestandort erscheint blau.",
     "Die Betreiberfilter erlauben Mehrfachauswahl, etwa ÖBB und WESTbahn."

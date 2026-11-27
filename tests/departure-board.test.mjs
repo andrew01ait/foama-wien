@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createDepartureBoard, departuresForBoard} from '../pwa/src/departure-board.mjs';
 import {createBoardCalls, sharedLineCalls} from '../pwa/src/board-calls.mjs';
+import {createTripDetails} from '../pwa/src/board-cards.mjs';
 import {createIntercityBoard} from '../pwa/src/intercity-board.mjs';
 import {walkingHint, walkingReferenceRings} from '../pwa/src/custom-board-map.mjs';
 
@@ -143,6 +144,35 @@ test('own board walking labels use the routed distance and identify the direct-d
  assert.deepEqual(walkingReferenceRings(4.5), [{minutes:5,radius:375},{minutes:10,radius:750}]);
  assert.deepEqual(walkingReferenceRings(6), [{minutes:5,radius:500},{minutes:10,radius:1000}]);
  assert.deepEqual(walkingReferenceRings(null), []);
+});
+
+test('trip details use one departure time for equal clocks and preview three following stops', () => {
+ const elements = new Map();
+ const dialog = {
+  open: false,
+  showModal() { this.open = true; },
+  querySelector(selector) {
+   if (!elements.has(selector)) elements.set(selector, new EventTarget());
+   return elements.get(selector);
+  },
+ };
+ const render = createTripDetails(dialog, route => '<b>'+route+'</b>');
+ const station = {name:'Paukerwerkstraße',provider:'wl',city:'wien'};
+ const departure = {mode:'bus',provider:'wl',route:'29B',towards:'Floridsdorf S U',platform:'2',
+  scheduled:'2026-11-27T12:13:00Z',actual:'2026-11-27T12:13:00Z'};
+ const calls = ['Franz-Sebek-Straße','Kaisergrund','Ferdinand-Platzer-Gasse','Großjedlersdorf','Floridsdorf S U'];
+ render({departure, station, calls, label:'LIVE'});
+ assert.equal(elements.get('#boardTripRoute').innerHTML,'<b>29B</b>');
+ assert.equal(elements.get('#boardTripOrigin').textContent,'ab Paukerwerkstraße');
+ const content = elements.get('#boardTripContent');
+ assert.match(content.innerHTML,/data-state="live">Live-Prognose/);
+ assert.match(content.innerHTML,/>13:13<\/time>/);
+ assert.doesNotMatch(content.innerHTML,/Planmäßig/);
+ assert.match(content.innerHTML,/Steig <strong>2<\/strong>/);
+ assert.match(content.innerHTML,/Nächste Halte.*Franz-Sebek-Straße.*Kaisergrund.*Ferdinand-Platzer-Gasse.*Weitere 2 Halte.*Großjedlersdorf/s);
+ assert.match(content.innerHTML,/Betreiber und Datenquelle Wiener Linien/);
+ render({departure:{...departure,actual:'2026-11-27T12:17:00Z'}, station, calls, label:'LIVE'});
+ assert.match(content.innerHTML,/Planmäßig 13:13 · \+4 Min\./);
 });
 
 test('the board stays open when fullscreen is denied and exits page fullscreen when closed', async () => {

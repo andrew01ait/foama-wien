@@ -1,6 +1,6 @@
 import {favoriteKey, favoriteMatches, reachability} from './core.mjs?v=0.12.18';
 import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.13.8';
-import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.13.8';
+import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.13.9';
 import {createCustomBoard} from './custom-board.mjs?v=0.13.8';
 import {createBoardCalls} from './board-calls.mjs?v=0.13.6';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
@@ -62,7 +62,7 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
  const subtitle = dialog.querySelector('#boardSubtitle');
  const document = dialog.ownerDocument;
  const calls = createBoardCalls(timetable);
- const renderCards = createBoardCards(grid, badge, createTripDetails(document.getElementById?.('boardTripDetails')), calls);
+ const renderCards = createBoardCards(grid, badge, createTripDetails(document.getElementById?.('boardTripDetails'), badge), calls);
  let kind = 'favorites';
  const settingsOpen = new Map();
  function setSettings(context, needsSetup = false) {

@@ -1,3 +1,7 @@
+## PWA 0.13.9 · Fahrtdetails mit Abfahrtszeit und Halteverlauf · 27.11.2026
+
+Im Fahrtdetail stehen Linie und Ziel über einem kompakten Abfahrtsblock mit Steig oder Gleis. Drei folgende Halte sind direkt sichtbar. Weitere lassen sich aufklappen. Planzeit und Prognose teilen sich bei gleicher Uhrzeit eine Anzeige.
+
 ## PWA 0.13.8 · Eigene Tafeln mit Sammelliste und Betreiberfilter · 27.11.2026
 
 - „Alle Abfahrten“ sortiert die Fahrten der eigenen Tafel nach Abfahrtszeit und nennt bei jeder Fahrt den Einstiegshalt.

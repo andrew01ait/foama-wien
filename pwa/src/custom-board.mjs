@@ -7,7 +7,7 @@ import {createCustomBoardEditor} from './custom-board-editor.mjs?v=0.13.8';
 import {boardQueryKey, MAX_BOARDS, readCustomBoards, writeCustomBoards} from './custom-board-model.mjs?v=0.13.8';
 import {boardOperator} from './board-identity.mjs?v=0.13.8';
 import {matchesBoardFilters} from './board-filters.mjs?v=0.13.8';
-import {intercityRows, option} from './board-cards.mjs?v=0.13.8';
+import {intercityRows, option} from './board-cards.mjs?v=0.13.9';
 import {addFilterSummary, BOARD_REFRESH_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.13.8';
 
 const MAX_COMBINED_DEPARTURES = 60;
