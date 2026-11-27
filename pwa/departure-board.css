@@ -42,6 +42,8 @@
   max-width: none;
   height: auto;
   max-height: none;
+  /* The embedded board scrolls with the page. Only fullscreen has its own scroll area. */
+  overflow: visible;
   padding: 0;
   margin: 0;
   border: 0;
@@ -50,13 +52,19 @@
   color: var(--board-text);
   color-scheme: inherit;
   box-shadow: none;
-  overscroll-behavior: contain;
 }
 
 .monitor-app:has(#departureBoard[open]) { width: min(100%, 86rem); }
-.monitor-app:has(#departureBoard[open]) :is(#appHeader, .tabs) { width: min(100%, 58rem); margin-inline: auto; }
+.monitor-app:has(#departureBoard[open]) :is(#appHeader, .tabs) { width: min(100%, 670px); margin-inline: auto; }
 :root:not(:fullscreen) .departure-board-brand img { display: none; }
-:root:fullscreen dialog.departure-board[open] { position: fixed; inset: 0; height: 100%; overflow: auto; z-index: 10; }
+:root:fullscreen dialog.departure-board[open] {
+  position: fixed;
+  inset: 0;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  z-index: 10;
+}
 
 .departure-board-shell {
   --board-width: 79rem;
@@ -443,16 +451,6 @@
 }
 
 @media (max-width: 38rem) {
-  .monitor-app:has(#departureBoard[open]) {
-    padding-block-start: max(.35rem, env(safe-area-inset-top));
-    padding-inline: max(.65rem, env(safe-area-inset-left)) max(.65rem, env(safe-area-inset-right));
-  }
-  .monitor-app:has(#departureBoard[open]) #appHeader { gap: .5rem; padding-block: 0 .35rem; }
-  .monitor-app:has(#departureBoard[open]) #appHeader .brand { gap: .5rem; }
-  .monitor-app:has(#departureBoard[open]) #appHeader .brand-mark { width: 32px; height: 32px; border-radius: .6rem; }
-  .monitor-app:has(#departureBoard[open]) #appHeader h1 { font-size: 1.125rem; white-space: normal; overflow-wrap: anywhere; }
-  .monitor-app:has(#departureBoard[open]) #appHeader .brand-tagline { display: none; }
-  .monitor-app:has(#departureBoard[open]) #appHeader .head-actions { gap: .25rem; }
   .monitor-app:has(#departureBoard[open]) .tabs { margin-bottom: .35rem; }
   .departure-board-shell { --board-gutter: .25rem; padding-block-start: 0; }
   :root:fullscreen .departure-board-shell {

@@ -1,3 +1,7 @@
+## PWA 0.16.5 · Einheitlicher Kopf und Scrollen auf der Tafel · 27.11.2026
+
+Die Abfahrtstafel verwendet den regulären Foama-Kopf. Beim Wischen über Abfahrten scrollt die Seite bis zu den weiteren Einträgen.
+
 ## PWA 0.16.4 · Foama-Kopf auf mobilen Abfahrtstafeln · 27.11.2026
 
 Logo, Stadtname, Teilen und Einstellungen stehen wieder in einer kompakten Zeile über der mobilen Abfahrtstafel.

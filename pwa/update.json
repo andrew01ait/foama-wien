@@ -1,9 +1,9 @@
 {
-  "version": "0.16.4",
+  "version": "0.16.5",
   "wearVersionCode": 34,
   "wearApkUrl": "/apk/foama-wien-wear-0.9.3.apk",
   "wearApkSha256": "8d3909114c211aac72beac73f91d1ec47c13fda5afd7c96864f084216519e116",
-  "changelog": "Der kompakte Foama-Kopf ist auf der mobilen Abfahrtstafel sichtbar.",
+  "changelog": "Einheitlicher Foama-Kopf und Scrollen auf der Abfahrtstafel.",
   "wearVersion": "0.9.3",
   "wearPackage": "at.andrew.foamawien",
   "wearApkBytes": 7196177,
@@ -15,6 +15,7 @@
     "Favoriten Richtung Baden Josefsplatz erkennen auch die abgekürzte Zielanzeige."
   ],
   "releaseNotes": [
-    "Foama-Logo, Stadtname, Teilen und Einstellungen stehen wieder über der Abfahrtstafel am Handy."
+    "Die Abfahrtstafel zeigt den regulären Foama-Kopf.",
+    "Auf der geöffneten Tafel kannst du direkt über die Abfahrten scrollen."
   ]
 }

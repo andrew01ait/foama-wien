@@ -1,4 +1,4 @@
-import {normalizedStationName as key} from './station-search.mjs?v=0.16.4';
+import {normalizedStationName as key} from './station-search.mjs?v=0.16.5';
 
 const house = /\s+\d{1,5}(?:\s?[a-z])?(?:\s*[-–/]\s*\d+[a-z]?)*$/iu;
 const streetEnding = /(?:straße|strasse|str\.|gasse|platz|ring|weg|allee|gürtel|kai|zeile|lände|steig|promenade|markt|ufer|brücke)$/iu;
