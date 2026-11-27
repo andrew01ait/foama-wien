@@ -1,9 +1,9 @@
 {
-  "version": "0.16.6",
+  "version": "0.16.7",
   "wearVersionCode": 34,
   "wearApkUrl": "/apk/foama-wien-wear-0.9.3.apk",
   "wearApkSha256": "8d3909114c211aac72beac73f91d1ec47c13fda5afd7c96864f084216519e116",
-  "changelog": "Foama-Kopf beim Scrollen und neuer Einstieg für die Abfahrtstafel.",
+  "changelog": "Durchgehender Foama-Kopf mit Trennlinie in allen Farbschemas.",
   "wearVersion": "0.9.3",
   "wearPackage": "at.andrew.foamawien",
   "wearApkBytes": 7196177,
@@ -15,7 +15,7 @@
     "Favoriten Richtung Baden Josefsplatz erkennen auch die abgekürzte Zielanzeige."
   ],
   "releaseNotes": [
-    "Logo, Stadtname, Teilen und Einstellungen bleiben beim Scrollen sichtbar.",
-    "Die Abfahrtstafel zeigt eine Einleitung mit der gewählten Stadt."
+    "Der Hintergrund der fixierten Kopfzeile reicht bis zu beiden Bildschirmrändern.",
+    "Hell, Dunkel und Retro haben eine Trennlinie unter dem Foama-Kopf."
   ]
 }

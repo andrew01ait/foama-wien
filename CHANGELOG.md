@@ -1,3 +1,7 @@
+## PWA 0.16.7 · Durchgehender Foama-Kopf · 27.11.2026
+
+Der Hintergrund der fixierten Kopfzeile reicht bis zu den Bildschirmrändern. Hell, Dunkel und Retro zeigen dieselbe Trennlinie in der jeweiligen Farbe des Farbschemas.
+
 ## PWA 0.16.6 · Foama-Kopf beim Scrollen · 27.11.2026
 
 - Die Abfahrtstafel zeigt eine Stadtzeile, den Titel und eine kurze Einleitung. Die Überschrift hat beim Öffnen keinen sichtbaren Fokusrahmen.

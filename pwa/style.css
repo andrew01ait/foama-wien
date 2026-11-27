@@ -447,6 +447,11 @@ button.station-line-button.line-unconfirmed>.route-pill,.connection-destination.
 @media(max-width:370px){#appHeader .brand{gap:8px}}
 @media(max-width:400px){html[data-city="salzburg"] #appHeader .brand h1{font-size:17px}html[data-city="salzburg"] #appHeader .brand-mark{width:32px;height:32px}}
 
+.app-masthead {
+  padding-block-end: .85rem;
+  border-block-end: 2px solid var(--stroke);
+  border-block-end-color: color-mix(in srgb, var(--muted) 55%, var(--stroke));
+}
 :root:not(:fullscreen):has(.app-masthead:not([hidden])) {
   scroll-padding-block-start: var(--app-masthead-height, 0px);
 }
@@ -456,6 +461,15 @@ button.station-line-button.line-unconfirmed>.route-pill,.connection-destination.
   z-index: 3;
   padding-block-start: calc(20px + env(safe-area-inset-top, 0px));
   background: var(--bg);
+}
+/* Paint across the page gutters without expanding the scrollable area. */
+:root:not(:fullscreen) .app-masthead::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-image: linear-gradient(var(--bg), var(--bg)) 0 fill / 0 / 0 100vw;
+  pointer-events: none;
 }
 :root:not(:fullscreen) .app:has(> .app-masthead) > main { isolation: isolate; }
 
@@ -499,10 +513,7 @@ button.station-line-button.line-unconfirmed>.route-pill,.connection-destination.
 }
 
 [data-app-style="stadtplan"] body { background: var(--bg); }
-[data-app-style="stadtplan"] :is(.monitor-app, .journey-app) > .header {
-  padding-bottom: .85rem;
-  border-bottom: 2px solid var(--stadt-ink);
-}
+[data-app-style="stadtplan"] .app-masthead { border-block-end-color: var(--stadt-ink); }
 [data-app-style="stadtplan"] :is(.brand h1, .view-heading h2, .journey-app #journeyTitle) {
   font-weight: 850;
   letter-spacing: -.045em;

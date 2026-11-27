@@ -20,6 +20,7 @@
 - Bahn- und FlixBus-Abfahrtstafeln für alle fünf Städte, mit Fahrplan, Prognose und Gleis oder Bussteig, sofern bekannt. Siehe [Datenquellen und Fahrplanimport](docs/intercity.md).
 - Innsbruck mit Bus und Tram. Der Salzburger Stadtmonitor zeigt Live-Prognosen für den OBus.
 - Zusätzliches Farbschema „Retro“ unter Einstellungen → Darstellung.
+- Fixierter Foama-Kopf mit Teilen, Einstellungen und einer Trennlinie in allen Farbschemas.
 - Badner Bahn als gemeinsame Linie LB in PWA und Uhr, mit bestätigten Haltestellen von Wien bis Baden und Unterstützung vorhandener WLB-Favoriten.
 - Lokale Favoriten für ganze Haltestellen, einzelne Linien/Richtungen und A-nach-B-Wege.
 - In Google Maps einen Ort teilen oder auf einer Webseite eine Adresse markieren und „Teilen“ wählen. Die installierte Android-PWA zeigt in A nach B den geteilten Pin und die mitgesendete Adresse mit Hausnummer, PLZ und Ort. Kopierte Adressen und Kartenlinks lassen sich direkt ins Zielfeld einfügen. [Hilfe zum Android-Teilen](https://foama-wien.endruuu.chatgpt.site/willkommen.html#android-teilen)
@@ -34,7 +35,7 @@
 - Kompakte Einstellungen mit aufklappbaren Themen und Erklärungen direkt bei der Option.
 - Uhr mit getrennten Routen-/Stationsfavoriten je Stadt, bleibender Hauptnavigation in A nach B, Updatevorschau, bestätigtem Download und optionalem Ultra-Sparmodus.
 
-Aktueller App-Stand **PWA 0.16.6 und Wear 0.9.3**, nativer Versionscode **34**. Versionen stehen verbindlich in [PWA-Konfiguration](pwa/config.json), [Uhr-Konfiguration](wear/build-config.json) und [Updatefeed](pwa/update.json). [STATUS.md](STATUS.md) nennt Grenzen und offene Arbeiten.
+Aktueller App-Stand **PWA 0.16.7 und Wear 0.9.3**, nativer Versionscode **34**. Versionen stehen verbindlich in [PWA-Konfiguration](pwa/config.json), [Uhr-Konfiguration](wear/build-config.json) und [Updatefeed](pwa/update.json). [STATUS.md](STATUS.md) nennt Grenzen und offene Arbeiten.
 
 ## Entwicklung starten
 
