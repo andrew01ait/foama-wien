@@ -1,9 +1,7 @@
-.favorite-tools .open-departure-board {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  margin-top: 4px;
-}
+.favorite-tools-row { display: flex; align-items: stretch; gap: .35rem; }
+.favorite-tools-row .favorite-sort { flex: 1; min-width: 0; }
+.favorite-tools-row .favorite-sort button { padding-inline: .3rem; overflow-wrap: anywhere; }
+.favorite-tools-row .open-departure-board { min-height: 44px; padding-inline: .65rem; white-space: nowrap; }
 
 #favoriteIncludedSources { margin: .35rem 0 .85rem; }
 #favoriteSources:not([hidden]) { margin-bottom: .4rem; }
@@ -13,15 +11,21 @@
 .favorite-transit-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .25rem .5rem; }
 .favorite-transit-heading h4 { margin: 0; }
 .favorite-transit-heading a { display: inline-flex; align-items: center; gap: .25rem; text-decoration: none; }
-.favorite-transit-row { display: flex; align-items: center; gap: .2rem; }
-.favorite-transit-row a {
-  display: grid; flex: 1; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
-  gap: .4rem; min-height: 44px; padding: .28rem .35rem; color: var(--text); text-decoration: none; border-radius: .4rem;
+.favorite-transit-row, .nearby-rail-entry { display: flex; align-items: center; gap: .2rem; min-width: 0; }
+.favorite-transit-row > a, .nearby-rail-row {
+  display: grid; flex: 1; min-width: 0; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  gap: .15rem .5rem; min-height: 44px; padding: .28rem .35rem;
+  color: var(--text); text-decoration: none; border-radius: .4rem;
 }
-.favorite-transit-row a:hover, .favorite-transit-row a:focus-visible { background: var(--surface2); }
-.favorite-transit-row a > span:nth-child(2) { overflow-wrap: anywhere; }
-.favorite-transit-row a > small { max-width: 7rem; color: var(--muted); text-align: right; }
-.favorite-transit-row .star-btn { min-width: 36px; min-height: 36px; flex-shrink: 0; }
+.favorite-transit-row > a:hover, .nearby-rail-row:hover { background: var(--surface2); }
+.transit-row-label { display: flex; align-items: center; flex-wrap: wrap; gap: .2rem .4rem; min-width: 0; }
+.transit-row-label .route-pill { display: inline-block; max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+.transit-destination { flex: 1 1 7.5rem; min-width: 0; overflow-wrap: anywhere; }
+.favorite-transit-empty { grid-column: 1 / -1; color: var(--muted); font-size: .75rem; }
+:is(.favorite-transit-row, .nearby-rail-entry, .station-departure-actions) > .star-btn {
+  flex: 0 0 44px; width: 44px; min-height: 44px; padding: 0; border-radius: .4rem;
+}
+:is(.favorite-transit-row, .nearby-rail-entry, .station-departure-actions) > .star-btn:hover { background: var(--surface2); }
 
 :root dialog.departure-board {
   --board-background: var(--bg);
@@ -69,13 +73,10 @@
 .nearby-rail h4 { font-size: .8rem; }
 .nearby-rail p { color: var(--muted); font-size: .82rem; }
 .nearby-rail ol { list-style: none; padding: 0; margin: 0 0 .35rem; }
-.nearby-rail-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .5rem;
-  min-height: 44px; padding: .28rem .5rem; border-radius: .4rem; color: var(--text); text-decoration: none; }
-.nearby-rail-row:hover, .nearby-rail-row:focus-visible { background: var(--surface2); }
-.nearby-rail-row:focus-visible, .nearby-rail-pager button:focus-visible { outline: 2px solid var(--mint); outline-offset: -2px; }
-.nearby-rail-row .route-pill { justify-self: start; white-space: nowrap; }
-.nearby-rail-destination { font-size: .88rem; overflow-wrap: anywhere; }
-.nearby-rail-time { display: flex; align-items: baseline; gap: .35rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nearby-rail-row, .favorite-transit-row > a { font-size: .88rem; }
+:is(.nearby-rail-row, .favorite-transit-row > a, .nearby-rail-entry > .star-btn, .favorite-transit-row > .star-btn,
+ .nearby-rail-pager button):focus-visible { outline: 2px solid var(--mint); outline-offset: -2px; }
+.nearby-rail-time { display: grid; justify-items: end; gap: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .nearby-rail-time small { color: var(--muted); font-size: .72rem; }
 .nearby-rail-actions { display: flex; align-items: center; gap: .25rem .75rem; flex-wrap: wrap; }
 .nearby-rail-actions > a { display: inline-flex; min-height: 44px; align-items: center; gap: .3rem; text-decoration: none; }
@@ -84,9 +85,8 @@
   border-radius: .5rem; color: var(--text); background: var(--surface); font-size: 1.4rem; line-height: 1; }
 .nearby-rail-pager button:hover { background: var(--surface2); }
 .nearby-rail-pager button[aria-disabled="true"] { opacity: .5; cursor: default; }
-@media (max-width: 360px) { .nearby-rail-time { display: grid; gap: 0; justify-items: end; } }
-
 .station-departures.station-departure-actions { grid-template-columns: minmax(0, 1fr) 44px; padding-block: .375rem; }
+.station-departures.station-departure-actions:has(> .star-btn) { grid-template-columns: minmax(0, 1fr) 44px 44px; gap: .35rem; }
 .station-departure-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .5rem;
   min-height: 44px; color: inherit; text-decoration: none; }
 .station-departure-link:hover .station-preview-main > strong { text-decoration: underline; }

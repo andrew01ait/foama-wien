@@ -1,8 +1,8 @@
 import {haversineMeters, withinRadius} from './core.mjs?v=0.12.18';
-import {stationWords} from './board-filters.mjs?v=0.16.1';
-import {boardRouteName, tripIdentity} from './board-identity.mjs?v=0.16.1';
-import {clock, escape, intercityRows} from './board-cards.mjs?v=0.16.1';
-import {BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.16.1';
+import {stationWords} from './board-filters.mjs?v=0.16.2';
+import {boardRouteName, tripIdentity} from './board-identity.mjs?v=0.16.2';
+import {clock, escape, intercityRows} from './board-cards.mjs?v=0.16.2';
+import {BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.16.2';
 
 const regionalModes = ['sbahn', 'regional'];
 const maxRequests = 3;
@@ -39,17 +39,18 @@ export function railPreviewPage(rows, index = 0) {
  return {rows:rows?.slice(start, start + pageSize), page, last, total, start};
 }
 
-export function nearbyRailMarkup(station, {railClasses, failed, walk, badge, standalone, preview}) {
+export function nearbyRailMarkup(station, {railClasses, failed, walk, badge, standalone, preview, favoriteButton}) {
  const {rows, page, last, total, start} = preview;
  const link = './?' + new URLSearchParams({tafel:'1',verkehr:'bahn',station:station.id});
  const stationId = escape(station.id);
  const boardLink = `href="${escape(link)}" data-rail-board="${stationId}"`;
  const rowsMarkup = rows?.map(({departure, label, when}) => {
-  const route = boardRouteName(departure);
-  const focus = escape(station.id+'|'+departure.scheduled+'|'+route);
-  return `<li><a class="nearby-rail-row" ${boardLink} data-nearby-focus="${focus}">
-   ${badge(route,tripIdentity(departure).mode)}<span class="nearby-rail-destination">${escape(departure.towards)}</span>
-   <span class="nearby-rail-time"><strong>${clock.format(when)}</strong><small>${label === 'LIVE' ? 'Live' : label === 'FAHRPLAN' ? 'Sollzeit' : escape(label)}</small></span></a></li>`;
+  const route = boardRouteName(departure), mode = tripIdentity(departure).mode, towards = departure.towards;
+  const focus = station.id+'|'+departure.scheduled+'|'+route;
+  const star = favoriteButton?.(station, {route,towards,mode}, focus+'|favorite') || '';
+  return `<li class="nearby-rail-entry"><a class="nearby-rail-row" ${boardLink} data-nearby-focus="${escape(focus)}">
+   <span class="transit-row-label">${badge(route,mode)}<span class="transit-destination">${escape(towards)}</span></span>
+   <span class="nearby-rail-time"><strong>${clock.format(when)}</strong><small>${label === 'LIVE' ? 'Live' : label === 'FAHRPLAN' ? 'Sollzeit' : escape(label)}</small></span></a>${star}</li>`;
  }).join('');
  const summary = rowsMarkup ? `<ol aria-label="Nächste Bahnabfahrten">${rowsMarkup}</ol>` :
   railClasses.length ? `<p>${failed ? 'Bahnabfahrten sind gerade nicht verfügbar.' :

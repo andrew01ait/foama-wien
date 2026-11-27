@@ -52,9 +52,9 @@ test('rail preview paging stays with its station and rows link to the exact rail
  const now = Date.now();
  const departures = Array.from({length:7},(_,index)=>{
   const time = new Date(now+(index+1)*60_000).toISOString();
-  return {route:'S'+(index+1),towards:'Ziel '+(index+1),mode:'rail',scheduled:time,actual:time};
+  return {route:index===4?'REX 23753':'S'+(index+1),towards:'Ziel '+(index+1),mode:'rail',scheduled:time,actual:time};
  });
- const input = {city:'wien',position:siemens,settings:{modes:{sbahn:true},radius:100},active:true};
+ const input = {city:'wien',position:siemens,settings:{modes:{sbahn:true,regional:true},radius:100},active:true};
  const rail = createNearbyRail({onChange(){},loadCatalogue:async()=>catalog,fetchBoard:async()=>({departures})});
  rail.renderData(input,now);
  await new Promise(setImmediate);
@@ -64,8 +64,16 @@ test('rail preview paging stays with its station and rows link to the exact rail
  assert.equal(first.preview.page,0);
  rail.movePage(siemens.id,1);
  const [second] = rail.renderData(input,now);
- assert.deepEqual(second.preview.rows.map(row=>row.departure.route),['S4','S5','S6']);
- const markup = nearbyRailMarkup(siemens,{...second,badge:route=>route});
+ assert.deepEqual(second.preview.rows.map(row=>row.departure.route),['S4','REX 23753','S6']);
+ const stars=[];
+ const markup = nearbyRailMarkup(siemens,{...second,badge:route=>route,favoriteButton:(station,connection,focus)=>{
+  stars.push({id:station.id,connection,focus});
+  return '<button type="button">☆</button>';
+ }});
+ assert.deepEqual(stars[1].connection,{route:'REX 23753',towards:'Ziel 5',mode:'regional'});
+ assert.equal(stars[1].id,siemens.id);
+ assert.match(stars[1].focus,/\|REX 23753\|favorite$/);
+ assert.match(markup,/<\/a><button type="button">☆<\/button><\/li>/);
  assert.match(markup,/4–6 von 7/);
  assert.match(markup,/<div class="nearby-rail-actions"><div class="nearby-rail-pager"[\s\S]*?<\/div><a[^>]+>Bahnhofstafel öffnen/);
  assert.match(markup,/<a class="nearby-rail-row" href="[^"]+verkehr=bahn&amp;station=rail%3Aat%3A49%3A1248"/);

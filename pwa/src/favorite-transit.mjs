@@ -1,9 +1,9 @@
 import {favoriteKey} from './core.mjs?v=0.12.18';
 import {stopCity} from './city-profiles.mjs?v=0.13.0';
-import {boardFilters, stationWords} from './board-filters.mjs?v=0.16.1';
-import {intercityRows} from './board-cards.mjs?v=0.16.1';
-import {BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard} from './intercity-board.mjs?v=0.16.1';
-import {railLocalId} from './nearby-rail.mjs?v=0.16.1';
+import {boardFilters, stationWords} from './board-filters.mjs?v=0.16.2';
+import {intercityRows} from './board-cards.mjs?v=0.16.2';
+import {BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard} from './intercity-board.mjs?v=0.16.2';
+import {railLocalId} from './nearby-rail.mjs?v=0.16.2';
 
 export function isIntercityFavoriteStop(stop) {
  return stop?.kind === 'rail' || stop?.kind === 'coach';
@@ -89,7 +89,7 @@ export function createFavoriteTransit({onChange, fetchBoard = fetchIntercityBoar
    const feed = feeds.get(key);
    return [entryKey, {station, filters, rows:intercityRows(feed?.data, now), scheduleSource:feed?.data?.scheduleSource,
     empty:feed?.failed && !feed.data ? 'Abfahrten gerade nicht verfügbar.' :
-     feed?.data ? 'Derzeit keine passenden Abfahrten.' : 'Abfahrten werden geladen …'}];
+     feed?.data ? 'Keine passende Abfahrt.' : 'Abfahrten werden geladen …'}];
   }));
  }
  return {update, pause:cancelExcept};

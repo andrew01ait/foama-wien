@@ -3,12 +3,12 @@ import {coordinate} from './journey-geometry.mjs?v=0.12.18';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
 import {loadWalkingRoute} from './walking-map.mjs?v=0.13.6';
 import {mountCustomBoardMap, walkingHint} from './custom-board-map.mjs?v=0.13.8';
-import {createCustomBoardEditor} from './custom-board-editor.mjs?v=0.16.1';
-import {boardQueryKey, boardStationsForCity, MAX_BOARDS, readCustomBoards, writeCustomBoards} from './custom-board-model.mjs?v=0.16.1';
-import {boardOperator} from './board-identity.mjs?v=0.16.1';
-import {matchesBoardFilters} from './board-filters.mjs?v=0.16.1';
-import {intercityRows, option} from './board-cards.mjs?v=0.16.1';
-import {addFilterSummary, BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.16.1';
+import {createCustomBoardEditor} from './custom-board-editor.mjs?v=0.16.2';
+import {boardQueryKey, boardStationsForCity, MAX_BOARDS, readCustomBoards, writeCustomBoards} from './custom-board-model.mjs?v=0.16.2';
+import {boardOperator} from './board-identity.mjs?v=0.16.2';
+import {matchesBoardFilters} from './board-filters.mjs?v=0.16.2';
+import {intercityRows, option} from './board-cards.mjs?v=0.16.2';
+import {addFilterSummary, BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.16.2';
 
 const MAX_COMBINED_DEPARTURES = 60;
 

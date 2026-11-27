@@ -1,3 +1,9 @@
+## PWA 0.16.2 · Verbindungen speichern und Favoriten anzeigen · 27.11.2026
+
+- Lange Zugnummern behalten Platz. Das Ziel kann darunter umbrechen, und bei fehlender Abfahrt steht der Status in einer eigenen Zeile.
+- Ein Stern in der Nähe-Vorschau speichert die angezeigte Stadtverkehrs- oder Bahnverbindung mit ihrem Ziel.
+- „Als Tafel“ steht neben den Sortieroptionen in den Favoriten.
+
 ## PWA 0.16.1 · Symbole in der Hauptansicht · 27.11.2026
 
 - Die Hauptnavigation zeigt ein Abfahrtstafel-Symbol neben „Tafeln“. Der Einstieg für WC und Trinkwasser zeigt die Symbole der in den Einstellungen aktivierten Kategorien.
