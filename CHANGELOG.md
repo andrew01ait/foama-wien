@@ -1,3 +1,9 @@
+## PWA 0.16.8 · Einheitlicher Tafelkopf und geschlossene Einstellungen beim Neuladen · 27.11.2026
+
+Links zu Einstellungen und Diagnose öffnen den Dialog einmal. Foama entfernt die Parameter beim Laden und hält den Dialog bei einem Neuladen geschlossen.
+
+Die Abfahrtstafel zeigt ihren Titel und die Einleitung vor der Hauptnavigation, mit derselben Überschriftengröße wie die anderen Hauptansichten.
+
 ## PWA 0.16.7 · Durchgehender Foama-Kopf · 27.11.2026
 
 Der Hintergrund der fixierten Kopfzeile reicht bis zu den Bildschirmrändern. Hell, Dunkel und Retro zeigen dieselbe Trennlinie in der jeweiligen Farbe des Farbschemas.
