@@ -1,3 +1,4 @@
+import {boardRouteName, boardSymbol, tripIdentity} from './board-identity.mjs?v=0.13.4';
 import {countdownMinutes} from './core.mjs?v=0.12.18';
 
 export const clock = new Intl.DateTimeFormat('de-AT', {timeZone: 'Europe/Vienna', hour: '2-digit', minute: '2-digit'});
@@ -21,7 +22,6 @@ export function intercityRows(board, now) {
  }).sort((a, b) => a.when - b.when);
 }
 
-const boardRouteName = row => row.mode === 'rail' && /^(?:S|R|REX|CJX)\s*\d{1,3}$/i.test(row.lineName || '') ? row.lineName : row.route;
 
 export function createBoardCards(grid, badge, openTrip) {
  let trips = [], markup;
@@ -40,11 +40,14 @@ export function createBoardCards(grid, badge, openTrip) {
     const count = Math.max(0, countdownMinutes(departure.actual, card.now));
     const route = ['rail','coach'].includes(mode) ? `<strong class="board-service">${escape(boardRouteName(departure))}</strong>` : badge(departure.route, mode);
     const platform = departure.platform ? (mode === 'rail' ? 'Gleis ' : 'Steig ') + departure.platform : '';
+    const identity = tripIdentity(departure, station);
+    const service = [identity.operator, identity.label].filter(Boolean).join(' · ');
+    const context = [service, platform].filter(Boolean).join(' · ');
     const planned = departure.scheduled ? Date.parse(departure.scheduled) : NaN;
     const delta = label === 'LIVE' && Math.abs(when - planned) >= 60_000 ? `<small>Plan ${clock.format(planned)}</small>` : '';
     const index = openTrip ? next.push({departure, label, station}) - 1 : null;
     const open = index === null ? '' : `<button class="board-trip-link" type="button" data-board-trip="${index}" aria-label="${escape('Fahrtdetails: '+boardRouteName(departure)+' nach '+departure.towards+', '+clock.format(when))}"></button>`;
-    return `<li><span class="departure-board-line">${route}</span><div class="departure-board-destination"><strong>${escape(departure.towards)}</strong>${platform ? '<small>'+escape(platform)+'</small>' : ''}</div><span class="departure-board-source"><time datetime="${escape(departure.actual)}">${clock.format(when)}</time>${delta}<span class="departure-board-quality" data-quality="${escape(label)}">${escape(label)}</span></span><strong class="departure-board-minutes">${isCancelled ? '—' : `<span aria-hidden="true">${count}<span class="departure-board-minute-unit"> min</span></span><span class="departure-board-sr-only">In ${count} ${count === 1 ? 'Minute' : 'Minuten'}</span>`}</strong>${open}</li>`;
+    return `<li><span class="departure-board-line">${route}</span><div class="departure-board-destination"><strong>${escape(departure.towards)}</strong>${context ? '<small class="board-service-meta" data-service="'+escape(identity.mode)+'">'+boardSymbol(identity.mode)+'<span>'+escape(context)+'</span></small>' : ''}</div><span class="departure-board-source"><time datetime="${escape(departure.actual)}">${clock.format(when)}</time>${delta}<span class="departure-board-quality" data-quality="${escape(label)}">${escape(label)}</span></span><strong class="departure-board-minutes">${isCancelled ? '—' : `<span aria-hidden="true">${count}<span class="departure-board-minute-unit"> min</span></span><span class="departure-board-sr-only">In ${count} ${count === 1 ? 'Minute' : 'Minuten'}</span>`}</strong>${open}</li>`;
    }).join('')+'</ul>' : `<p class="departure-board-empty">${escape(empty)}</p>`;
    return `<section class="departure-board-card"><header><h2>${escape(station.name)}</h2>${hint ? '<p>'+escape(hint)+'</p>' : ''}</header>${content}${foot ? '<p class="departure-board-updated">'+escape(foot)+'</p>' : ''}</section>`;
   }).join('');
@@ -90,7 +93,7 @@ export function createTripDetails(dialog) {
   const hasPrediction = label === 'LIVE' && Number.isFinite(actual);
   const delay = Math.round((actual - planned) / 60_000);
   const [link, url] = providerLink(departure, station);
-  const operator = departure.operator?.replace(/^OEBB Personenverkehr AG.*/, 'ÖBB Personenverkehr');
+  const identity = tripIdentity(departure, station);
   const calls = departure.calls || [];
   const field = (name, value) => value ? `<div><dt>${name}</dt><dd>${escape(value)}</dd></div>` : '';
   const number = departure.number || (departure.mode === 'rail' && /\s+(\d+)$/.exec(departure.scheduledRoute || departure.route)?.[1]);
@@ -102,7 +105,8 @@ export function createTripDetails(dialog) {
    ${field('Prognose', hasPrediction ? clock.format(actual)+(delay ? ' ('+(delay>0?'+':'')+delay+' Min.)' : '') : '')}
    ${field(departure.mode === 'rail' ? 'Gleis' : 'Steig', departure.platform)}
    ${field(departure.mode === 'rail' ? 'Zugnummer' : 'Fahrtnummer', number)}
-   ${field('Betreiber', operator)}
+   ${field('Betreiber', identity.operator)}
+   ${field('Verkehrsmittel', identity.label)}
    ${field('Datenquelle', providerSources[departure.source] || (departure.source === 'gtfs' ? 'Sollfahrplan' : providerSources[departure.provider]))}
   </dl>${calls.length ? '<details><summary>Weitere Halte laut Fahrplan</summary><ol>'+calls.map(name=>'<li>'+escape(name)+'</li>').join('')+'</ol></details>' : ''}
   <a class="outline-btn" href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(link)}</a>`;

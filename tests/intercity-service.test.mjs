@@ -118,3 +118,28 @@ test('destination filtering searches scheduled intermediate stops before trimmin
  assert.ok(departures.some(row => !row.towards.includes('Handelskai') && row.calls.includes('Wien Handelskai')));
  assert.ok(departures.every(row => row.towards.includes('Handelskai') || row.calls.includes('Wien Handelskai')));
 });
+
+test('Siemensstraße serves timetable-only boards and choice lists independently of live data', async () => {
+ const id = 'rail:at:49:1248';
+ const tables = await Promise.all(['rail-wien-2026','rail-wien-2027'].map(timetable));
+ const now = Date.parse('2026-11-27T11:15:00+01:00');
+ const db = localD1();
+ const env = {DB: db, INTERCITY_CATALOG: catalogue, INTERCITY_DATA: async () => tables};
+ const options = {now, cache: null, fetcher: async () => assert.fail('Timetable and alternatives must be independent of providers')};
+ function request(view, line = '') {
+  const query = new URLSearchParams({station:id, ansicht:view, linie:line});
+  return intercityApi(new Request('https://board-test.example/api/intercity/board?' + query),env,options);
+ }
+ try {
+  const [scheduled, choices] = await Promise.all([request('fahrplan'),request('auswahl','S1')]);
+  assert.equal(scheduled.status,200);
+  assert.equal(choices.status,200);
+  const {departures} = await scheduled.json();
+  assert.ok(departures.length && departures.every(row=>row.source==='gtfs'));
+  const names = await choices.json();
+  assert.ok(names.lines.includes('S1'));
+  assert.ok(names.destinations.includes('Wien Praterstern'));
+  assert.ok(names.destinations.some(name=>name.startsWith('Gänserndorf')));
+  assert.equal((await db.prepare("SELECT SUM(count) AS n FROM foama_journey_budget WHERE kind='trainboard'").first()).n,null);
+ } finally { db.close(); }
+});

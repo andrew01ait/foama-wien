@@ -1,9 +1,9 @@
 {
-  "version": "0.13.3",
+  "version": "0.13.4",
   "wearVersionCode": 34,
   "wearApkUrl": "/apk/foama-wien-wear-0.9.3.apk",
   "wearApkSha256": "8d3909114c211aac72beac73f91d1ec47c13fda5afd7c96864f084216519e116",
-  "changelog": "Eigene Abfahrtstafeln, Zielfilter und Fahrtdetails.",
+  "changelog": "Stationen einfacher wählen und Fahrplan getrennt von Live-Daten laden.",
   "wearVersion": "0.9.3",
   "wearPackage": "at.andrew.foamawien",
   "wearApkBytes": 7196177,
@@ -15,8 +15,8 @@
     "Favoriten Richtung Baden Josefsplatz erkennen auch die abgekürzte Zielanzeige."
   ],
   "releaseNotes": [
-    "Eigene Tafeln kombinieren Bus, Tram, Bahn und FlixBus mit einem optionalen Startpunkt für Gehzeiten.",
-    "Ziele, Zwischenhalte und Linien lassen sich filtern. Jede Abfahrt öffnet Fahrtdetails.",
-    "Die Abfahrtstafel übernimmt Farbschema und Abfahrtsanzeige aus den Einstellungen."
+    "Stationen per Suche oder Karte wählen. Linien und Ziele erscheinen erst nach Auswahl der Station.",
+    "Betreiber und Zugart stehen direkt bei den Abfahrten.",
+    "Bahn- und Fernbustafeln laden den Fahrplan unabhängig von Live-Daten."
   ]
 }

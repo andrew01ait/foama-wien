@@ -1,6 +1,6 @@
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
-import {boardFilters, intercityBoardUrl} from './board-filters.mjs?v=0.13.3';
-import {intercityRows, option, providerSources} from './board-cards.mjs?v=0.13.1';
+import {boardFilters, intercityBoardUrl} from './board-filters.mjs?v=0.13.4';
+import {intercityRows, option, providerSources} from './board-cards.mjs?v=0.13.4';
 
 const storageKey = 'foama.fernverkehr.tafel.v1.';
 const typicalStation = {rail: /Hauptbahnhof$/, coach: /Erdberg|Girardigasse|Südbahnstraße|Wissensturm|Salzburg Süd/};
@@ -24,11 +24,33 @@ export function loadIntercityCatalogue() {
  })().catch(error => { catalogueRequest = null; throw error; });
 }
 
-export async function fetchIntercityBoard(id, filters, signal) {
- const response = await fetch(intercityBoardUrl(id, filters), {credentials: 'omit', cache: 'no-store', signal});
+async function requestBoard(id, filters, view, signal, fetcher) {
+ const response = await fetcher(intercityBoardUrl(id, filters, view), {credentials: 'omit', cache: 'no-store', signal});
  const data = await response.json();
- if (!response.ok || data.station !== id || !Array.isArray(data.departures)) throw Error('Abfahrtsdaten fehlen.');
+ const valid = data.station === id && (view === 'auswahl'
+  ? Array.isArray(data.lines) && Array.isArray(data.destinations) : Array.isArray(data.departures));
+ if (!response.ok || !valid) throw Error('Abfahrtsdaten fehlen.');
  return data;
+}
+
+export function fetchBoardChoices(id, line, signal) {
+ return requestBoard(id, boardFilters(line), 'auswahl', signal, globalThis.fetch);
+}
+
+export async function fetchIntercityBoard(id, filters, signal, {onSchedule, fetcher = globalThis.fetch} = {}) {
+ let complete = false;
+ const timetable = onSchedule && requestBoard(id, filters, 'fahrplan', signal, fetcher).then(data => {
+  if (!complete && !signal.aborted) onSchedule(data);
+  return data;
+ }, () => null);
+ try {
+  const data = await requestBoard(id, filters, '', AbortSignal.any([signal, AbortSignal.timeout(9500)]), fetcher);
+  return data;
+ } catch (error) {
+  const data = !signal.aborted && (timetable ? await timetable : await requestBoard(id, filters, 'fahrplan', signal, fetcher).catch(() => null));
+  if (data && !signal.aborted) return {...data, liveUnavailable: true};
+  throw error;
+ } finally { complete = true; }
 }
 
 export function addFilterSummary(filters) {
@@ -41,6 +63,7 @@ export function createIntercityBoard({dialog, getCity, onSelection, renderCards,
  const cityPicker = dialog.querySelector('#intercityCity');
  const stationPicker = dialog.querySelector('#intercityStation');
  const status = dialog.querySelector('#intercityStatus');
+ const retry = dialog.querySelector('#intercityRetry');
  const form = dialog.querySelector('#intercitySearch');
  const line = dialog.querySelector('#intercityLine');
  const destination = dialog.querySelector('#intercityDestination');
@@ -100,7 +123,12 @@ export function createIntercityBoard({dialog, getCity, onSelection, renderCards,
   const timeout = setTimeout(() => current.abort(), 13_000);
   nextCheck = now + BOARD_REFRESH_MS;
   try {
-   const data = await fetchIntercityBoard(station.id, filters, current.signal);
+   const onSchedule = results ? undefined : data => {
+    if (controller !== current) return;
+    results = data;
+    render(Date.now());
+   };
+   const data = await fetchIntercityBoard(station.id, filters, current.signal, {onSchedule});
    if (controller !== current || current.signal.aborted) return;
    results = data;
    failed = false;
@@ -120,9 +148,11 @@ export function createIntercityBoard({dialog, getCity, onSelection, renderCards,
   let message = '';
   if (!catalogue) message = failed ? 'Die Stationsliste ist gerade nicht verfügbar.' : 'Stationen werden geladen …';
   else if (!station) message = 'Für diese Stadt ist keine Station hinterlegt.';
-  else if (failed) message = 'Aktualisierung gerade nicht möglich.';
+  else if (failed && !results) message = 'Abfahrten konnten gerade nicht geladen werden.';
+  else if (failed || results?.liveUnavailable) message = 'Fahrplan wird angezeigt. Live-Daten sind gerade nicht erreichbar.';
   else if (!results) message = 'Abfahrten werden geladen …';
   if (status.textContent !== message) status.textContent = message;
+  if (retry) retry.hidden = Boolean(controller) || (!failed && !results?.liveUnavailable);
   const applied = addFilterSummary(filters);
   const summary = filterPanel?.querySelector('summary');
   if (summary) summary.textContent = applied ? 'Filter aktiv' : 'Abfahrten filtern';
@@ -134,6 +164,12 @@ export function createIntercityBoard({dialog, getCity, onSelection, renderCards,
    ? 'Keine passenden Abfahrten in den nächsten Stunden.'
    : 'Keine weiteren Abfahrten im verfügbaren Fahrplan.'}]);
  }
+ retry?.addEventListener('click', () => {
+  nextCheck = 0;
+  failed = false;
+  if (!catalogue) void loadCatalog();
+  else render(Date.now());
+ });
  cityPicker.addEventListener('change', () => {
   city = cityPicker.value;
   if (catalogue) updateStations();

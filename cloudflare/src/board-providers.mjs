@@ -108,6 +108,15 @@ function asMode(row, kind) {
  return ({BUS: 'bus', TROLLEYBUS: 'bus', TRAM: 'tram'})[row.vehicleType] || null;
 }
 
+function railClass(row) {
+ const type = row.vehicleType, product = row.metadata?.product;
+ if (type === 'SUBURBAN' || product === 'suburban') return 'sbahn';
+ if (type === 'REGIONAL_RAIL' || type === 'REGIONAL' || product === 'regional') return 'regional';
+ if (['LONG_DISTANCE','HIGHSPEED_RAIL','NIGHT_RAIL'].includes(type) ||
+  ['interregional','national','nationalExpress'].includes(product)) return 'long';
+ return '';
+}
+
 export function realtimeBoard(payload, {stationId, kind, now}) {
  const at = Date.parse(payload?.meta?.timestamp);
  if (!Number.isFinite(at) || now - at > 180_000 || at > now + 60_000 || !Array.isArray(payload?.data)) return [];
@@ -127,6 +136,7 @@ export function realtimeBoard(payload, {stationId, kind, now}) {
    number: str(row.tripNumber, 32),
    ...(Array.isArray(row.via) && row.via.length ? {calls: row.via.map(stop => str(stop?.name || stop)).filter(Boolean).slice(0, 40)} : {}),
    operator: str(row.operator, 100),
+   ...(kind === 'rail' ? {serviceClass: railClass(row)} : {}),
    platform: str(row.platformNormalized || row.platform?.name || row.platform, 24),
    barrierFree: [true, 'ACCESSIBLE'].includes(row.vehicle?.wheelchairAccessible) ? true : null,
    fetchedAt: new Date(at).toISOString(),

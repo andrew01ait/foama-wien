@@ -1,7 +1,7 @@
 import {favoriteKey, favoriteMatches, reachability} from './core.mjs?v=0.12.18';
-import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.13.3';
-import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.13.1';
-import {createCustomBoard} from './custom-board.mjs?v=0.13.3';
+import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.13.4';
+import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.13.4';
+import {createCustomBoard} from './custom-board.mjs?v=0.13.4';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
 
 const MAX_FAVORITES = 3;
@@ -46,7 +46,7 @@ function readPreferences(storageKey, entries, store) {
 }
 
 export function createDepartureBoard({dialog, getEntries, getCity, getDepartures, getReserve, getError,
- badge, quality, onVisibility, onTargets, loadUrban, getSettings, onBoardSelection = () => {}, store = globalThis.localStorage}) {
+ badge, quality, onVisibility, onTargets, loadUrban, loadConnections, getSettings, onBoardSelection = () => {}, store = globalThis.localStorage}) {
  const details = dialog.querySelector('#boardSettings');
  const list = dialog.querySelector('#boardChoices');
  const times = dialog.querySelector('#boardWalkingTimes');
@@ -61,7 +61,7 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
  const renderCards = createBoardCards(grid, badge, createTripDetails(document.getElementById?.('boardTripDetails')));
  const intercity = createIntercityBoard({dialog, getCity, onSelection: onBoardSelection, renderCards, store});
  const custom = document.getElementById?.('customBoardTools') && createCustomBoard({
-  dialog, getCity, getDepartures, getError, getSettings, loadUrban, quality, onTargets, renderCards, store,
+  dialog, getCity, getDepartures, getError, getSettings, loadUrban, loadConnections, quality, onTargets, renderCards, store,
   setTitle: value => { title.textContent = value; },
  });
  let kind = 'favorites';

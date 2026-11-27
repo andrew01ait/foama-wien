@@ -32,3 +32,32 @@ test('the detail links distinguish FlixBus, Westbahn and an ÖBB station board',
  assert.equal(new URL(providerLink({mode:'rail',operator:'WESTbahn Management GmbH'}, {})[1]).hostname,'westbahn.at');
  assert.equal(new URL(providerLink({mode:'rail'}, {})[1]).hostname,'infotogo.oebb.at');
 });
+
+test('an intercity board paints the available timetable even when live data fails', async () => {
+ const {fetchIntercityBoard} = await import('../pwa/src/intercity-board.mjs');
+ const station = 'rail:at:49:1248';
+ const observed = [];
+ const timetable = {station,departures:[{route:'S1',towards:'Gänserndorf'}]};
+ const result = await fetchIntercityBoard(station,boardFilters('S1',['Gänserndorf']),new AbortController().signal,{
+  onSchedule:data=>observed.push(data),
+  fetcher:async url=>{
+   const query = new URL(url,'https://board-test.example').searchParams;
+   assert.equal(query.get('linie'),'S1');
+   assert.equal(query.get('ziel'),'Gänserndorf');
+   return query.get('ansicht')==='fahrplan' ? Response.json(timetable) : new Response(null,{status:503});
+  },
+ });
+ assert.deepEqual(observed,[timetable]);
+ assert.deepEqual(result,{...timetable,liveUnavailable:true});
+});
+
+test('departure labels distinguish providers and classes without treating the data source as the operator', async () => {
+ const {tripIdentity} = await import('../pwa/src/board-identity.mjs');
+ assert.deepEqual(tripIdentity({mode:'rail',lineName:'S1',operator:'OEBB Personenverkehr AG Kundenservice',source:'trainboard'}),
+  {mode:'sbahn',operator:'ÖBB',label:'S-Bahn'});
+ assert.equal(tripIdentity({mode:'rail',route:'REX 1901'}).mode,'regional');
+ assert.equal(tripIdentity({mode:'rail',route:'NJ 205'}).mode,'long');
+ assert.equal(tripIdentity({mode:'rail',route:'Zug',operator:'Nahreisezug',source:'trainboard'}).operator,undefined);
+ assert.equal(tripIdentity({mode:'bus',route:'29B'},{provider:'wl'}).operator,'Wiener Linien');
+ assert.equal(tripIdentity({mode:'coach',route:'919'}).operator,'FlixBus');
+});

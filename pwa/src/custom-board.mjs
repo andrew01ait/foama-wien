@@ -1,11 +1,11 @@
 import {haversineMeters, walkingMinutes} from './core.mjs?v=0.12.18';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
 import {loadWalkingRoute} from './walking-map.mjs?v=0.12.18';
-import {createCustomBoardEditor} from './custom-board-editor.mjs?v=0.13.3';
-import {boardQueryKey, MAX_BOARDS, readCustomBoards, writeCustomBoards} from './custom-board-model.mjs?v=0.13.3';
-import {matchesBoardFilters} from './board-filters.mjs?v=0.13.3';
-import {intercityRows, option, providerSources} from './board-cards.mjs?v=0.13.1';
-import {addFilterSummary, BOARD_REFRESH_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.13.3';
+import {createCustomBoardEditor} from './custom-board-editor.mjs?v=0.13.4';
+import {boardQueryKey, MAX_BOARDS, readCustomBoards, writeCustomBoards} from './custom-board-model.mjs?v=0.13.4';
+import {matchesBoardFilters} from './board-filters.mjs?v=0.13.4';
+import {intercityRows, option, providerSources} from './board-cards.mjs?v=0.13.4';
+import {addFilterSummary, BOARD_REFRESH_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.13.4';
 
 function walkingHint(origin, stop, speed, walked) {
  if (!origin || !Number.isFinite(stop.lat) || !Number.isFinite(stop.lon)) return '';
@@ -16,14 +16,14 @@ function walkingHint(origin, stop, speed, walked) {
  return 'ca. '+min+' Min. zu Fuß · '+length+(walked == null ? ' Luftlinie' : '');
 }
 
-export function createCustomBoard({dialog, getCity, loadUrban, getDepartures, getError, getSettings,
+export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, getDepartures, getError, getSettings,
  quality, onTargets, renderCards, setTitle, store = globalThis.localStorage}) {
  const document = dialog.ownerDocument, $ = id => document.getElementById(id);
  const panel = $('customBoardTools'), picker = $('customBoardChoice'), originText = $('customBoardOrigin');
  let visible = false, current, local = new Map(), intercity = new Map(), stats = new Map(), walks = new Map();
  let boards = [], generation = 0, requests;
  const editor = createCustomBoardEditor({
-  document, getCity, loadUrban,
+  document, getCity, loadUrban, loadConnections,
   onSave(board) {
    const saved = readCustomBoards(store).boards;
    const exists = saved.some(item => item.id === board.id);
@@ -105,7 +105,12 @@ export function createCustomBoard({dialog, getCity, loadUrban, getDepartures, ge
   parent.addEventListener('abort', abort, {once: true});
   const timer = setTimeout(abort, 13_000);
   try {
-   const data = await fetchIntercityBoard(entry.id, entry, request.signal);
+   const onSchedule = feed.data ? undefined : data => {
+    if (revision !== generation) return;
+    feed.data = data;
+    render(Date.now());
+   };
+   const data = await fetchIntercityBoard(entry.id, entry, request.signal, {onSchedule});
    if (!request.signal.aborted) { feed.data = data; feed.failed = false; }
   } catch { feed.failed = true; }
   finally {
@@ -137,7 +142,7 @@ export function createCustomBoard({dialog, getCity, loadUrban, getDepartures, ge
    if (!document.hidden && !feed.pending && now >= feed.nextCheck) void refresh(entry,feed,now);
    const rows = intercityRows(feed.data,now).slice(0,4);
    const foot = [...new Set([feed.data?.scheduleSource, ...rows.filter(row=>row.label!=='FAHRPLAN').map(row=>providerSources[row.departure.source])])].filter(Boolean).join(' · ');
-   return {station, rows, hint, now, foot, empty:feed.failed ? 'Aktualisierung gerade nicht möglich.' :
+   return {station, rows, hint, now, foot, empty:feed.failed && !feed.data ? 'Abfahrten konnten gerade nicht geladen werden.' :
     feed.pending && !feed.data ? 'Abfahrten werden geladen …' : 'Keine passenden Abfahrten in den nächsten Stunden.'};
   }));
  }

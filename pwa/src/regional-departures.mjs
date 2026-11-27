@@ -15,7 +15,7 @@ export function normalizeRegionalBoard(payload,stop,now=Date.now(),hasObus=()=>f
   if(!mode||!route||!towards||!scheduled)continue;const actual=real||scheduled;
   if(Date.parse(actual)<now-30000||Date.parse(actual)>now+24*3600000)continue;
   const key=JSON.stringify([stop.id,route,towards,mode,scheduled,text(row.tripId,256)]);if(seen.has(key))continue;seen.add(key);
-  result.push({id:'transitous:'+key,provider:'transitous',source:'transitous',stopId:stop.id,providerStopId:text(place.stopId,256),station:stop.name,route,towards,mode,scheduled,realtime:real,actual,quality:real?'live':'schedule',fetchedAt:new Date(now).toISOString(),platform:text(place.track||place.scheduledTrack,30),barrierFree:row.wheelchairAccessible==='ACCESSIBLE'?true:null,barrierFreeSource:row.wheelchairAccessible==='ACCESSIBLE'?'vehicle':null});
+  result.push({id:'transitous:'+key,provider:'transitous',source:'transitous',operator:text(row.agencyName,100),stopId:stop.id,providerStopId:text(place.stopId,256),station:stop.name,route,towards,mode,scheduled,realtime:real,actual,quality:real?'live':'schedule',fetchedAt:new Date(now).toISOString(),platform:text(place.track||place.scheduledTrack,30),barrierFree:row.wheelchairAccessible==='ACCESSIBLE'?true:null,barrierFreeSource:row.wheelchairAccessible==='ACCESSIBLE'?'vehicle':null});
  }
  return result.sort((a,b)=>Date.parse(a.actual)-Date.parse(b.actual));
 }

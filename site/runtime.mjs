@@ -11,13 +11,13 @@ export function createSiteWorker(apiWorker,assets){
   let intercityCatalog;
   const scheduleFiles=Object.keys(assets).filter(path=>path.startsWith('/data/intercity/')&&path.endsWith('.json.gz'));
   const datasetCache=new Map();
-  function readSchedule(path){
+  async function readSchedule(path){
     if(datasetCache.has(path))return datasetCache.get(path);
-    const decoded=new Response(new Blob([fromBase64(assets[path])]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+    // Retain parsed values only. The decoding stream belongs to the current request.
+    const data=await new Response(new Blob([fromBase64(assets[path])]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
     if(datasetCache.size>=8)datasetCache.delete(datasetCache.keys().next().value);
-    datasetCache.set(path,decoded);
-    void decoded.catch(()=>{if(datasetCache.get(path)===decoded)datasetCache.delete(path);});
-    return decoded;
+    datasetCache.set(path,data);
+    return data;
   }
   const schedule=(kind,city,id)=>Promise.all(scheduleFiles.filter(path=>{
     if(!path.startsWith('/data/intercity/'+kind+'-'+city+'-'))return false;

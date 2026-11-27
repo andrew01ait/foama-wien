@@ -5,7 +5,7 @@ export function boardFilters(line, destinations) {
  return {line: text(line, 40), destinations: [...new Set(names.map(name => text(name)).filter(Boolean))].slice(0, 5)};
 }
 
-function stationWords(value) {
+export function stationWords(value) {
  return text(value, 250).toLowerCase().replace(/ß/g, 'ss').normalize('NFKD').replace(/\p{Diacritic}/gu, '')
   .replace(/\b(vienna|salzburg south)\b/g, name => name === 'vienna' ? 'wien' : 'salzburg sud')
   .replace(/\b(hbf|central station)\b/g, 'hauptbahnhof')
@@ -34,9 +34,10 @@ export function matchesBoardFilters(row, {line, destinations}) {
  });
 }
 
-export function intercityBoardUrl(station, filters = boardFilters()) {
+export function intercityBoardUrl(station, filters = boardFilters(), view = '') {
  const query = new URLSearchParams({station});
  if (filters.line) query.set('linie', filters.line);
+ if (view) query.set('ansicht', view);
  for (const destination of filters.destinations) query.append('ziel', destination);
  return './api/intercity/board?' + query;
 }

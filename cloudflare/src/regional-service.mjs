@@ -19,7 +19,7 @@ async function publicJson(url,fetcher,signal){
  }finally{clearTimeout(timer);signal.removeEventListener('abort',abort);}
 }
 function regionalRow(row,stop,now){
- return {id:[row.source,stop.id,row.route,row.towards,row.scheduled].join('|'),provider:'transitous',source:row.source,
+ return {id:[row.source,stop.id,row.route,row.towards,row.scheduled].join('|'),provider:'transitous',source:row.source,operator:row.operator,
   stopId:stop.id,providerStopId:stop.providerStopId,station:stop.name,route:row.route,towards:row.towards,
   mode:row.mode,scheduled:row.scheduled,realtime:row.realtime,actual:row.actual,quality:row.realtime?'live':'schedule',
   fetchedAt:row.fetchedAt||new Date(now).toISOString(),platform:row.platform,barrierFree:row.barrierFree??null,
