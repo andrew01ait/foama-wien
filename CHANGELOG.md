@@ -1,3 +1,7 @@
+## PWA 0.16.3 · Kompakte Abfahrtstafel am Handy · 27.11.2026
+
+Auf dem Handy rückt die erste Abfahrt nach oben. Titel, Uhrzeit und die Symbole für Vollbild und Schließen stehen in einer Zeile. Die Tafelauswahl bleibt in einer Reihe.
+
 ## PWA 0.16.2 · Verbindungen speichern und Favoriten anzeigen · 27.11.2026
 
 - Lange Zugnummern behalten Platz. Das Ziel kann darunter umbrechen, und bei fehlender Abfahrt steht der Status in einer eigenen Zeile.

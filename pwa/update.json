@@ -1,9 +1,9 @@
 {
-  "version": "0.16.2",
+  "version": "0.16.3",
   "wearVersionCode": 34,
   "wearApkUrl": "/apk/foama-wien-wear-0.9.3.apk",
   "wearApkSha256": "8d3909114c211aac72beac73f91d1ec47c13fda5afd7c96864f084216519e116",
-  "changelog": "Lesbare Zugnummern, Sterne in der Nähe und schneller Zugang zur Favoritentafel.",
+  "changelog": "Kompakter Kopf für die Abfahrtstafel am Handy.",
   "wearVersion": "0.9.3",
   "wearPackage": "at.andrew.foamawien",
   "wearApkBytes": 7196177,
@@ -15,8 +15,7 @@
     "Favoriten Richtung Baden Josefsplatz erkennen auch die abgekürzte Zielanzeige."
   ],
   "releaseNotes": [
-    "Lange Zugnummern und Ziele bleiben in Favoriten auch auf schmalen Karten lesbar.",
-    "Ein Stern in „In der Nähe“ speichert die angezeigte Verbindung mit ihrem Ziel.",
-    "„Als Tafel“ steht direkt bei den Sortieroptionen der Favoriten."
+    "Auf dem Handy stehen Titel, Uhrzeit, Vollbild und Schließen in einer Zeile.",
+    "Die Tafelauswahl braucht eine Zeile. Dadurch sind Abfahrten weiter oben sichtbar."
   ]
 }

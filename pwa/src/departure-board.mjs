@@ -1,10 +1,10 @@
 import {favoriteKey, favoriteMatches, reachability} from './core.mjs?v=0.12.18';
-import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.16.2';
-import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.16.2';
-import {createCustomBoard} from './custom-board.mjs?v=0.16.2';
+import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.16.3';
+import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.16.3';
+import {createCustomBoard} from './custom-board.mjs?v=0.16.3';
 import {createBoardCalls} from './board-calls.mjs?v=0.13.6';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
-import {isIntercityFavoriteStop} from './favorite-transit.mjs?v=0.16.2';
+import {isIntercityFavoriteStop} from './favorite-transit.mjs?v=0.16.3';
 
 const MAX_FAVORITES = 3;
 const MAX_DEPARTURES = 4;
@@ -58,6 +58,7 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
  const grid = dialog.querySelector('#boardCards');
  const filter = dialog.querySelector('#boardReachableOnly');
  const fullScreen = dialog.querySelector('#boardFullscreen');
+ const fullScreenLabel = dialog.querySelector('#boardFullscreenLabel');
  const fullscreenStatus = dialog.querySelector('#boardStatus');
  const boardClock = dialog.querySelector('#boardClock');
  const views = dialog.querySelector('#boardViews');
@@ -224,7 +225,9 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
   }
  });
  document.addEventListener('fullscreenchange', () => {
-  fullScreen.textContent = document.fullscreenElement === page ? 'Vollbild beenden' : 'Vollbild';
+  const label = document.fullscreenElement === page ? 'Vollbild beenden' : 'Vollbild';
+  fullScreenLabel.textContent = label;
+  fullScreen.title = label;
  });
  dialog.querySelector('#boardClose').addEventListener('click', () => dialog.close());
  dialog.addEventListener('close', () => {

@@ -230,8 +230,8 @@ test('the board stays open when fullscreen is denied and exits page fullscreen w
  }};
  Object.assign(document, {documentElement: page, fullscreenEnabled: true, fullscreenElement: null,
   async exitFullscreen() { setFullscreen(null); }});
- const button = new EventTarget(), status = {textContent: ''};
- const elements = new Map([['#boardFullscreen', button], ['#boardStatus', status]]);
+ const button = new EventTarget(), label = {textContent:'Vollbild'}, status = {textContent:''};
+ const elements = new Map([['#boardFullscreen', button], ['#boardFullscreenLabel', label], ['#boardStatus', status]]);
  const dialog = Object.assign(new EventTarget(), {open: true, ownerDocument: document, querySelector(selector) {
   if (!elements.has(selector)) elements.set(selector, new EventTarget());
   return elements.get(selector);
@@ -246,11 +246,13 @@ test('the board stays open when fullscreen is denied and exits page fullscreen w
  button.dispatchEvent(new Event('click'));
  await new Promise(setImmediate);
  assert.equal(document.fullscreenElement, page);
- assert.equal(button.textContent, 'Vollbild beenden');
+ assert.equal(label.textContent, 'Vollbild beenden');
+ assert.equal(button.title, label.textContent);
  assert.equal(status.textContent, '');
 
  dialog.open = false;
  dialog.dispatchEvent(new Event('close'));
  assert.equal(document.fullscreenElement, null);
- assert.equal(button.textContent, 'Vollbild');
+ assert.equal(label.textContent, 'Vollbild');
+ assert.equal(button.title, label.textContent);
 });
