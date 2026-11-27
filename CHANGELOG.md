@@ -1,3 +1,7 @@
+## PWA 0.16.4 · Foama-Kopf auf mobilen Abfahrtstafeln · 27.11.2026
+
+Logo, Stadtname, Teilen und Einstellungen stehen wieder in einer kompakten Zeile über der mobilen Abfahrtstafel.
+
 ## PWA 0.16.3 · Kompakte Abfahrtstafel am Handy · 27.11.2026
 
 Auf dem Handy rückt die erste Abfahrt nach oben. Titel, Uhrzeit und die Symbole für Vollbild und Schließen stehen in einer Zeile. Die Tafelauswahl bleibt in einer Reihe.

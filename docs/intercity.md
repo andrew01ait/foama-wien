@@ -2,7 +2,7 @@
 
 Der Haupttab **Tafeln** öffnet die Abfahrtstafel der PWA mit den Ansichten Favoriten, Bahn, Fernbus und Eigene Tafeln. **Als Tafel** steht neben den Sortieroptionen und führt direkt zur Favoritentafel. Die Stadt kommt aus **Einstellungen → Stadtprofil**. Unter **Tafel einstellen** kannst du die Stationsliste beim Tippen durchsuchen und Abfahrten filtern. Die Abfahrten der gewählten Station bleiben beim Tippen sichtbar. Die Karte, die Favoriten und die normale Umgebungssuche bieten die Innsbrucker Haltestellen über das Stadtprofil an.
 
-Auf dem Handy stehen Titel, Uhr und die Symbole für Vollbild und Schließen in einer Zeile. Die Hauptnavigation und die Tafelauswahl bleiben erreichbar. Der App-Kopf erscheint beim Verlassen der Tafel wieder.
+Über der mobilen Abfahrtstafel steht ein kompakter App-Kopf mit Foama-Logo, Stadtname, Teilen und Einstellungen. Darunter stehen Tafeltitel, Uhr und die Symbole für Vollbild und Schließen in einer Zeile. Die Tafelauswahl passt ebenfalls in eine Zeile.
 
 Unter **Favoriten → Favorit hinzufügen** kannst du in allen fünf Städten eine Stadtverkehrshaltestelle, einen Bahnhof oder einen Fernbushalt speichern. Wenn beide Kataloge denselben Halt eindeutig zuordnen, zeigt der Stationsfavorit den Stadtverkehr und die Bahnabfahrten gemeinsam. In **In der Nähe** speichert der Stern neben der Abfahrt die angezeigte Linie oder Zugnummer mit ihrem Ziel. Die manuelle Eingabe im Favoritendialog ergänzt fehlende Linien oder Ziele. Bahn- und Fernbusfavoriten verwenden dieselben Fahrplan- und Echtzeitquellen wie ihre Tafeln.
 

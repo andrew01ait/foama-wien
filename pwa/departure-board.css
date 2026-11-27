@@ -447,7 +447,12 @@
     padding-block-start: max(.35rem, env(safe-area-inset-top));
     padding-inline: max(.65rem, env(safe-area-inset-left)) max(.65rem, env(safe-area-inset-right));
   }
-  .monitor-app:has(#departureBoard[open]) #appHeader { display: none; }
+  .monitor-app:has(#departureBoard[open]) #appHeader { gap: .5rem; padding-block: 0 .35rem; }
+  .monitor-app:has(#departureBoard[open]) #appHeader .brand { gap: .5rem; }
+  .monitor-app:has(#departureBoard[open]) #appHeader .brand-mark { width: 32px; height: 32px; border-radius: .6rem; }
+  .monitor-app:has(#departureBoard[open]) #appHeader h1 { font-size: 1.125rem; white-space: normal; overflow-wrap: anywhere; }
+  .monitor-app:has(#departureBoard[open]) #appHeader .brand-tagline { display: none; }
+  .monitor-app:has(#departureBoard[open]) #appHeader .head-actions { gap: .25rem; }
   .monitor-app:has(#departureBoard[open]) .tabs { margin-bottom: .35rem; }
   .departure-board-shell { --board-gutter: .25rem; padding-block-start: 0; }
   :root:fullscreen .departure-board-shell {
