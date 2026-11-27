@@ -214,8 +214,10 @@ body:has(#departureBoard[open]) { overflow: hidden; }
 .custom-board-map .leaflet-tooltip {
   padding: .2rem .38rem;
   max-width: min(11rem, 40vw);
-  white-space: normal;
-  overflow-wrap: anywhere;
+  width: max-content;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   border-radius: .35rem;
   font-size: .75rem;
   font-weight: 650;
