@@ -1,6 +1,6 @@
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
 import {haversineMeters} from './core.mjs?v=0.12.18';
-import {createJourneyMap} from './journey-map.mjs?v=0.13.4';
+import {createJourneyMap} from './journey-map.mjs?v=0.13.5';
 import {boardFilters, matchesBoardFilters, stationWords} from './board-filters.mjs?v=0.13.4';
 import {escape, option} from './board-cards.mjs?v=0.13.4';
 import {boardSymbol} from './board-identity.mjs?v=0.13.4';
@@ -45,6 +45,14 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
   mapHolder = null;
  }
 
+ function fitStops(view, stops) {
+  const points = stops.filter(item => Number.isFinite(item?.lat) && Number.isFinite(item?.lon));
+  if (points.length === 1) view.recenter(points[0]);
+  else if (points.length > 1) view.map.fitBounds(points.map(point=>[point.lat,point.lon]),{
+   padding:[45,48],maxZoom:16,animate:false,
+  });
+ }
+
  async function drawMap(holder, stops, center, onStation, stationAction, zoom) {
   stopMap();
   const generation = mapGeneration;
@@ -56,6 +64,8 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
    if (generation !== mapGeneration || !dialog.open || holder.hidden) { view.destroy(); return; }
    map = view;
    map.invalidate();
+   if (holder === goalMap) fitStops(view,[center,...stops]);
+   else if (search.value.trim().length >= 3 && stops.length <= 28) fitStops(view,stops);
   } catch {
    if (generation === mapGeneration && dialog.open) holder.textContent = 'Karte gerade nicht verfügbar. Die Liste bleibt verfügbar.';
   }
@@ -74,7 +84,10 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
   list.innerHTML = shown.map(stop => `<li><button type="button" class="board-station-choice" data-board-station="${escape(stop.id)}">
    ${boardSymbol(modeForStop(stop))}<span><strong>${escape(stop.name)}</strong><small>${kindNames[stop.kind]}</small></span></button></li>`).join('');
   $('boardStationStatus').textContent = candidates.length ? '' : 'Keine passende Station gefunden.';
-  if (map && mapHolder === stationMap) map.setStops(candidates);
+  if (map && mapHolder === stationMap) {
+   map.setStops(candidates);
+   if (search.value.trim().length >= 3 && candidates.length <= 28) fitStops(map,candidates);
+  }
  }
 
  async function loadStations() {
@@ -128,6 +141,8 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
   destinations = new Set(saved?.destinations || []);
   directionSearch.value = manualLine.value = manualDestination.value = '';
   $('boardManualFilters').open = false;
+  filters.querySelector('summary').textContent = stop.kind === 'local'
+   ? 'Linie oder Richtung auswählen' : 'Linie oder Ziel auswählen';
   filters.open = Boolean(lineValue || destinations.size);
   dialog.querySelector('h2').textContent = stop.name;
   $('boardSelectedMode').textContent = kindNames[stop.kind];

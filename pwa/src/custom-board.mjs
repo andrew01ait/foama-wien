@@ -1,7 +1,7 @@
 import {haversineMeters, walkingMinutes} from './core.mjs?v=0.12.18';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
 import {loadWalkingRoute} from './walking-map.mjs?v=0.12.18';
-import {createCustomBoardEditor} from './custom-board-editor.mjs?v=0.13.4';
+import {createCustomBoardEditor} from './custom-board-editor.mjs?v=0.13.5';
 import {boardQueryKey, MAX_BOARDS, readCustomBoards, writeCustomBoards} from './custom-board-model.mjs?v=0.13.4';
 import {matchesBoardFilters} from './board-filters.mjs?v=0.13.4';
 import {intercityRows, option, providerSources} from './board-cards.mjs?v=0.13.4';

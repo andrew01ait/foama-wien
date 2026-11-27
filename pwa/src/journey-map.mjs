@@ -15,6 +15,7 @@ const nameNode=(name)=>{const title=document.createElement('strong');title.textC
 function action(label,callback){const button=document.createElement('button');button.type='button';button.className='small-btn';button.textContent=label;button.addEventListener('click',callback);return button;}
 export async function createJourneyMap({holder,stops,getModes=()=>({}),onStation,onPoint,picker=false,center=null,destination=null,isCurrent=()=>true,publicPlaceSettings={},getPublicPlaceStart,stationAction,stationStyle,zoom}){
  const L=await ensureJourneyMap();if(!isCurrent()||!holder.isConnected||!holder.getClientRects().length)throw Error('Karte geschlossen.');
+ if(stationAction)holder.replaceChildren();
  const map=L.map(holder,{scrollWheelZoom:false}).setView(coordinate(center)?[center.lat,center.lon]:[48.2082,16.3738],zoom??(destination?16:picker?14:13));
  // OSM requires a genuine Referer. Override this page's privacy default only
  // for tile images and send the public app origin, never a route or fragment.
