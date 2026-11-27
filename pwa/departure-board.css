@@ -119,14 +119,16 @@
 }
 
 .departure-board-header {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: .75rem 1rem;
-  flex-wrap: wrap;
+  gap: .25rem .75rem;
   padding-bottom: clamp(.7rem, 1.5vw, 1.05rem);
   border-bottom: 1px solid var(--board-border);
 }
+.departure-board-header > :is(.eyebrow, #boardIntro) { grid-column: 1 / -1; margin: 0; }
+.departure-board-header > .eyebrow { text-transform: uppercase; }
+#boardIntro { color: var(--board-muted); font-size: .8125rem; line-height: 1.5; }
 
 .departure-board-brand, .departure-board-actions {
   display: flex;
@@ -144,6 +146,7 @@
   letter-spacing: -.025em;
   overflow-wrap: anywhere;
 }
+#boardTitle:focus { outline: none; }
 .departure-board-heading { min-width: 0; }
 .departure-board-subtitle {
   margin: .15rem 0 0;
@@ -458,9 +461,7 @@
     padding-block-start: max(.35rem, env(safe-area-inset-top));
   }
   .departure-board-header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: .3rem;
+    gap: .15rem .3rem;
     padding-block-end: .25rem;
   }
   .departure-board-brand h2 { font-size: 1.0625rem; line-height: 1.15; }
@@ -599,6 +600,7 @@
 
 :root[data-app-style="stadtplan"] .departure-board-card { border-color: var(--stadt-ink); }
 :root[data-app-style="stadtplan"] .departure-board-brand h2 { letter-spacing: -.04em; }
+:root[data-app-style="stadtplan"] .departure-board-header > .eyebrow { color: var(--stadt-red); }
 :root[data-app-style="stadtplan"] :is(.departure-board-header, .board-subdialog .dialog-title) { border-bottom: 2px solid var(--stadt-ink); }
 :root[data-departure-display="matrix"] .departure-board-rows {
   background: var(--display-background);

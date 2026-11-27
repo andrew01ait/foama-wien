@@ -1,3 +1,8 @@
+## PWA 0.16.6 · Foama-Kopf beim Scrollen · 27.11.2026
+
+- Die Abfahrtstafel zeigt eine Stadtzeile, den Titel und eine kurze Einleitung. Die Überschrift hat beim Öffnen keinen sichtbaren Fokusrahmen.
+- Der Foama-Kopf mit Teilen und Einstellungen bleibt in der Hauptansicht und in „A nach B“ beim Scrollen sichtbar.
+
 ## PWA 0.16.5 · Einheitlicher Kopf und Scrollen auf der Tafel · 27.11.2026
 
 Die Abfahrtstafel verwendet den regulären Foama-Kopf. Beim Wischen über Abfahrten scrollt die Seite bis zu den weiteren Einträgen.
