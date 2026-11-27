@@ -134,7 +134,7 @@ export function realtimeBoard(payload, {stationId, kind, now}) {
   departures.push({
    route, towards, mode, scheduled, actual, realtime: realtime || null, cancelled, source: 'trainboard',
    number: str(row.tripNumber, 32),
-   ...(Array.isArray(row.via) && row.via.length ? {calls: row.via.map(stop => str(stop?.name || stop)).filter(Boolean).slice(0, 40)} : {}),
+   ...(Array.isArray(row.via) && row.via.length ? {via: row.via.map(stop => str(stop?.name || stop)).filter(Boolean).slice(0, 40)} : {}),
    operator: str(row.operator, 100),
    ...(kind === 'rail' ? {serviceClass: railClass(row)} : {}),
    platform: str(row.platformNormalized || row.platform?.name || row.platform, 24),
@@ -149,7 +149,7 @@ export async function fallbackBoard(kind, stationId, options) {
  const paths = ({rail: ['/at'], coach: ['/flixbus'], salzburg: ['/at/salzburg'], innsbruck: ['/at/vvt', '/at/innsbruck']})[kind];
  if (!paths || !stationId) return [];
  const {cache, origin, now} = options;
- const key = new URL('/_cache/trainboard-v1/' + kind + '/' + encodeURIComponent(stationId), origin).href;
+ const key = new URL('/_cache/trainboard-v2/' + kind + '/' + encodeURIComponent(stationId), origin).href;
  return await cachedBoard(cache, key, now, 45, async () => {
   for (const path of paths) {
    const payload = await trainboard(path + '/departures', {stationId, limit: '120', duration: '180'}, options).catch(() => null);

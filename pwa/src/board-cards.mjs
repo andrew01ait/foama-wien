@@ -1,10 +1,21 @@
 import {boardRouteName, boardSymbol, tripIdentity} from './board-identity.mjs?v=0.13.4';
 import {countdownMinutes} from './core.mjs?v=0.12.18';
+import {stopCity} from './city-profiles.mjs?v=0.13.0';
 
 export const clock = new Intl.DateTimeFormat('de-AT', {timeZone: 'Europe/Vienna', hour: '2-digit', minute: '2-digit'});
 export const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
 export const option = (label, value) => `<option value="${escape(value)}">${escape(label)}</option>`;
-export const providerSources = {'flix-rt': 'FlixBus', trainboard: 'Trainboard', wl: 'Wiener Linien', 'linz-efa': 'LINZ AG', transitous: 'Transitous'};
+const providerSources = {'flix-rt': 'FlixBus', trainboard: 'Trainboard', wl: 'Wiener Linien', 'linz-efa': 'LINZ AG EFA', transitous: 'Transitous'};
+
+function departureSource(row, station, scheduleSource) {
+ if (row.source === 'gtfs') {
+  if (scheduleSource) return scheduleSource;
+  if (row.provider === 'wl' || station.provider === 'wl') return providerSources.wl;
+  if (stopCity(station) === 'innsbruck') return 'Verkehrsverbund Tirol';
+  return 'Sollfahrplan';
+ }
+ return providerSources[row.source] || providerSources[row.provider] || '';
+}
 
 const viennaDate = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Vienna', year: 'numeric', month: '2-digit', day: '2-digit'});
 
@@ -23,7 +34,7 @@ export function intercityRows(board, now) {
 }
 
 
-export function createBoardCards(grid, badge, openTrip) {
+export function createBoardCards(grid, badge, openTrip, getCalls = row => row.calls || []) {
  let trips = [], markup;
  grid.addEventListener('click', event => {
   const button = event.target.closest('button[data-board-trip]');
@@ -33,7 +44,10 @@ export function createBoardCards(grid, badge, openTrip) {
  return cards => {
   const next = [];
   const html = typeof cards === 'string' ? `<p class="departure-board-empty">${escape(cards)}</p>` : cards.map(card => {
-   const {station, rows, hint, foot, empty = 'Derzeit keine Abfahrt verfügbar.'} = card;
+   const {station, rows, hint, foot, scheduleSource, empty = 'Derzeit keine Abfahrt verfügbar.'} = card;
+   const sources = [...new Set([scheduleSource, ...rows.map(({departure}) => departureSource(departure, station, scheduleSource))])].filter(Boolean);
+   if (!sources.length && station.provider === 'wl') sources.push(providerSources.wl);
+   const updated = [sources.length ? 'Datenquelle '+sources.join(' · ') : '', foot].filter(Boolean).join(' · ');
    const headings = '<div class="departure-board-columns" aria-hidden="true"><span>Linie</span><span>Richtung</span><span>Abfahrt</span><span>In</span></div>';
    const content = rows.length ? headings + '<ul class="departure-board-rows" role="list">'+rows.map(({departure, when, label}) => {
     const mode = departure.mode, isCancelled = label === 'Fällt aus';
@@ -45,11 +59,14 @@ export function createBoardCards(grid, badge, openTrip) {
     const context = [service, platform].filter(Boolean).join(' · ');
     const planned = departure.scheduled ? Date.parse(departure.scheduled) : NaN;
     const delta = label === 'LIVE' && Math.abs(when - planned) >= 60_000 ? `<small>Plan ${clock.format(planned)}</small>` : '';
-    const index = openTrip ? next.push({departure, label, station}) - 1 : null;
+    const calls = isCancelled ? [] : getCalls(departure, station);
+    const nextStops = calls.length ? '<small class="board-next-stops"><span class="board-next-stop-label">Nächste Halte</span> ' +
+     calls.slice(0, 3).map(escape).join(' <span aria-hidden="true">→</span> ')+'</small>' : '';
+    const index = openTrip ? next.push({departure, label, station, scheduleSource, calls}) - 1 : null;
     const open = index === null ? '' : `<button class="board-trip-link" type="button" data-board-trip="${index}" aria-label="${escape('Fahrtdetails: '+boardRouteName(departure)+' nach '+departure.towards+', '+clock.format(when))}"></button>`;
-    return `<li><span class="departure-board-line">${route}</span><div class="departure-board-destination"><strong>${escape(departure.towards)}</strong>${context ? '<small class="board-service-meta" data-service="'+escape(identity.mode)+'">'+boardSymbol(identity.mode)+'<span>'+escape(context)+'</span></small>' : ''}</div><span class="departure-board-source"><time datetime="${escape(departure.actual)}">${clock.format(when)}</time>${delta}<span class="departure-board-quality" data-quality="${escape(label)}">${escape(label)}</span></span><strong class="departure-board-minutes">${isCancelled ? '—' : `<span aria-hidden="true">${count}<span class="departure-board-minute-unit"> min</span></span><span class="departure-board-sr-only">In ${count} ${count === 1 ? 'Minute' : 'Minuten'}</span>`}</strong>${open}</li>`;
+    return `<li><span class="departure-board-line">${route}</span><div class="departure-board-destination"><strong>${escape(departure.towards)}</strong>${context ? '<small class="board-service-meta" data-service="'+escape(identity.mode)+'">'+boardSymbol(identity.mode)+'<span>'+escape(context)+'</span></small>' : ''}${nextStops}</div><span class="departure-board-source"><time datetime="${escape(departure.actual)}">${clock.format(when)}</time>${delta}<span class="departure-board-quality" data-quality="${escape(label)}">${escape(label)}</span></span><strong class="departure-board-minutes">${isCancelled ? '—' : `<span aria-hidden="true">${count}<span class="departure-board-minute-unit"> min</span></span><span class="departure-board-sr-only">In ${count} ${count === 1 ? 'Minute' : 'Minuten'}</span>`}</strong>${open}</li>`;
    }).join('')+'</ul>' : `<p class="departure-board-empty">${escape(empty)}</p>`;
-   return `<section class="departure-board-card"><header><h2>${escape(station.name)}</h2>${hint ? '<p>'+escape(hint)+'</p>' : ''}</header>${content}${foot ? '<p class="departure-board-updated">'+escape(foot)+'</p>' : ''}</section>`;
+   return `<section class="departure-board-card" tabindex="-1" data-board-station-card="${escape(station.id)}"><header><h2>${escape(station.name)}</h2>${hint ? '<p>'+escape(hint)+'</p>' : ''}</header>${content}${updated ? '<p class="departure-board-updated">'+escape(updated)+'</p>' : ''}</section>`;
   }).join('');
   if (html === markup) return;
   // Leave a keyboard-focused row in place across refreshes when the trip still exists.
@@ -88,13 +105,13 @@ export function createTripDetails(dialog) {
  const content = dialog.querySelector('#boardTripContent');
  const close = dialog.querySelector('#boardCloseTrip');
  close.addEventListener('click', () => dialog.close());
- return ({departure, station, label}) => {
+ return ({departure, station, label, scheduleSource, calls}) => {
   const planned = Date.parse(departure.scheduled), actual = Date.parse(departure.actual);
   const hasPrediction = label === 'LIVE' && Number.isFinite(actual);
   const delay = Math.round((actual - planned) / 60_000);
   const [link, url] = providerLink(departure, station);
   const identity = tripIdentity(departure, station);
-  const calls = departure.calls || [];
+  const stops = calls.length ? calls : departure.via || [];
   const field = (name, value) => value ? `<div><dt>${name}</dt><dd>${escape(value)}</dd></div>` : '';
   const number = departure.number || (departure.mode === 'rail' && /\s+(\d+)$/.exec(departure.scheduledRoute || departure.route)?.[1]);
   dialog.querySelector('h2').textContent = boardRouteName(departure) + ' nach ' + departure.towards;
@@ -107,8 +124,8 @@ export function createTripDetails(dialog) {
    ${field(departure.mode === 'rail' ? 'Zugnummer' : 'Fahrtnummer', number)}
    ${field('Betreiber', identity.operator)}
    ${field('Verkehrsmittel', identity.label)}
-   ${field('Datenquelle', providerSources[departure.source] || (departure.source === 'gtfs' ? 'Sollfahrplan' : providerSources[departure.provider]))}
-  </dl>${calls.length ? '<details><summary>Weitere Halte laut Fahrplan</summary><ol>'+calls.map(name=>'<li>'+escape(name)+'</li>').join('')+'</ol></details>' : ''}
+   ${field('Datenquelle', departureSource(departure, station, scheduleSource))}
+  </dl>${stops.length ? '<details><summary>'+(calls.length ? 'Weitere Halte laut Fahrplan' : 'Gemeldete Zwischenhalte')+'</summary><ol>'+stops.map(name=>'<li>'+escape(name)+'</li>').join('')+'</ol></details>' : ''}
   <a class="outline-btn" href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(link)}</a>`;
   if (!dialog.open) dialog.showModal();
  };

@@ -1,6 +1,6 @@
 # Abfahrtstafeln für Bahn, Fernbus und Innsbruck
 
-Bahn und Fernbus haben je einen Reiter in der Abfahrtstafel der Smartphone-PWA. Beide funktionieren mit einer manuellen Stadt- und Stationsauswahl. Der Zug-Knopf in der Kopfzeile öffnet die Tafel direkt. Die Karte, die Favoriten und die normale Umgebungssuche bieten die Innsbrucker Haltestellen über das Stadtprofil an.
+Bahn und Fernbus haben je einen Reiter in der Abfahrtstafel der PWA. Unter **Tafel einstellen** kannst du die Stadt wechseln, die Stationsliste beim Tippen durchsuchen und Abfahrten filtern. Die Abfahrten der gewählten Station bleiben beim Tippen sichtbar. Der Zug-Knopf in der Kopfzeile öffnet die Tafel direkt. Die Karte, die Favoriten und die normale Umgebungssuche bieten die Innsbrucker Haltestellen über das Stadtprofil an.
 
 | Daten | Fahrplan | Prognosen |
 | --- | --- | --- |
@@ -15,9 +15,9 @@ Die Tafel zeigt die 12 nächsten Abfahrten. Datum und Uhrzeit entsprechen der Ze
 
 Unter **Abfahrtstafel → Eigene Tafeln** lassen sich benannte Tafeln mit bis zu sechs Stationseinträgen speichern. Jeder Eintrag kann Stadtverkehr, Bahn oder Fernbus zeigen. Die Filter für Linie, Zugnummer und Ziele gelten pro Eintrag. Stationen sind über Suche oder Karte auswählbar. Linien und Ziele erscheinen erst nach Auswahl der Station. Mehrere Ziele können einzeln ausgewählt werden. Bei Bahn und FlixBus berücksichtigt Foama auch planmäßige Zwischenhalte zum Aussteigen. Für Live-Fahrten ohne bekannte Haltefolge ist das gemeldete Ziel durchsuchbar.
 
-Der optionale Startpunkt lässt sich als Adresse suchen oder auf der Karte wählen. Die Tafel zeigt Gehzeiten anhand des in Foama gewählten Gehtempos. Foama nutzt den vorhandenen Fußwegdienst für den Start- und Stationspunkt. Bei fehlender Route steht die Luftlinie dabei. Name, Stationsauswahl und Startpunkt werden im Browser gespeichert.
+Der optionale Startpunkt lässt sich als Adresse suchen oder auf der Karte wählen. **Karte** zeigt die Stationspunkte und Abfahrten der eigenen Tafel. Sobald eine Fußroute verfügbar ist, zieht Foama sie auf der OpenStreetMap-Karte ein und zeigt die Weglänge sowie die Gehzeit beim gewählten Gehtempo. Ist keine Route verfügbar, steht die Luftlinie bei der Station. Name, Stationsauswahl und Startpunkt werden im Browser gespeichert.
 
-Über eine einzelne Abfahrt sind die bekannten Zeiten, der Betreiber, Gleis oder Steig, planmäßige Folgehalte und je nach Fahrt eine Betreiber-Auskunft erreichbar. **Fernbus** umfasst derzeit FlixBus. Trainboard dient dort als zweite Bezugsquelle für FlixBus.
+Bis zu drei bekannte Folgehalte stehen direkt bei der Abfahrt. Für Wiener Linien nutzt Foama die veröffentlichte Haltefolge passender Linienvarianten. Bei mehrdeutigen Verläufen erscheint nur die übereinstimmende Haltefolge. Die Datenquelle steht unter jeder Stationstafel. Ein Klick auf die Abfahrt öffnet Zeiten, Betreiber, Gleis oder Steig, weitere verfügbare Halte und die Betreiber-Auskunft. **Fernbus** umfasst derzeit FlixBus. Trainboard dient dort als zweite Bezugsquelle für FlixBus.
 
 Die Verkehrsmittel-Auswahl unter **In der Nähe** gilt für Haltestellen und Abfahrten des Stadtprofils. S-Bahn, Regional und Fernverkehr filtern vorhandene Eisenbahndaten. Der gebündelte Wiener Stadtmonitor basiert auf Wiener-Linien-Halten. Die österreichischen Bahnhofstafeln sind über das Zug-Symbol erreichbar und haben eigene Filter.
 

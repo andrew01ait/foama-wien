@@ -1,3 +1,9 @@
+## PWA 0.13.6 · Übersichtliche Abfahrtstafeln mit Kartenansicht · 27.11.2026
+
+- Mit „Tafel einstellen“ lassen sich Favoriten, Bahn, Fernbus und eigene Tafeln einheitlich konfigurieren. Bahn- und Fernbusstationen können beim Tippen gefiltert werden.
+- Bis zu drei bekannte Folgehalte stehen direkt bei der Abfahrt. Jede Stationstafel nennt ihre Datenquelle.
+- Eigene Tafeln zeigen auf Wunsch Stationen und Fußwege ab dem gespeicherten Startpunkt auf einer OpenStreetMap-Karte.
+
 ## PWA 0.10.2 · kompakter Footer · 11.11.2026
 
 Monitor-Footer trennt Metadaten und gemeinsame Linknavigation. Lizenzen stehen bei den übrigen Links; alleinstehender Trennpunkt und zusätzliche Abstände zwischen umgebrochenen Linkzeilen entfallen. 44-px-Tippflächen bleiben erhalten. Installierte Monitor-PWA nutzt unten nur 20 px plus Safe Area; Browser-Editor-Abstand und andere Seiten behalten ihre bisherigen Regeln. Wear 0.7.4/26 unverändert.

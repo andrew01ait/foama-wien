@@ -1,7 +1,8 @@
 import {favoriteKey, favoriteMatches, reachability} from './core.mjs?v=0.12.18';
-import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.13.4';
-import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.13.4';
-import {createCustomBoard} from './custom-board.mjs?v=0.13.5';
+import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.13.6';
+import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.13.6';
+import {createCustomBoard} from './custom-board.mjs?v=0.13.6';
+import {createBoardCalls} from './board-calls.mjs?v=0.13.6';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
 
 const MAX_FAVORITES = 3;
@@ -46,8 +47,10 @@ function readPreferences(storageKey, entries, store) {
 }
 
 export function createDepartureBoard({dialog, getEntries, getCity, getDepartures, getReserve, getError,
- badge, quality, onVisibility, onTargets, loadUrban, loadConnections, getSettings, onBoardSelection = () => {}, store = globalThis.localStorage}) {
+ badge, quality, onVisibility, onTargets, loadUrban, loadConnections, getSettings, timetable, onBoardSelection = () => {}, store = globalThis.localStorage}) {
  const details = dialog.querySelector('#boardSettings');
+ const settingsContext = dialog.querySelector('#boardSettingsContext');
+ const favoriteSettings = dialog.querySelector('#boardFavoriteSettings');
  const list = dialog.querySelector('#boardChoices');
  const times = dialog.querySelector('#boardWalkingTimes');
  const grid = dialog.querySelector('#boardCards');
@@ -58,18 +61,27 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
  const views = dialog.querySelector('#boardViews');
  const title = dialog.querySelector('#boardTitle');
  const document = dialog.ownerDocument;
- const renderCards = createBoardCards(grid, badge, createTripDetails(document.getElementById?.('boardTripDetails')));
- const intercity = createIntercityBoard({dialog, getCity, onSelection: onBoardSelection, renderCards, store});
+ const calls = createBoardCalls(timetable);
+ const renderCards = createBoardCards(grid, badge, createTripDetails(document.getElementById?.('boardTripDetails')), calls);
+ let kind = 'favorites';
+ const settingsOpen = new Map();
+ function setSettings(context, needsSetup = false) {
+  settingsContext.textContent = context;
+  if (needsSetup && !settingsOpen.has(kind)) details.open = true;
+ }
+ const intercity = createIntercityBoard({dialog, getCity, onSelection: onBoardSelection, setSettings, renderCards, store});
  const custom = document.getElementById?.('customBoardTools') && createCustomBoard({
   dialog, getCity, getDepartures, getError, getSettings, loadUrban, loadConnections, quality, onTargets, renderCards, store,
+  setSettings,
   setTitle: value => { title.textContent = value; },
  });
- let kind = 'favorites';
  function selectView(value, options) {
   kind = boardKind(value);
   dialog.dataset.boardView = kind;
   for (const button of views.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.boardView === kind));
-  details.hidden = kind !== 'favorites';
+  details.open = settingsOpen.get(kind) ?? false;
+  favoriteSettings.hidden = kind !== 'favorites';
+  setSettings('');
   title.textContent = kind === 'favorites' ? 'Meine Abfahrtstafel' : 'Abfahrtstafel';
   grid.classList.toggle('departure-board-intercity', kind === 'rail' || kind === 'coach');
   intercity.close();
@@ -77,12 +89,14 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
   if (kind === 'rail' || kind === 'coach') intercity.show(kind, options);
   else {
    onBoardSelection({kind});
+   if (kind === 'favorites') updateFavoriteSummary();
    if (kind === 'custom') custom?.show();
   }
  }
  views.addEventListener('click', event => {
   const tab = event.target.closest('button[data-board-view]');
   if (!tab || tab.dataset.boardView === kind) return;
+  settingsOpen.set(kind, details.open);
   selectView(tab.dataset.boardView);
   render();
   onTargets();
@@ -120,13 +134,18 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
   }));
  }
 
+ function updateFavoriteSummary() {
+  const count = config.selected.length, only = config.reachableOnly ? ' · Nur erreichbare' : '';
+  setSettings(count+' von '+MAX_FAVORITES+' ausgewählt'+only, count === 0);
+ }
+
  function syncChoices() {
   const limit = config.selected.length >= MAX_FAVORITES;
   for (const input of list.querySelectorAll('input')) {
    input.checked = config.selected.includes(input.value);
    input.disabled = !input.checked && limit;
   }
-  dialog.querySelector('#boardCount').textContent = config.selected.length+' von '+MAX_FAVORITES+' ausgewählt';
+  if (kind === 'favorites') updateFavoriteSummary();
   times.hidden = !config.reachableOnly || favoriteTargets().length === 0;
   times.querySelector('.departure-board-timings').innerHTML = favoriteTargets().map(stop => {
    const {walking, reserve} = timing(stop);
@@ -192,10 +211,10 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
   entries = getEntries();
   storageKey = STORAGE_KEY+getCity();
   config = readPreferences(storageKey, entries, store);
+  settingsOpen.clear();
   list.innerHTML = entries.map(entry => `<label><input type="checkbox" value="${escape(favoriteKey(entry.favorite))}"><span>${escape(entry.stop.name)}${favoriteTitle(entry)?'<small>'+escape(favoriteTitle(entry))+'</small>':''}</span></label>`).join('');
   filter.checked = config.reachableOnly;
   filter.disabled = entries.length === 0;
-  details.open = config.selected.length === 0;
   fullscreenStatus.textContent = '';
   dialog.showModal();
   selectView(kind, options);

@@ -1,5 +1,5 @@
 import {jsonExportName} from './export-file.mjs?v=0.12.18';
-import {DEBUG_KEY,appendDebugEvent,debugReport} from './debug-core.mjs?v=0.13.5';
+import {DEBUG_KEY,appendDebugEvent,debugReport} from './debug-core.mjs?v=0.13.6';
 
 export function createDebugging({doc=document,storage=null,nav=navigator,win=window,version=()=> '0.12.18',schedule=setTimeout}={}){
  try{storage=storage||win.localStorage;}catch{}storage=storage||{getItem:()=>null,setItem(){},removeItem(){}};

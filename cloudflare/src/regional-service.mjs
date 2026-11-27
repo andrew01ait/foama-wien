@@ -23,6 +23,8 @@ function regionalRow(row,stop,now){
   stopId:stop.id,providerStopId:stop.providerStopId,station:stop.name,route:row.route,towards:row.towards,
   mode:row.mode,scheduled:row.scheduled,realtime:row.realtime,actual:row.actual,quality:row.realtime?'live':'schedule',
   fetchedAt:row.fetchedAt||new Date(now).toISOString(),platform:row.platform,barrierFree:row.barrierFree??null,
+  ...(row.calls?.length ? {calls: row.calls} : {}),
+  ...(row.via?.length ? {via: row.via} : {}),
  };
 }
 

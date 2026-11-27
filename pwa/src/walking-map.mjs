@@ -10,6 +10,12 @@ export async function loadWalkingRoute(from,to,{base=DEFAULTS.routingBase,signal
  return response.json();
 }
 
+export function walkingRoutePoints(route){
+ const geometry=route?.geometry,coordinates=geometry?.coordinates;
+ if(geometry?.type!=='LineString'||!Array.isArray(coordinates)||coordinates.length<2||coordinates.length>50000||coordinates.some(p=>!Array.isArray(p)||p.length<2||!Number.isFinite(p[0])||!Number.isFinite(p[1])||Math.abs(p[0])>180||Math.abs(p[1])>90))return [];
+ return coordinates.map(([lon,lat])=>[lat,lon]);
+}
+
 export function createWalkingMap({holder,stop,from=null,manual=false,loadMap,loadRoute=null,isCurrent=()=>true,
  label='Stationskarte',targetIcon,locateWithManualStart=false,onMap,onRoute=()=>{},onStatus=()=>{},onTileError=onStatus}){
  let disposed=false,map=null;const controller=new AbortController(),current=()=>!disposed&&!controller.signal.aborted&&isCurrent();
@@ -30,11 +36,11 @@ export function createWalkingMap({holder,stop,from=null,manual=false,loadMap,loa
    map.invalidateSize();
    onMap?.(L,map);
    const answer=await route;if(!current()||!from)return;
-   const result=answer?.result,geometry=result?.routes?.[0]?.geometry,coordinates=geometry?.coordinates;
-   if(geometry?.type!=='LineString'||!Array.isArray(coordinates)||coordinates.length<2||coordinates.length>50000||coordinates.some(p=>!Array.isArray(p)||p.length<2||!Number.isFinite(p[0])||!Number.isFinite(p[1])||Math.abs(p[0])>180||Math.abs(p[1])>90)){
+   const result=answer?.result,points=walkingRoutePoints(result?.routes?.[0]);
+   if(!points.length){
     onStatus('Fußweg gerade nicht verfügbar. Du kannst die externen Karten öffnen.','route-unavailable');return;
    }
-   const points=coordinates.map(([lon,lat])=>[lat,lon]);L.polyline(points,{color:'#1e9d7f',weight:5,opacity:.94}).addTo(map);map.fitBounds(L.latLngBounds(points).pad(.25),{maxZoom:18});onRoute(result.routes[0]);
+   L.polyline(points,{color:'#1e9d7f',weight:5,opacity:.94}).addTo(map);map.fitBounds(L.latLngBounds(points).pad(.25),{maxZoom:18});onRoute(result.routes[0]);
   }catch{if(current()){map?.remove();map=null;holder.replaceChildren();onStatus('Die eingebettete Karte konnte nicht geladen werden.','map-unavailable');}}
  })();
  return {ready,dispose(){disposed=true;controller.abort();map?.remove();map=null;}};

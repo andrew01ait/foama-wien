@@ -27,7 +27,7 @@ export function matchesBoardFilters(row, {line, destinations}) {
   if (!keys.includes(key) && !railCategory && !trainNumber) return false;
  }
  if (!destinations.length) return true;
- const stops = [row.towards, ...(row.calls || [])].map(name => ' ' + stationWords(name) + ' ');
+ const stops = [row.towards, ...(row.calls || []), ...(row.via || [])].map(name => ' ' + stationWords(name) + ' ');
  return destinations.some(name => {
   const words = stationWords(name);
   return words && stops.some(stop => stop.includes(' ' + words + ' '));

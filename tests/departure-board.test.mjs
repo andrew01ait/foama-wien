@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createDepartureBoard, departuresForBoard} from '../pwa/src/departure-board.mjs';
+import {createBoardCalls, sharedLineCalls} from '../pwa/src/board-calls.mjs';
+import {createIntercityBoard} from '../pwa/src/intercity-board.mjs';
+import {walkingHint} from '../pwa/src/custom-board-map.mjs';
 
 const now = Date.parse('2026-11-23T12:00:00+01:00');
 const stop = {id: 'wl:60205201', provider: 'wl', rbl: ['5909', '5933']};
@@ -33,7 +37,8 @@ test('a station board shows the next four departures in time order and keeps sta
 test('the rendered board includes a station clock, a compact countdown, and the source quality', () => {
  const doc = new EventTarget(), selection = {favorite: {stopId: stop.id}, stop: {...stop, name: 'Baden <Josefsplatz>'}};
  doc.documentElement = {};
- const row = {...departure(1), actual: new Date(Date.now() + 30_000).toISOString()};
+ const row = {...departure(1), actual: new Date(Date.now() + 30_000).toISOString(),
+  calls:['Erster Halt', 'Zweiter <Halt>', 'Dritter Halt', 'Vierter Halt']};
  const elements = new Map();
  const dialog = Object.assign(new EventTarget(), {
   open: false, ownerDocument: doc, dataset: {},
@@ -56,6 +61,84 @@ test('the rendered board includes a station clock, a compact countdown, and the 
  assert.match(markup, /data-quality="LIVE">LIVE/);
  assert.match(markup, /aria-hidden="true">1<span class="departure-board-minute-unit"> min/);
  assert.match(markup, /class="departure-board-sr-only">In 1 Minute</);
+ assert.match(markup, /Nächste Halte.*Erster Halt.*Zweiter &lt;Halt&gt;.*Dritter Halt/);
+ assert.doesNotMatch(markup, /Vierter Halt/);
+ assert.match(markup, /Datenquelle Wiener Linien/);
+});
+
+test('Wiener Linien use the forward sequence at the actual station and stop at an uncertain branch', async () => {
+ const load = filename => JSON.parse(readFileSync(new URL('../pwa/data/line-maps/wien/'+filename, import.meta.url)));
+ const index = load('index.json'), line = index.lines.find(item => item.route === '29B' && item.mode === 'bus');
+ const data = load(line.file), station = {id:'wl:60201917', provider:'wl'};
+ const row = {provider:'wl', mode:'bus', route:'29B', towards:'Floridsdorf S U', actual:'2026-11-27T08:00:00Z'};
+ const names = sharedLineCalls(data, row, station);
+ assert.equal(names.at(-1), 'Floridsdorf S U');
+ assert.ok(names.length >= 3);
+ assert.ok(!names.includes('Paukerwerkstraße'));
+ const matching = data.patterns.find(pattern => pattern.towards === 'Floridsdorf');
+ const start = matching.stops.findIndex(stop => stop.id === station.id);
+ const divergent = {...matching, stops: [...matching.stops.slice(0,start+2), {id:'extra', name:'Anderer Verlauf'}]};
+ assert.deepEqual(sharedLineCalls({patterns:[matching, divergent]}, row, station), names.slice(0,1));
+ assert.deepEqual(sharedLineCalls(data, {...row, towards:'Anderes Ziel'}, station), []);
+ let requests = 0;
+ const calls = createBoardCalls({metadata:async () => ({})}, {index:async () => index, line:async () => {
+  requests++;
+  return {data};
+ }});
+ assert.deepEqual(calls(row, station), []);
+ assert.deepEqual(calls(row, station), []);
+ await new Promise(setImmediate);
+ assert.deepEqual(calls(row, station), names);
+ assert.deepEqual(calls({...row, via:['Nur ein gemeldeter Zwischenhalt'], provider:'rail'}, station), []);
+ assert.equal(requests, 1);
+});
+
+test('intercity typing narrows station options without querying departures until selection', async t => {
+ const catalogue = JSON.parse(readFileSync(new URL('../pwa/data/intercity/stations.json', import.meta.url)));
+ const original = globalThis.fetch, requests = [];
+ globalThis.fetch = async path => {
+  requests.push(path);
+  if (path.startsWith('./data/')) return Response.json(catalogue);
+  const id = new URL(path, 'https://foama.example').searchParams.get('station');
+  return Response.json({station:id,departures:[]});
+ };
+ t.after(() => { globalThis.fetch = original; });
+ const nodes = new Map(), selections = [];
+ const get = selector => {
+  if (!nodes.has(selector)) nodes.set(selector, Object.assign(new EventTarget(), {querySelector: get}));
+  return nodes.get(selector);
+ };
+ const board = createIntercityBoard({
+  dialog:{ownerDocument:{}, open:true, querySelector:get}, getCity:()=>'wien',
+  renderCards() {}, setSettings() {}, onSelection:chosen=>selections.push(chosen),
+ });
+ board.show('rail');
+ await new Promise(setImmediate);
+ const search = get('#intercityStationSearch'), station = get('#intercityStation');
+ const initial = requests.length;
+ assert.match(station.innerHTML, /Wien Hauptbahnhof/);
+ search.value = 'siemensstrasse';
+ search.dispatchEvent(new Event('input'));
+ assert.match(station.innerHTML, /Wien Siemensstraße/);
+ assert.doesNotMatch(station.innerHTML, /Wien Hauptbahnhof/);
+ assert.equal(requests.length, initial);
+ assert.equal(selections.length, 1);
+ search.dispatchEvent(Object.assign(new Event('keydown', {cancelable:true}), {key:'Enter'}));
+ assert.equal(selections.at(-1).station, 'rail:at:49:1248');
+ assert.ok(requests.length > initial);
+ await new Promise(setImmediate);
+ search.value = 'nicht-vorhanden';
+ search.dispatchEvent(new Event('input'));
+ assert.equal(station.disabled, true);
+ assert.equal(get('#intercityStationMatches').textContent, 'Keine passende Station gefunden.');
+ board.close();
+});
+
+test('own board walking labels use the routed distance and identify the direct-distance fallback', () => {
+ const origin = {lat:48.269, lon:16.427}, station = {lat:48.2695, lon:16.428};
+ assert.equal(walkingHint(origin, station, 4.5, 435), 'ca. 6 Min. zu Fuß · 435 m');
+ assert.match(walkingHint(origin, station, 4.5), /^\d+ m Luftlinie$/);
+ assert.equal(walkingHint(null, station, 4.5, 435), '');
 });
 
 test('the board stays open when fullscreen is denied and exits page fullscreen when closed', async () => {

@@ -1,6 +1,7 @@
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
 import {boardFilters, intercityBoardUrl} from './board-filters.mjs?v=0.13.4';
-import {intercityRows, option, providerSources} from './board-cards.mjs?v=0.13.4';
+import {intercityRows, option} from './board-cards.mjs?v=0.13.6';
+import {normalizedStationName, searchStations} from './station-search.mjs?v=0.12.18';
 
 const storageKey = 'foama.fernverkehr.tafel.v1.';
 const typicalStation = {rail: /Hauptbahnhof$/, coach: /Erdberg|Girardigasse|Südbahnstraße|Wissensturm|Salzburg Süd/};
@@ -57,11 +58,14 @@ export function addFilterSummary(filters) {
  return [filters.line, filters.destinations.join(' · ')].filter(Boolean).join(' → ');
 }
 
-export function createIntercityBoard({dialog, getCity, onSelection, renderCards, store = globalThis.localStorage}) {
+export function createIntercityBoard({dialog, getCity, onSelection, setSettings, renderCards, store = globalThis.localStorage}) {
  const document = dialog.ownerDocument;
  const panel = dialog.querySelector('#intercityFilter');
  const cityPicker = dialog.querySelector('#intercityCity');
  const stationPicker = dialog.querySelector('#intercityStation');
+ const stationSearch = dialog.querySelector('#intercityStationSearch');
+ const stationMatches = dialog.querySelector('#intercityStationMatches');
+ const feedback = dialog.querySelector('#intercityFeedback');
  const status = dialog.querySelector('#intercityStatus');
  const retry = dialog.querySelector('#intercityRetry');
  const form = dialog.querySelector('#intercitySearch');
@@ -69,6 +73,7 @@ export function createIntercityBoard({dialog, getCity, onSelection, renderCards,
  const destination = dialog.querySelector('#intercityDestination');
  const filterPanel = dialog.querySelector('#intercityFilterDetails');
  let kind, city, catalogue, results, controller, station, nextCheck = 0, loading = 0, failed = false;
+ let stations = [], matches = [];
  let filters = boardFilters();
  cityPicker.innerHTML = Object.values(CITY_PROFILES).map(profile => option(profile.name, profile.id)).join('');
 
@@ -76,14 +81,25 @@ export function createIntercityBoard({dialog, getCity, onSelection, renderCards,
   try { return store.getItem(storageKey + kind + '.' + city); }
   catch { return null; }
  }
+ function filterStations() {
+  const query = normalizedStationName(stationSearch.value).replace(/\bhbf\b/g, 'hauptbahnhof');
+  matches = query ? searchStations(stations, query, stations.length) : stations;
+  const includesStation = matches.includes(station);
+  stationPicker.innerHTML = (includesStation ? '' : '<option value="" disabled>Station auswählen</option>') +
+   matches.map(item => option(item.name, item.id)).join('');
+  stationPicker.disabled = matches.length === 0;
+  stationPicker.value = includesStation ? station.id : '';
+  stationMatches.textContent = query ? matches.length === 0 ? 'Keine passende Station gefunden.'
+   : matches.length === 1 ? 'Eine Station gefunden.' : matches.length+' Stationen gefunden.' : '';
+ }
  function updateStations(preferred) {
-  const stations = catalogue.filter(item => item.kind === kind && item.city === city);
+  stations = catalogue.filter(item => item.kind === kind && item.city === city);
   station = stations.find(item => item.id === preferred) ||
    stations.find(item => item.id === savedStation()) ||
    stations.find(item => typicalStation[kind].test(item.name)) || stations[0];
-  stationPicker.innerHTML = stations.map(item => option(item.name, item.id)).join('');
-  stationPicker.disabled = !station;
-  if (station) stationPicker.value = station.id;
+  stationSearch.disabled = stations.length === 0;
+  stationSearch.value = '';
+  filterStations();
   selectStation();
  }
  function selectStation() {
@@ -104,6 +120,7 @@ export function createIntercityBoard({dialog, getCity, onSelection, renderCards,
   results = null;
   failed = false;
   nextCheck = 0;
+  setSettings([station?.name || CITY_PROFILES[city].name, addFilterSummary(filters)].filter(Boolean).join(' · '), !station);
   render(Date.now());
  }
  async function loadCatalog(preferred) {
@@ -158,9 +175,7 @@ export function createIntercityBoard({dialog, getCity, onSelection, renderCards,
   if (summary) summary.textContent = applied ? 'Filter aktiv' : 'Abfahrten filtern';
   if (!results) { renderCards([]); return; }
   const rows = intercityRows(results, now).slice(0, 12);
-  const foot = [...new Set([results.scheduleSource, ...rows.filter(row => row.label === 'LIVE' || row.label === 'Fällt aus')
-   .map(row => providerSources[row.departure.source])])].filter(Boolean).join(' · ');
-  renderCards([{station, rows, hint: applied, now, foot, empty: applied
+  renderCards([{station, rows, hint: applied, now, scheduleSource: results.scheduleSource, empty: applied
    ? 'Keine passenden Abfahrten in den nächsten Stunden.'
    : 'Keine weiteren Abfahrten im verfügbaren Fahrplan.'}]);
  }
@@ -175,8 +190,22 @@ export function createIntercityBoard({dialog, getCity, onSelection, renderCards,
   if (catalogue) updateStations();
   else void loadCatalog();
  });
+ stationSearch.addEventListener('input', filterStations);
+ stationSearch.addEventListener('keydown', event => {
+  if (event.key !== 'Enter' || event.isComposing || !matches.length) return;
+  event.preventDefault();
+  if (matches.length === 1) {
+   if (station !== matches[0]) {
+    station = matches[0];
+    stationPicker.value = station.id;
+    selectStation();
+   }
+  } else stationPicker.focus();
+ });
  stationPicker.addEventListener('change', () => {
-  station = catalogue.find(item => item.id === stationPicker.value);
+  const match = matches.find(item => item.id === stationPicker.value);
+  if (!match || match === station) return;
+  station = match;
   selectStation();
  });
  form?.addEventListener('submit', event => {
@@ -199,16 +228,21 @@ export function createIntercityBoard({dialog, getCity, onSelection, renderCards,
   results = null;
   kind = null;
   panel.hidden = true;
+  feedback.hidden = true;
  }
  return {render, close, show(value, options = {}) {
   close();
   kind = value;
   panel.hidden = false;
+  feedback.hidden = false;
   city = Object.hasOwn(CITY_PROFILES, options.city) ? options.city : city || getCity();
   cityPicker.value = city;
   failed = false;
   if (catalogue) updateStations(options.station);
   else {
+   stationSearch.disabled = true;
+   stationSearch.value = '';
+   stationMatches.textContent = '';
    stationPicker.innerHTML = '';
    stationPicker.disabled = true;
    void loadCatalog(options.station);

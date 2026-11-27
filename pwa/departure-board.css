@@ -45,13 +45,12 @@ body:has(#departureBoard[open]) { overflow: hidden; }
 .departure-board[data-board-view="rail"] .departure-board-shell,
 .departure-board[data-board-view="coach"] .departure-board-shell,
 .departure-board-shell:has(.departure-board-card:only-child) { --board-width: 58rem; }
+.departure-board-shell:has(#customBoardMapPanel:not([hidden])) { --board-width: 85rem; }
 
 .departure-board-header,
-.departure-board-cards,
-.departure-board-settings,
+.departure-board-layout,
+.departure-board-toolbar,
 .departure-board-views,
-.departure-board-stations,
-.board-custom-tools,
 .departure-board-status {
   width: min(100%, var(--board-width));
   margin-inline: auto;
@@ -94,7 +93,7 @@ body:has(#departureBoard[open]) { overflow: hidden; }
   font-variant-numeric: tabular-nums;
 }
 
-.departure-board-actions button, .departure-board-settings summary {
+.departure-board-actions button, .departure-board-settings > summary, #customBoardMapToggle {
   min-height: 44px;
   border: 1px solid var(--board-border);
   border-radius: .55rem;
@@ -105,15 +104,49 @@ body:has(#departureBoard[open]) { overflow: hidden; }
 }
 
 .departure-board-actions button { padding: .45rem .8rem; }
-.departure-board-actions button:hover, .departure-board-settings summary:hover { background: var(--board-panel); }
+.departure-board-actions button:hover, .departure-board-settings > summary:hover, #customBoardMapToggle:hover { background: var(--board-panel); }
 .departure-board :is(button, input, select, summary):focus-visible { outline: 2px solid var(--board-amber); outline-offset: 2px; }
-.departure-board-settings { margin-block: .85rem clamp(.875rem, 2vw, 1.4rem); }
+.departure-board-toolbar {
+  display: flex;
+  align-items: start;
+  gap: .5rem;
+  margin-block: .85rem clamp(.875rem, 2vw, 1.4rem);
+}
+.departure-board-settings { flex: 1; min-width: 0; }
+#customBoardMapToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding-inline: .75rem;
+}
+#customBoardMapToggle[hidden] { display: none; }
+#customBoardMapToggle[aria-pressed="true"] {
+  color: var(--mint);
+  background: var(--mint-deep);
+  border-color: var(--mint);
+}
 
-.departure-board-settings summary {
-  width: fit-content;
+.departure-board-settings > summary {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .5rem;
   padding: .65rem .75rem;
+  list-style: none;
   cursor: pointer;
 }
+.departure-board-settings > summary::-webkit-details-marker { display: none; }
+#boardSettingsContext {
+  justify-self: end;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--board-muted);
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.board-settings-chevron { color: var(--board-muted); }
+.departure-board-settings[open] > summary .board-settings-chevron { transform: rotate(180deg); }
 
 .departure-board-settings fieldset {
   margin: .75rem 0;
@@ -124,7 +157,6 @@ body:has(#departureBoard[open]) { overflow: hidden; }
 }
 
 .departure-board-settings legend { padding-inline: .25rem; }
-.departure-board-count { margin: .45rem 0 0; color: var(--board-muted); font-size: .875rem; }
 .departure-board-choices { max-block-size: 14rem; overflow: auto; }
 
 .departure-board-choices label, .departure-board-filter {
@@ -161,6 +193,50 @@ body:has(#departureBoard[open]) { overflow: hidden; }
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
   gap: clamp(.75rem, 1.75vw, 1.25rem);
+}
+
+.departure-board-layout:has(.custom-board-map-panel:not([hidden])) .departure-board-cards {
+  grid-template-columns: minmax(0, 1fr);
+}
+.custom-board-map-panel { min-width: 0; margin-bottom: 1rem; }
+.custom-board-map {
+  height: clamp(16rem, 55svh, 29rem);
+  border: 1px solid var(--board-border);
+  border-radius: .85rem;
+  background: var(--board-panel);
+}
+.custom-board-map .leaflet-tooltip {
+  padding: .2rem .38rem;
+  border-radius: .35rem;
+  font-size: .75rem;
+  font-weight: 650;
+}
+.custom-board-base-pin {
+  background: #087d69;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #087d69;
+}
+.custom-board-map .custom-board-station-pin {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: #163a55;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #0007;
+}
+#customBoardMapStatus { margin: .45rem 0 0; font-size: .875rem; color: var(--board-muted); }
+#customBoardMapStatus:empty { display: none; }
+@media (min-width: 58rem) {
+  .departure-board-layout:has(.custom-board-map-panel:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(.75rem, 1.75vw, 1.25rem);
+  }
+  .custom-board-map-panel { position: sticky; top: 1rem; margin: 0; }
+  .custom-board-map { height: clamp(24rem, 72svh, 48rem); }
 }
 
 .departure-board-card {
@@ -284,20 +360,24 @@ body:has(#departureBoard[open]) { overflow: hidden; }
 }
 .departure-board-stations {
   display: grid;
-  grid-template-columns: minmax(7rem, 1fr) minmax(9rem, 2fr);
+  grid-template-columns: minmax(6rem, 1fr) repeat(2, minmax(0, 2fr));
   align-items: end;
   gap: .55rem .75rem;
-  margin-bottom: .8rem;
+  margin-top: .75rem;
 }
-.departure-board-stations[hidden],
-.departure-board-settings[hidden] { display: none; }
+.departure-board-stations[hidden], .board-custom-tools[hidden],
+.board-load-status[hidden], .board-load-status:has(#intercityStatus:empty):has(#intercityRetry[hidden]) { display: none; }
+@media (max-width: 32rem) {
+  .departure-board-stations { grid-template-columns: minmax(5.5rem, 1fr) minmax(0, 2fr); }
+  .departure-board-stations label:has(#intercityStation) { grid-column: 1/-1; }
+}
 .departure-board-stations label, .board-field, .board-custom-tools label, .board-fields label {
   display: grid;
   gap: .25rem;
   min-width: 0;
   font-size: .85rem;
 }
-.departure-board-stations select, .board-custom-tools select, .board-field input, .board-fields :is(input, select) {
+.departure-board-stations :is(input, select), .board-custom-tools select, .board-field input, .board-fields :is(input, select) {
   min-width: 0;
   min-height: 2.6rem;
   background: var(--surface);
@@ -307,14 +387,17 @@ body:has(#departureBoard[open]) { overflow: hidden; }
   padding: .3rem .45rem;
   font: inherit;
 }
-#intercityStatus { grid-column: 1/-1; font-size: .9rem; margin: 0; }
-#intercityStatus:empty { display: none; }
+.board-load-status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; }
+#intercityStatus, .board-station-matches { font-size: .875rem; margin: 0; color: var(--board-muted); }
+#intercityStatus:empty, .board-station-matches:empty { display: none; }
 .departure-board-intercity { display: block; }
 .departure-board-destination small {
   display: block;
   font: 500 .83rem/1.25 system-ui, sans-serif;
   margin-top: .2rem;
 }
+.board-next-stops { color: var(--board-muted); }
+.board-next-stops .board-next-stop-label { font-weight: 700; margin-inline-end: .3rem; }
 .board-service { color: var(--board-amber); overflow-wrap: anywhere; }
 .board-trip-link {
   position: absolute;
