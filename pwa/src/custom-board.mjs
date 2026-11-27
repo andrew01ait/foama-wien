@@ -1,11 +1,11 @@
 import {haversineMeters, walkingMinutes} from './core.mjs?v=0.12.18';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
 import {loadWalkingRoute} from './walking-map.mjs?v=0.12.18';
-import {createCustomBoardEditor} from './custom-board-editor.mjs?v=0.13.2';
-import {boardQueryKey, MAX_BOARDS, readCustomBoards, writeCustomBoards} from './custom-board-model.mjs?v=0.13.1';
-import {matchesBoardFilters} from './board-filters.mjs?v=0.13.1';
+import {createCustomBoardEditor} from './custom-board-editor.mjs?v=0.13.3';
+import {boardQueryKey, MAX_BOARDS, readCustomBoards, writeCustomBoards} from './custom-board-model.mjs?v=0.13.3';
+import {matchesBoardFilters} from './board-filters.mjs?v=0.13.3';
 import {intercityRows, option, providerSources} from './board-cards.mjs?v=0.13.1';
-import {addFilterSummary, BOARD_REFRESH_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.13.1';
+import {addFilterSummary, BOARD_REFRESH_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.13.3';
 
 function walkingHint(origin, stop, speed, walked) {
  if (!origin || !Number.isFinite(stop.lat) || !Number.isFinite(stop.lon)) return '';

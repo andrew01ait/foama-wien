@@ -17,10 +17,14 @@ const lineKey = value => text(value).toLowerCase().replace(/^(flixbus|stadtbus|r
 export function matchesBoardFilters(row, {line, destinations}) {
  if (line) {
   const key = lineKey(line);
-  const lines = [row.route, row.lineName, row.scheduledRoute, row.number].filter(Boolean).map(lineKey);
-  if (!lines.includes(key) && ![row.route, row.scheduledRoute].some(value =>
-   /^[a-z]+$/i.test(key) && new RegExp('^' + key + '[0-9]').test(lineKey(value)) ||
-   /^\d+$/.test(key) && lineKey(value).match(/[a-z](\d+)$/)?.[1] === key)) return false;
+  const lines = [row.route, row.lineName, row.scheduledRoute];
+  if (row.mode === 'rail') lines.push(row.number);
+  const keys = lines.filter(Boolean).map(lineKey);
+  const railCategory = row.mode === 'rail' && /^[a-z]+$/i.test(key) &&
+   keys.some(value => new RegExp('^' + key + '[0-9]').test(value));
+  const trainNumber = row.mode === 'rail' && /^\d+$/.test(key) &&
+   keys.some(value => /[a-z](\d+)$/.exec(value)?.[1] === key);
+  if (!keys.includes(key) && !railCategory && !trainNumber) return false;
  }
  if (!destinations.length) return true;
  const stops = [row.towards, ...(row.calls || [])].map(name => ' ' + stationWords(name) + ' ');

@@ -1,5 +1,5 @@
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
-import {boardFilters, intercityBoardUrl} from './board-filters.mjs?v=0.13.1';
+import {boardFilters, intercityBoardUrl} from './board-filters.mjs?v=0.13.3';
 import {intercityRows, option, providerSources} from './board-cards.mjs?v=0.13.1';
 
 const storageKey = 'foama.fernverkehr.tafel.v1.';

@@ -17,12 +17,14 @@ test('a custom work board retains a station with both bus directions, multi-dest
  assert.equal(boardPoint({lat:900,lon:16}),null);
  for (const towards of ['Floridsdorf S U','Großfeldsiedlung U']) assert.ok(matchesBoardFilters({route:'29B',towards},board.stations[0]));
  assert.ok(!matchesBoardFilters({route:'29A',towards:'Floridsdorf'},board.stations[0]));
+ assert.ok(matchesBoardFilters({mode:'coach',route:'919'},boardFilters('919','')));
+ assert.ok(!matchesBoardFilters({mode:'coach',route:'N919',number:'919'},boardFilters('919','')));
  assert.ok(matchesBoardFilters({route:'S2',towards:'Mödling',calls:['Wien Praterstern','Wien Hauptbahnhof']},board.stations[1]));
  assert.ok(matchesBoardFilters({route:'S1',towards:'Gänserndorf'},board.stations[1]));
  assert.ok(!matchesBoardFilters({route:'S1',towards:'Stadlau'},board.stations[1]));
- assert.ok(matchesBoardFilters({route:'S2',scheduledRoute:'S 23997',towards:'Mödling'},boardFilters('23997','')));
+ assert.ok(matchesBoardFilters({mode:'rail',route:'S2',scheduledRoute:'S 23997',towards:'Mödling'},boardFilters('23997','')));
  assert.ok(matchesBoardFilters({route:'S 23939',lineName:'S1',towards:'Praterstern'},boardFilters('S1','')));
- assert.ok(!matchesBoardFilters({route:'S2',scheduledRoute:'S 23997',towards:'Mödling'},boardFilters('S1','')));
+ assert.ok(!matchesBoardFilters({mode:'rail',route:'S2',scheduledRoute:'S 23997',towards:'Mödling'},boardFilters('S1','')));
 });
 
 test('the detail links distinguish FlixBus, Westbahn and an ÖBB station board', () => {

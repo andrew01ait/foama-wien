@@ -2,10 +2,10 @@ import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
 import {uniqueJourneyPlaces} from './journey-planning.mjs?v=0.13.0';
 import {createJourneyClient} from './journey-client.mjs?v=0.13.0';
 import {createJourneyMap} from './journey-map.mjs?v=0.12.18';
-import {boardFilters, matchesBoardFilters} from './board-filters.mjs?v=0.13.1';
+import {boardFilters, matchesBoardFilters} from './board-filters.mjs?v=0.13.3';
 import {escape, option} from './board-cards.mjs?v=0.13.1';
-import {boardPoint, MAX_STATIONS, sanitizeCustomBoard} from './custom-board-model.mjs?v=0.13.1';
-import {addFilterSummary, loadIntercityCatalogue} from './intercity-board.mjs?v=0.13.1';
+import {boardPoint, MAX_STATIONS, sanitizeCustomBoard} from './custom-board-model.mjs?v=0.13.3';
+import {addFilterSummary, loadIntercityCatalogue} from './intercity-board.mjs?v=0.13.3';
 
 export function createCustomBoardEditor({document, getCity, loadUrban, onSave, onDelete}) {
  const $ = id => document.getElementById(id);
