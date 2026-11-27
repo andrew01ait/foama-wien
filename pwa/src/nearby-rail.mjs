@@ -1,8 +1,8 @@
 import {haversineMeters, withinRadius} from './core.mjs?v=0.12.18';
-import {stationWords} from './board-filters.mjs?v=0.16.8';
-import {boardRouteName, tripIdentity} from './board-identity.mjs?v=0.16.8';
-import {clock, escape, intercityRows} from './board-cards.mjs?v=0.16.8';
-import {BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.16.8';
+import {stationWords} from './board-filters.mjs?v=0.17.1';
+import {boardRouteName, tripIdentity} from './board-identity.mjs?v=0.17.1';
+import {clock, escape, intercityRows} from './board-cards.mjs?v=0.17.1';
+import {BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.17.1';
 
 const regionalModes = ['sbahn', 'regional'];
 const maxRequests = 3;
@@ -15,8 +15,20 @@ export function railLocalId(station, nearby) {
  const viennaCode = station.city === 'wien' && /^at:49:(\d{1,5})$/.exec(ifopt)?.[1];
  const viennaId = viennaCode && 'wl:602' + viennaCode.padStart(5, '0');
  const railwayName = viennaStationName(station.name);
- return nearby.find(stop => stop.ifopt === ifopt || viennaId && stop.id === viennaId &&
-  viennaStationName(stop.name) === railwayName && haversineMeters(stop, station) <= 600)?.id;
+ const ids = new Set(nearby.filter(stop => stop.ifopt === ifopt || viennaId && stop.id === viennaId &&
+  viennaStationName(stop.name) === railwayName && haversineMeters(stop, station) <= 600).map(stop => stop.id));
+ return ids.size === 1 ? [...ids][0] : undefined;
+}
+
+// An urban stop can represent a railway station only when the link is unique in both directions.
+export function linkedRailStations(stations, localStops) {
+ const candidates = new Map();
+ for (const station of stations) {
+  if (station.kind !== 'rail') continue;
+  const id = railLocalId(station, localStops);
+  if (id) candidates.set(id, candidates.has(id) ? null : station);
+ }
+ return new Map([...candidates].filter(([, station]) => station));
 }
 
 export function nearRailStations(catalogue, city, position, settings) {

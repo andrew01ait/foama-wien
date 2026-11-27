@@ -1,3 +1,11 @@
+## PWA 0.17.1 · Kompaktere Hauptansichten · 28.11.2026
+
+Die kurzen Einleitungstexte unter „Von A nach B“ und „Abfahrtstafel“ entfallen.
+
+## PWA 0.17.0 · Kompakte Stationskarten · 28.11.2026
+
+Optionale Ansicht für Nähe und Favoriten mit zwei Abfahrten je Station. Gemeinsam zugeordnete Bus- und Bahnhalte teilen eine Karte. Ein Tipp öffnet die einzelne Fahrt oder die Abfahrten der Station. Unter Einstellungen → Darstellung ist Siemensstraße S als Test mit aktuellen Daten erreichbar.
+
 ## PWA 0.16.8 · Einheitlicher Tafelkopf und geschlossene Einstellungen beim Neuladen · 27.11.2026
 
 Links zu Einstellungen und Diagnose öffnen den Dialog einmal. Foama entfernt die Parameter beim Laden und hält den Dialog bei einem Neuladen geschlossen.

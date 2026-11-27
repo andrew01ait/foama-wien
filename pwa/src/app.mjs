@@ -7,7 +7,7 @@ import {createTimetable,mergeTimetableDepartures} from './timetable.mjs?v=0.12.1
 import {installMapPositions,publishMapPosition,clearMapPosition,setMapPositionExternalTracking} from './map-position.mjs?v=0.12.18';
 import {createAppUpdates} from './app-updates.mjs?v=0.12.18';
 import {bindAppShare} from './app-share.mjs?v=0.12.18';
-import {mountAppMasthead} from './app-masthead.mjs?v=0.16.8';
+import {mountAppMasthead} from './app-masthead.mjs?v=0.17.1';
 import {createNotifications} from './notifications.mjs?v=0.12.18&r=3';
 import {visibleStationIds,bindStationViewport} from './station-viewport.mjs?v=0.12.18';
 import {jsonExportName} from './export-file.mjs?v=0.12.18';
@@ -17,14 +17,14 @@ import {warningsForTargets,createWarningPanel,updateWarningPanel,stationNoticeSe
 import {createFavoriteMenuController} from './favorite-menu.mjs?v=0.12.18';
 import {MODE_CHOICES,modeButtonMarkup,compactFiltersMarkup,bindModeToggles,bindLocationDisclosure} from './transport-controls.mjs?v=0.12.18';
 import {applyDepartureDisplay,createThemeController} from './theme.mjs?v=0.12.18';
-import {favoriteEntries,groupFavoriteEntries,moveFavoriteStation,removeFavoriteStation,addStationFavorite,favoriteDistanceText,favoriteStopIds} from './favorite-state.mjs?v=0.16.8';
-import {openStationFavoritePicker} from './favorite-picker.mjs?v=0.16.8';
-import {buildFavoriteCatalog,createFavoriteTransit,favoriteStopLabel,isIntercityFavoriteStop} from './favorite-transit.mjs?v=0.16.8';
-import {fetchBoardChoices,loadIntercityCatalogue} from './intercity-board.mjs?v=0.16.8';
-import {matchesBoardFilters,stationWords} from './board-filters.mjs?v=0.16.8';
-import {clock as boardTime} from './board-cards.mjs?v=0.16.8';
-import {boardRouteName,tripIdentity} from './board-identity.mjs?v=0.16.8';
-import {connectionsAtStation} from './station-search.mjs?v=0.16.8';
+import {favoriteEntries,groupFavoriteEntries,moveFavoriteStation,removeFavoriteStation,addStationFavorite,favoriteDistanceText,favoriteStopIds} from './favorite-state.mjs?v=0.17.1';
+import {openStationFavoritePicker} from './favorite-picker.mjs?v=0.17.1';
+import {buildFavoriteCatalog,createFavoriteTransit,favoriteStopLabel,isIntercityFavoriteStop} from './favorite-transit.mjs?v=0.17.1';
+import {fetchBoardChoices,loadIntercityCatalogue} from './intercity-board.mjs?v=0.17.1';
+import {matchesBoardFilters,stationWords} from './board-filters.mjs?v=0.17.1';
+import {clock as boardTime} from './board-cards.mjs?v=0.17.1';
+import {boardRouteName,tripIdentity} from './board-identity.mjs?v=0.17.1';
+import {connectionsAtStation} from './station-search.mjs?v=0.17.1';
 import {createLocationController,locationMessage} from './location.mjs?v=0.12.18';
 import {updateLocation,locationSnapshot,positionAgeText} from './location-state.mjs?v=0.12.18';
 import {MODE_LABELS,stationLines,stationPriority,stationQueryIncomplete,stationMatchesModes,selectStopIds,enrichStops,nearbyMapStops} from './station-catalog.mjs?v=0.12.18';
@@ -35,14 +35,17 @@ import {createAddressLookup} from './address-index.mjs?v=0.12.18';
 import {googleMapsLocation,googleMapsWalk,openStreetMapWalk} from './map-links.mjs?v=0.12.18';
 import {mountPublicPlaceMarkers,publicPlaceKinds,publicPlaceLabel,showNearbyPublicPlaces} from './public-places.mjs?v=0.12.18';
 import {updateTrafficCache,readTrafficCache,saveTrafficCache,mergeTrafficCaches,TRAFFIC_STORAGE_KEY,noticePriorityGroups,trafficAtStation,affectedNoticeLines} from './traffic-info.mjs?v=0.12.18';
-import {createDebugging} from './debugging.mjs?v=0.16.8&r=2';
+import {createDebugging} from './debugging.mjs?v=0.17.1&r=2';
 import {DEFAULTS,MAX_STOP_IDS,mergeSettings,parseWlStopsCsv,parseWlMonitors,normalizeApiDate,modeFromWl,badnerBahnRoute,withinRadius,haversineMeters,walkingMinutes,reachability,countdownMinutes,availableDeparts,railDepartures,dedupeFavorites,favoriteKey,favoriteMatches} from './core.mjs?v=0.12.18';
 import {mergeObservedLines,evidenceForStation} from './line-evidence.mjs?v=0.12.18';
 import {getCatalogue,putCatalogue} from './storage.mjs?v=0.12.18';
 import {departureAtStation,connectionDepartures,connectionRequestIds,lineHasCurrentDeparture,createConnectionNavigation,connectionUrlTarget} from './connection-detail.mjs?v=0.12.18';
 import {createStationVehiclePanel} from './vehicle-strip.mjs?v=0.12.18';
-import {createNearbyRail,nearbyRailMarkup,railLocalId} from './nearby-rail.mjs?v=0.16.8';
-import {createDepartureBoard} from './departure-board.mjs?v=0.16.8';
+import {createNearbyRail,nearbyRailMarkup,railLocalId} from './nearby-rail.mjs?v=0.17.1';
+import {compactNearby,compactFavorites} from './compact-stations.mjs?v=0.17.1';
+import {createCompactView} from './compact-view.mjs?v=0.17.1';
+import {createBoardCalls} from './board-calls.mjs?v=0.13.6';
+import {createDepartureBoard} from './departure-board.mjs?v=0.17.1';
 const $=id=>document.getElementById(id), escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 mountAppMasthead($('appHeader'));
 let notifications=null;
@@ -51,13 +54,13 @@ const timetable=createTimetable();
 let plannedDepartures=[],scheduleRequest=null,regionalRequest=null,regionalRetry=0,regionalCycle=0;const cityLoads=new Map();
 let walkingMatrixRequest=null,nearbyPinMap=null,nearbyPinRadius=null,renderNearbyPinStations=null,nearbyPinGeneration=0;
 let renderNearbyPinPlaces;
-const appUpdates=createAppUpdates({version:'0.16.8'});
+const appUpdates=createAppUpdates({version:'0.17.1'});
 const keys={settings:'foama.settings.v1',favorites:'foama.favorites.v1',stops:'foama.stops.v1',rail:'foama.rail.v1',departures:'foama.departures.v1',lines:'foama.stationLines.v1'};
 function datasetDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(Error('IndexedDB fehlt'));const request=indexedDB.open('foama-wien',1);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('datasets'))db.createObjectStore('datasets');};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
 async function datasetGet(key){let db;try{db=await datasetDB();return await new Promise((resolve,reject)=>{const tx=db.transaction('datasets','readonly'),request=tx.objectStore('datasets').get(key);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error);});}catch{return null;}finally{db?.close();}}
 async function datasetPut(key,value){const db=await datasetDB();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('datasets','readwrite');tx.objectStore('datasets').put(value,key);tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error);});}finally{db.close();}}
 function retrieve(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
-const state={settings:mergeSettings(retrieve(keys.settings,{})),favorites:dedupeFavorites(retrieve(keys.favorites,[])),stops:[],rail:null,position:null,manual:false,nearby:[],expanded:new Set(),departures:[],fetchError:'',locationError:'',routes:new Map(),lastWlFetch:0,lastRefresh:null,watchId:null,timer:null,renderTimer:null,fetchLock:false,mode:'',transfer:null,config:{apiBase:'',version:'0.16.8'},idleMode:false,stopsUnavailable:false,lastQueryKey:'',nextFetchTimer:null,lastRouteAt:0,lastWlData:[],map:null,liveSource:'auto'};
+const state={settings:mergeSettings(retrieve(keys.settings,{})),favorites:dedupeFavorites(retrieve(keys.favorites,[])),stops:[],rail:null,position:null,manual:false,nearby:[],expanded:new Set(),departures:[],fetchError:'',locationError:'',routes:new Map(),lastWlFetch:0,lastRefresh:null,watchId:null,timer:null,renderTimer:null,fetchLock:false,mode:'',transfer:null,config:{apiBase:'',version:'0.17.1'},idleMode:false,stopsUnavailable:false,lastQueryKey:'',nextFetchTimer:null,lastRouteAt:0,lastWlData:[],map:null,liveSource:'auto'};
 Object.assign(state,{locationData:{},locationPhase:'ready',locationInfo:{phase:'ready'},nearbyAnchor:null,addressLookup:null,bundledStops:[],learnedLines:retrieve(keys.lines,{}),apiFailures:0,retryAt:0,batchCycle:0,queriedIds:new Set(),platformChecks:new Map(),positionMap:null});
 const themeControl=createThemeController({preference:state.settings.theme});
 applyDepartureDisplay(state.settings.departureDisplay);
@@ -66,14 +69,27 @@ state.openDetails=new Set();state.batteryState='off';state.lineEvidence=retrieve
 Object.assign(state,{focusedConnection:null,monitorRequest:null,requestRevision:0,refreshPending:false,overviewScroll:0,connectionOpener:null});
 const connectionNavigation=createConnectionNavigation({window,onChange:showConnection});
 const favoriteMenus=createFavoriteMenuController({root:$('content'),document});
-const stationViewport=bindStationViewport($('content'),()=>{if(!document.hidden)void refreshDepartures();});
+const stationViewport=bindStationViewport($('content'),()=>{if(!document.hidden){compactView.sync();void refreshDepartures();}});
 const debugging=createDebugging({version:()=>state.config.version});
 state.departures=retainDepartures(retrieve(keys.departures,[]));
 if(state.departures.length)state.lastRefresh=state.departures[0].fetchedAt;
-const cityControl=createCityController({preference:cityPreference(retrieve(CITY_PREFERENCE,'auto')),initialCity:recentDetectedCity(),onChange:profile=>void switchCity(profile)});state.cityProfile=cityControl.current();
+const compactLink=new URLSearchParams(location.search).get('stationskarten');
+const compactExample=compactLink==='siemensstrasse';
+let compactEnabled=compactExample||compactLink==='kompakt'||state.settings.compactStations===true;
+const cityControl=createCityController({preference:compactExample?'wien':cityPreference(retrieve(CITY_PREFERENCE,'auto')),initialCity:recentDetectedCity(),onChange:profile=>void switchCity(profile)});state.cityProfile=cityControl.current();
 const nearbyRail=createNearbyRail({onChange:render});
 const favoriteTransit=createFavoriteTransit({onChange:render});
 let favoriteIntercityStops, favoriteCatalogIndex;
+const compactView=createCompactView({
+ root:$('content'), dialog:$('compactStationDialog'), badge:routeBadge, walk:stop=>!state.position?'':state.manual&&metersFor(stop)<10?'Am gewählten Kartenpunkt':walkText(stop),
+ reach:reachFor, quality:qualityText, calls:createBoardCalls(timetable), onChange:render,
+ linkedRail:id=>favoriteStationCatalog().linkedRail(id),
+ favorite:value=>state.favorites.find(f=>favoriteKey(f)===favoriteKey(value) ||
+  (value.route&&value.stopId.startsWith('rail:')&&f.route===value.route&&stationWords(f.towards)===stationWords(value.towards)&&
+   (f.stopId===value.stopId||favoriteStationCatalog().linkedRail(f.stopId)?.id===value.stopId))),
+ toggle:toggleFav, onSelect:()=>{cancelMonitor();void refreshDepartures();},
+ canLoad:()=>!document.hidden&&!document.querySelector('dialog[open]:not(#compactStationDialog)')
+});
 const board = createDepartureBoard({
  dialog: $('departureBoard'),
  timetable,
@@ -122,6 +138,7 @@ const board = createDepartureBoard({
    window.scrollTo({top:0,behavior:'instant'});
    $('boardTitle').focus({preventScroll:true});
    stationViewport.pause();
+   compactView.leave();
    nearbyRail.pause();
    stopLocation();
    void refreshDepartures();
@@ -205,7 +222,7 @@ function findFavoriteStop(id){return favoriteStationCatalog().byId.get(id);}
 function timeMarkup(d){if(!d)return '<small>—</small>';const fresh=d.source==='gtfs'||d.provider==='rail'||(!dataError(d)&&departureIsFresh(d));return `${fresh?'':'~'}${countdownMinutes(d.actual)}′ <span class="quality ${fresh&&d.quality==='live'?'live':!fresh?'cached':''}" title="${!fresh?'Letzter Abruf '+escape(new Date(d.fetchedAt).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})):''}">${qualityText(d)}${vehicleAccessibilityMarkup(d,{hasError:dataError(d)})}</span>`;}
 function secondaryTimeMarkup(d){return d?`${countdownMinutes(d.actual)}′${vehicleAccessibilityMarkup(d,{hasError:dataError(d)})}`:'—';}
 function correctionMarkup(d){return departureCorrectionMarkup(d,{hasError:dataError(d)});}
-function reachFor(stop,d){if(!locationNow().reliable||!stop||!d||(d.source!=='gtfs'&&d.provider!=='rail'&&(dataError(d)||!departureIsFresh(d))))return {status:'unknown'};const dist=haversineMeters(state.position,stop);if(dist>2200)return {status:'unknown'};const walk=walkingMinutes(metersFor(stop),state.settings.speed);return reachability(d.actual,walk,state.settings.buffer,Date.now(),true);}
+function reachFor(stop,d){if(!locationNow().reliable||!stop||!d||(d.source!=='gtfs'&&d.provider!=='rail'&&stop.kind!=='rail'&&(dataError(d)||!departureIsFresh(d))))return {status:'unknown'};const dist=haversineMeters(state.position,stop);if(dist>2200)return {status:'unknown'};const walk=walkingMinutes(metersFor(stop),state.settings.speed);return reachability(d.actual,walk,state.settings.buffer,Date.now(),true);}
 function routeBadge(route,mode='bus'){return `<span class="route-pill ${escape(mode)}" data-route="${escape(String(route).replace(/\s+/g,'').toUpperCase())}">${escape(route)}</span>`;}
 function connectionAttributes(stop,route,towards='',mode=''){return `data-connection-stop="${escape(stop.id)}" data-connection-route="${escape(route)}" data-connection-towards="${escape(towards)}" data-connection-mode="${escape(mode)}"`;}
 function connectionLink(stop,route,towards='',mode=''){return `<button type="button" class="connection-link" ${connectionAttributes(stop,route,towards,mode)} aria-label="${escape(route+' Richtung '+(towards||'alle Richtungen')+' bei '+stop.name+' öffnen')}"></button>`;}
@@ -383,10 +400,23 @@ function updateNearbyCards(html){
  content.innerHTML=html;
  if(focus)[...content.querySelectorAll('[data-nearby-focus]')].find(item=>item.dataset.nearbyFocus===focus)?.focus({preventScroll:true});
 }
-function render(){if(board.open){board.render();return;}if(state.focusedConnection){favoriteTransit.pause();renderConnection();return;}if($('locationMapDialog').open)syncMapFavorites();renderLocation();updateAppStatus();renderWarnings();if($('routeDialog').open)renderStationAddress();const fav=state.settings.view==='fav',favorites=orderedFavorites();$('viewTitle').textContent=fav?'Meine Favoriten':'In der Nähe';renderFavoriteTools(fav);$('nearTools').classList.toggle('hidden',fav);renderMainTabs(false);$('favCount').textContent=String(favorites.length);
+function renderCompactOverview(fav, favorites) {
+ nearbyRail.pause();
+ favoriteTransit.pause();
+ const catalogue=favoriteStationCatalog();
+ const cards=fav?compactFavorites(groupFavoriteEntries(favorites),catalogue.linkedRail,state.settings):
+  compactNearby(state.nearby,favoriteIntercityStops||[],state.cityProfile.id,state.position,state.settings);
+ if(!fav)cards.sort((a,b)=>metersFor(a.stop)-metersFor(b.stop));
+ const empty=fav?'Noch keine Favoriten gespeichert.':state.position?'Keine passenden Haltestellen im Suchradius.':'Standort aktivieren oder einen Punkt auf der Karte wählen.';
+ const extra=(cards.length?'':'<p class="empty">'+escape(empty)+'</p>')+
+  (fav?'<button type="button" class="primary-btn" data-add-fav>＋ Favorit hinzufügen</button>':'');
+ const count=compactView.render(cards,displayDepartures(),state.settings,extra);
+ if(count&&!state.lastRefresh)$('updated').textContent='Abfahrten verfügbar';
+}
+function render(){if(board.open){board.render();return;}if(state.focusedConnection){compactView.leave();favoriteTransit.pause();renderConnection();return;}if($('locationMapDialog').open)syncMapFavorites();renderLocation();updateAppStatus();renderWarnings();if($('routeDialog').open)renderStationAddress();const fav=state.settings.view==='fav',favorites=orderedFavorites();$('viewTitle').textContent=fav?'Meine Favoriten':'In der Nähe';renderFavoriteTools(fav);$('nearTools').classList.toggle('hidden',fav);renderMainTabs(false);$('favCount').textContent=String(favorites.length);
   $('updated').textContent=state.lastRefresh?`Stand ${new Date(state.lastRefresh).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})}`:'Noch keine Daten';
-  if(state.cityLoading){nearbyRail.pause();$('content').innerHTML=`<div class="empty"><strong>Haltestellen für ${escape(state.cityProfile.name)} werden geladen …</strong></div>`;return;}
-  if(!fav){favoriteTransit.pause();const cards=renderNearbyCards();if(cards)updateNearbyCards(cards);else if(nearbyRail.loading){$('content').innerHTML='<div class="empty"><strong>Bahnhöfe werden geladen …</strong></div>';}else{$('content').innerHTML=`<div class="empty"><strong>${state.stopsUnavailable?'Haltestellendaten fehlen':state.position?'Keine passenden Haltestellen im Suchradius':'Standort noch nicht verfügbar'}</strong><p>${state.stopsUnavailable?'Importiere die offizielle Haltepunkte-CSV über ⚙ Einstellungen. Danach erscheinen Haltestellen in deiner Nähe.':state.position?'Wähle passende Verkehrsmittel oder erweitere den Suchradius. Stationen ohne bestätigte Zuordnung werden ausgeblendet.':'Aktiviere deinen Standort oder wähle oben einen Punkt auf der Karte.'}</p><button class="primary-btn" data-open-settings>⚙ Einstellungen öffnen</button></div>`;}}
+  if(state.cityLoading){compactView.leave();nearbyRail.pause();$('content').innerHTML=`<div class="empty"><strong>Haltestellen für ${escape(state.cityProfile.name)} werden geladen …</strong></div>`;return;}
+  if(compactEnabled){renderCompactOverview(fav,favorites);}else if(!fav){favoriteTransit.pause();const cards=renderNearbyCards();if(cards)updateNearbyCards(cards);else if(nearbyRail.loading){$('content').innerHTML='<div class="empty"><strong>Bahnhöfe werden geladen …</strong></div>';}else{$('content').innerHTML=`<div class="empty"><strong>${state.stopsUnavailable?'Haltestellendaten fehlen':state.position?'Keine passenden Haltestellen im Suchradius':'Standort noch nicht verfügbar'}</strong><p>${state.stopsUnavailable?'Importiere die offizielle Haltepunkte-CSV über ⚙ Einstellungen. Danach erscheinen Haltestellen in deiner Nähe.':state.position?'Wähle passende Verkehrsmittel oder erweitere den Suchradius. Stationen ohne bestätigte Zuordnung werden ausgeblendet.':'Aktiviere deinen Standort oder wähle oben einen Punkt auf der Karte.'}</p><button class="primary-btn" data-open-settings>⚙ Einstellungen öffnen</button></div>`;}}
   else{nearbyRail.pause();const feeds=updateFavoriteTransit(favorites,Date.now());$('content').innerHTML=groupFavoriteEntries(favorites).map((group,index,groups)=>favoriteMarkup(group,index,groups.length,feeds)).join('')+`<button class="primary-btn" style="width:100%;margin-top:8px" data-add-fav>＋ Favorit hinzufügen</button>`;}
  if(!document.hidden)stationViewport.schedule();
 }
@@ -548,7 +578,7 @@ function clearManualPosition(){
  cancelMonitor();syncMapTracking();
 }
 function requestLocation(){clearManualPosition();locationControl.request();}
-function stopActive(){nearbyRail.pause();favoriteTransit.pause();closeWalkingMap();cancelWalkingMatrix();cancelMonitor();state.refreshPending=false;clearInterval(state.timer);clearInterval(state.renderTimer);clearTimeout(state.nextFetchTimer);state.timer=state.renderTimer=state.nextFetchTimer=null;stationViewport.pause();stopLocation();}
+function stopActive(){compactView.pause();nearbyRail.pause();favoriteTransit.pause();closeWalkingMap();cancelWalkingMatrix();cancelMonitor();state.refreshPending=false;clearInterval(state.timer);clearInterval(state.renderTimer);clearTimeout(state.nextFetchTimer);state.timer=state.renderTimer=state.nextFetchTimer=null;stationViewport.pause();stopLocation();}
 function startActive(){if(document.hidden)return;state.trafficCache=mergeTrafficCaches(state.trafficCache,readTrafficCache());if(usingDevicePosition()&&!board.open)locationControl.resume();clearInterval(state.timer);clearInterval(state.renderTimer);state.timer=setInterval(()=>{if(!document.hidden)void refreshDepartures();},30_000);state.renderTimer=setInterval(()=>{if(!document.hidden)render();},10_000);void refreshDepartures();}
 async function fetchJson(url,timeoutMs=12000,signal=null){const ctrl=new AbortController(),abort=()=>ctrl.abort();if(signal?.aborted)ctrl.abort();else signal?.addEventListener('abort',abort,{once:true});const t=setTimeout(abort,timeoutMs);try{const res=await fetch(url,{signal:ctrl.signal,cache:'no-store'});if(!res.ok){let payload={};try{payload=await res.json();}catch{}const error=new Error(`HTTP ${res.status}${payload.error?' · '+payload.error:''}`);error.status=res.status;error.upstreamStatus=payload.upstreamHttpStatus||0;throw error;}return await res.json();}finally{clearTimeout(t);signal?.removeEventListener('abort',abort);}}
 function learnMonitorLines(raw){
@@ -602,10 +632,10 @@ async function loadRegional(stops,{picker=false}={}){
  finally{clearTimeout(timer);if(regionalRequest===controller)regionalRequest=null;}
 }
 async function refreshDepartures(force=false){
- if(document.hidden||document.querySelector('dialog[open]:not(#departureBoard)'))return;
+ if(document.hidden||document.querySelector('dialog[open]:not(#departureBoard):not(#compactStationDialog)'))return;
  if(state.fetchLock){state.refreshPending=true;return;}
  const showingBoard=board.open,focused=showingBoard?null:state.focusedConnection;
- const stops=showingBoard?board.targets():focused?[findStop(focused.stopId)].filter(Boolean):currentPlatformStops().slice();
+ const stops=showingBoard?board.targets():$('compactStationDialog')?.open?[compactView.selectedLocal()].filter(Boolean):focused?[findStop(focused.stopId)].filter(Boolean):currentPlatformStops().slice();
  if(!showingBoard&&state.settings.view!=='fav')stops.sort((a,b)=>Number(state.expanded.has(b.id))-Number(state.expanded.has(a.id)));
  void loadPlanned(stops);void loadRegional(stops);
  const railStopIds=stops.filter(s=>s?.provider==='rail').flatMap(s=>s.platformIds||[s.id.slice(5)]);
@@ -653,7 +683,10 @@ async function walkingMatrix(){
  finally{if(walkingMatrixRequest===request)walkingMatrixRequest=null;}
 }
 function setView(view){favoriteMenus.close();state.settings.view=view;saveSettings();if(board.open)board.close();render();void refreshDepartures(true);}
-function configureUI(){$('modeFilters').innerHTML=MODE_CHOICES.map(([id])=>modeButtonMarkup(id,state.settings.modes[id]!==false)).join('');$('radius').value=state.settings.radius;$('radiusValue').textContent=`${state.settings.radius} m`;$('speed').value=state.settings.speed;$('speedValue').textContent=state.settings.speed.toFixed(1).replace('.',',')+' km/h';$('buffer').value=state.settings.buffer;$('bufferValue').textContent=state.settings.buffer+' Min.';$('apiBase').value=state.settings.proxyBase||'';$('routingConsent').checked=!!state.settings.enableRouting;$('motionSaving').checked=state.settings.motionBatterySaving===true;$('version').textContent='v'+state.config.version;configureFilters();}
+function configureCompactChoice(){
+ for(const button of $('stationCardChoices').querySelectorAll('button'))button.setAttribute('aria-pressed',String((button.dataset.stationCards==='compact')===compactEnabled));
+}
+function configureUI(){configureCompactChoice();$('modeFilters').innerHTML=MODE_CHOICES.map(([id])=>modeButtonMarkup(id,state.settings.modes[id]!==false)).join('');$('radius').value=state.settings.radius;$('radiusValue').textContent=`${state.settings.radius} m`;$('speed').value=state.settings.speed;$('speedValue').textContent=state.settings.speed.toFixed(1).replace('.',',')+' km/h';$('buffer').value=state.settings.buffer;$('bufferValue').textContent=state.settings.buffer+' Min.';$('apiBase').value=state.settings.proxyBase||'';$('routingConsent').checked=!!state.settings.enableRouting;$('motionSaving').checked=state.settings.motionBatterySaving===true;$('version').textContent='v'+state.config.version;configureFilters();}
 function configureFilters(){const collapsed=state.settings.filtersCollapsed===true;$('filterBody').hidden=collapsed;$('filterSummary').hidden=!collapsed;$('toggleFilters').setAttribute('aria-expanded',String(!collapsed));$('filterChevron').textContent=collapsed?'⌄':'⌃';$('filterSummary').innerHTML=compactFiltersMarkup(state.settings.modes,state.settings.radius);$('filterRadius').hidden=!collapsed;$('filterRadius').textContent=state.settings.radius+' m';}
 function toggleFav(f){favoriteMenus.close();const i=state.favorites.findIndex(x=>favoriteKey(x)===favoriteKey(f));if(i>=0)state.favorites.splice(i,1);else state.favorites.push(f);saveFavorites();render();}
 const favoriteDepartureCache=new Map();
@@ -963,6 +996,13 @@ function bindEvents(){const persistDetails=e=>{const key=e.target.dataset?.persi
   $('apiBase').addEventListener('change',e=>{state.settings.proxyBase=e.target.value.trim().replace(/\/$/,'');state.liveSource='auto';saveSettings();});
   $('routingConsent').addEventListener('change',e=>{state.settings.enableRouting=e.target.checked;saveSettings();if(e.target.checked){state.lastRouteAt=0;void walkingMatrix();}else{state.routes.clear();render();}});
   $('motionSaving').addEventListener('change',e=>{state.settings.motionBatterySaving=e.target.checked;saveSettings();locationControl.setBatterySaving(e.target.checked);});
+  $('stationCardChoices').addEventListener('click',event=>{
+   const button=event.target.closest('[data-station-cards]');if(!button)return;
+   compactEnabled=button.dataset.stationCards==='compact';state.settings.compactStations=compactEnabled;saveSettings();
+   const url=new URL(location.href);url.searchParams.delete('stationskarten');window.history.replaceState(window.history.state,'',url);
+   compactView.leave();configureCompactChoice();render();
+  });
+  for(const dialog of document.querySelectorAll('dialog'))dialog.addEventListener('toggle',()=>compactView.sync());
   $('themeChoices').addEventListener('click',e=>{const button=e.target.closest('[data-theme-choice]');if(!button||button.dataset.themeChoice===state.settings.theme)return;state.settings.theme=button.dataset.themeChoice;saveSettings();themeControl.set(state.settings.theme);});
   $('departureDisplayChoices')?.addEventListener('click', event => {
    const button = event.target.closest('[data-departure-display-choice]');
@@ -1033,7 +1073,7 @@ async function init(){
     url.searchParams.delete('debugging');
     window.history.replaceState(window.history.state,'',url);
   }
-  try{const config=await fetchJson('./config.json?v=0.16.8');state.config={...state.config,...config};}catch{}
+  try{const config=await fetchJson('./config.json?v=0.17.1');state.config={...state.config,...config};}catch{}
   configureUI();
   bindEvents();
   appUpdates.start();
@@ -1043,7 +1083,13 @@ async function init(){
   try{const baked=await fetchJson('./data/stops.json?v=0.12.18');state.stops=Array.isArray(baked.stops)?baked.stops:[];state.bundledStops=state.stops;}catch{}
   const storedStops=(await datasetGet('wl'))||retrieve(keys.stops,[]);if(storedStops.length)state.stops=[...state.stops.filter(s=>s.provider!=='wl'),...enrichStops(storedStops,state.bundledStops)];
   try{state.rail=(await datasetGet('rail'))||retrieve(keys.rail,null)||await fetchJson('./data/rail.json');if(state.rail?.stops)state.stops.push(...state.rail.stops);}catch{}
-  await Promise.all([ensureCityStops(state.cityProfile.id).catch(()=>{}),favoriteCatalogueReady]);renderCity();if(cityControl.preference()!=='auto'&&!state.position)setPosition(state.cityProfile.center,true);
+  await Promise.all([ensureCityStops(state.cityProfile.id).catch(()=>{}),favoriteCatalogueReady]);renderCity();
+  const example=compactExample&&findStop('wl:60201248');
+  if(example){
+   state.settings.view='near';setPosition({lat:example.lat,lon:example.lon},true);
+   requestAnimationFrame(()=>$('content').querySelector('[data-station-id="wl:60201248"]')?.scrollIntoView({block:'start'}));
+  }
+  else if(cityControl.preference()!=='auto'&&!state.position)setPosition(state.cityProfile.center,true);
   state.stopsUnavailable=!state.stops.length;$('stopNames').innerHTML=activeStops().slice(0,9000).map(s=>`<option value="${escape(s.name)}"></option>`).join('');
   // Request a prepared WL index from the proxy only if the static bundle contains none.
   if(state.stopsUnavailable&&(!state.config.staticOnly||state.settings.proxyBase||state.config.apiBase)){try{const api=state.settings.proxyBase||state.config.apiBase||(location.origin!=='null'?location.origin:'');if(!api)throw Error('Kein Index-Backend konfiguriert');const index=await fetchJson(`${api}/api/stops-index`,10_000);if(index.stops?.length){state.stops=index.stops;state.stopsUnavailable=false;$('stopNames').innerHTML=state.stops.map(s=>`<option value="${escape(s.name)}"></option>`).join('');}}catch{}}

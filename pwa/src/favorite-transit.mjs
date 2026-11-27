@@ -1,9 +1,9 @@
 import {favoriteKey} from './core.mjs?v=0.12.18';
 import {stopCity} from './city-profiles.mjs?v=0.13.0';
-import {boardFilters, stationWords} from './board-filters.mjs?v=0.16.8';
-import {intercityRows} from './board-cards.mjs?v=0.16.8';
-import {BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard} from './intercity-board.mjs?v=0.16.8';
-import {railLocalId} from './nearby-rail.mjs?v=0.16.8';
+import {boardFilters, stationWords} from './board-filters.mjs?v=0.17.1';
+import {intercityRows} from './board-cards.mjs?v=0.17.1';
+import {BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard} from './intercity-board.mjs?v=0.17.1';
+import {linkedRailStations} from './nearby-rail.mjs?v=0.17.1';
 
 export function isIntercityFavoriteStop(stop) {
  return stop?.kind === 'rail' || stop?.kind === 'coach';
@@ -20,15 +20,9 @@ export function buildFavoriteCatalog(local, intercity, city) {
  const remoteStops = intercity.filter(stop => stop.city === city);
  const stations = [...new Map([...localStops,...remoteStops].map(stop => [stop.id,stop])).values()];
  const byId = new Map(stations.map(stop => [stop.id,stop]));
- const railByLocal = new Map(), localByRail = new Map();
  const urban = localStops.filter(stop => stop.provider !== 'rail');
- for (const remote of remoteStops) {
-  if (remote.kind !== 'rail') continue;
-  const id = railLocalId(remote, urban);
-  if (!id || railByLocal.has(id)) continue;
-  railByLocal.set(id, remote);
-  localByRail.set(remote.id, byId.get(id));
- }
+ const railByLocal = linkedRailStations(remoteStops, urban);
+ const localByRail = new Map([...railByLocal].map(([id, station]) => [station.id, byId.get(id)]));
  const representative = id => localByRail.get(id) || byId.get(id);
  const sources = stop => [stop, railByLocal.get(stop.id)].filter(Boolean);
  const searchStops = stations.filter(stop => !localByRail.has(stop.id)).map(stop => {

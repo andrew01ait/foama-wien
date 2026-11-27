@@ -1,9 +1,9 @@
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
-import {boardFilters, boardOperators, intercityBoardUrl} from './board-filters.mjs?v=0.16.8';
-import {boardOperator} from './board-identity.mjs?v=0.16.8';
-import {createOperatorPicker} from './board-operator-picker.mjs?v=0.16.8';
-import {intercityRows, option} from './board-cards.mjs?v=0.16.8';
-import {normalizedStationName, searchStations} from './station-search.mjs?v=0.16.8';
+import {boardFilters, boardOperators, intercityBoardUrl} from './board-filters.mjs?v=0.17.1';
+import {boardOperator} from './board-identity.mjs?v=0.17.1';
+import {createOperatorPicker} from './board-operator-picker.mjs?v=0.17.1';
+import {intercityRows, option} from './board-cards.mjs?v=0.17.1';
+import {normalizedStationName, searchStations} from './station-search.mjs?v=0.17.1';
 
 const storageKey = 'foama.fernverkehr.tafel.v1.';
 const typicalStation = {rail: /Hauptbahnhof$/, coach: /Erdberg|Girardigasse|Südbahnstraße|Wissensturm|Salzburg Süd/};
@@ -21,7 +21,7 @@ export function boardKind(value) {
 
 export function loadIntercityCatalogue() {
  return catalogueRequest ||= (async () => {
-  const response = await fetch('./data/intercity/stations.json?v=0.16.8', {credentials: 'omit'});
+  const response = await fetch('./data/intercity/stations.json?v=0.17.1', {credentials: 'omit'});
   if (!response.ok) throw Error('Stationsliste konnte nicht geladen werden.');
   const data = await response.json();
   if (!Array.isArray(data.stations)) throw Error('Stationsliste unvollständig.');
@@ -38,13 +38,17 @@ async function requestBoard(id, filters, view, signal, fetcher) {
  return data;
 }
 
+export function fetchIntercitySchedule(id, filters, signal, fetcher = globalThis.fetch) {
+ return requestBoard(id, filters, 'fahrplan', signal, fetcher);
+}
+
 export function fetchBoardChoices(id, line, signal) {
  return requestBoard(id, boardFilters(line), 'auswahl', signal, globalThis.fetch);
 }
 
 export async function fetchIntercityBoard(id, filters, signal, {onSchedule, fetcher = globalThis.fetch} = {}) {
  let complete = false;
- const timetable = onSchedule && requestBoard(id, filters, 'fahrplan', signal, fetcher).then(data => {
+ const timetable = onSchedule && fetchIntercitySchedule(id, filters, signal, fetcher).then(data => {
   if (!complete && !signal.aborted) onSchedule(data);
   return data;
  }, () => null);
@@ -52,7 +56,7 @@ export async function fetchIntercityBoard(id, filters, signal, {onSchedule, fetc
   const data = await requestBoard(id, filters, '', AbortSignal.any([signal, AbortSignal.timeout(14_500)]), fetcher);
   return data;
  } catch (error) {
-  const data = !signal.aborted && (timetable ? await timetable : await requestBoard(id, filters, 'fahrplan', signal, fetcher).catch(() => null));
+  const data = !signal.aborted && (timetable ? await timetable : await fetchIntercitySchedule(id, filters, signal, fetcher).catch(() => null));
   if (data && !signal.aborted) return {...data, liveUnavailable: true};
   throw error;
  } finally { complete = true; }

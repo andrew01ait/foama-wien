@@ -333,7 +333,6 @@ button.station-line-button.line-unconfirmed>.route-pill,.connection-destination.
 .fav-card,.fav-main,.favorite-heading,.brand>div{min-width:0}
 .brand h1{overflow-wrap:anywhere}.brand p{min-width:0;line-height:1.4}
 .view-heading{flex-wrap:wrap;gap:6px 12px}.view-heading>div{min-width:0}.view-heading :is(h1,h2){overflow-wrap:anywhere}
-.view-intro{color:var(--muted);font-size:13px;line-height:1.5;margin:7px 0 0}
 @media(max-width:420px){
  .tabs{grid-template-columns:minmax(max-content,1.13fr) minmax(max-content,1.23fr) minmax(max-content,.88fr) minmax(max-content,.76fr);gap:2px}
  .tabs .tab{padding-inline:3px;font-size:12px;line-height:1.3}

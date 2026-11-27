@@ -1,0 +1,72 @@
+.stop-card.compact-station {
+ background: var(--surface);
+ color: var(--text);
+ border: 1px solid var(--stroke);
+ padding: 0 .9rem;
+ overflow: hidden;
+ scroll-margin-top: calc(var(--app-header-height, 80px) + 12px);
+}
+.compact-station h3, .compact-journey p {margin: 0}
+.compact-station-title, .compact-trip {
+ appearance: none;
+ width: 100%;
+ min-height: 48px;
+ color: var(--text);
+ background: transparent;
+ border: 0;
+ border-radius: 0;
+ text-align: start;
+ font: inherit;
+ cursor: pointer;
+}
+.compact-station-title {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: .75rem;
+ padding: .8rem 0;
+}
+.compact-station-title strong, .compact-trip-words strong, .compact-journey h3 {overflow-wrap: anywhere}
+.compact-station-title strong {font-size: 1.12rem}
+.compact-station-title small, .compact-trip-words small, .compact-next small {
+ display: block;
+ margin-top: .2rem;
+ color: var(--muted);
+ font-size: .875rem;
+ font-weight: 450;
+}
+.compact-station-title > [aria-hidden] {color: var(--mint);font-size: 1.6rem}
+.compact-trip {
+ display: grid;
+ grid-template-columns: fit-content(28%) minmax(0, 1fr) max-content;
+ align-items: center;
+ gap: .65rem;
+ padding: .65rem 0;
+ border-top: 1px solid var(--stroke);
+}
+.compact-trip .route-pill, .compact-journey .route-pill {max-width: 100%;white-space: normal;overflow-wrap: anywhere}
+.compact-minutes {font-size: 1.55rem;font-weight: 750;line-height: 1;font-variant-numeric: tabular-nums}
+.compact-minutes small {color: var(--muted);font-size: .8rem}
+.compact-trip [data-quality="LIVE"], .compact-journey [data-quality="LIVE"] {color: var(--mint)}
+.compact-trip [data-quality="Fällt aus"], .compact-journey [data-quality="Fällt aus"] {color: var(--red)}
+.compact-empty {color: var(--muted);font-size: .9rem}
+.compact-dialog {width: min(28rem, calc(100% - 1.25rem));max-height: 85dvh;padding: 1rem}
+.compact-dialog .dialog-title {margin: 0 0 .35rem;align-items: center}
+.compact-dialog .dialog-title h2 {font-size: 1.1rem;overflow-wrap: anywhere}
+.compact-dialog .icon-btn {flex-shrink: 0}
+.compact-journey {display: grid;justify-items: center;gap: .4rem;padding: 1rem .4rem;text-align: center}
+.compact-journey h3 {margin: .15rem 0;font-size: 1.35rem}
+.compact-journey time {font-weight: 750;font-size: clamp(2.75rem, 12vw, 4.5rem);line-height: 1.05;font-variant-numeric: tabular-nums}
+.compact-track {font-size: 1.25rem}
+.compact-journey small {color: var(--muted)}
+.compact-journey .compact-next {border-top: 1px solid var(--stroke);padding-top: .7rem;margin-top: .5rem;width: 100%}
+.compact-next strong {display: block;overflow-wrap: anywhere}
+.compact-favorite, .compact-back {width: 100%;min-height: 44px;margin-top: .5rem}
+.compact-station-title:focus-visible, .compact-trip:focus-visible {outline: 2px solid var(--mint);outline-offset: -2px}
+.compact-example {display: inline-block;margin-top: .5rem}
+@media(max-width: 260px) {
+ .compact-trip {grid-template-columns:minmax(0, 1fr) max-content;column-gap:.3rem}
+ .compact-trip .route-pill {grid-column:1;justify-self:start}
+ .compact-trip-words {grid-column:1/-1;grid-row:2}
+ .compact-minutes {grid-column:2;grid-row:1}
+}
