@@ -1,7 +1,9 @@
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
-import {boardFilters, intercityBoardUrl} from './board-filters.mjs?v=0.13.4';
-import {intercityRows, option} from './board-cards.mjs?v=0.13.6';
-import {normalizedStationName, searchStations} from './station-search.mjs?v=0.12.18';
+import {boardFilters, boardOperators, intercityBoardUrl} from './board-filters.mjs?v=0.13.8';
+import {boardOperator} from './board-identity.mjs?v=0.13.8';
+import {createOperatorPicker} from './board-operator-picker.mjs?v=0.13.8';
+import {intercityRows, option} from './board-cards.mjs?v=0.13.8';
+import {normalizedStationName, searchStations} from './station-search.mjs?v=0.13.8';
 
 const storageKey = 'foama.fernverkehr.tafel.v1.';
 const typicalStation = {rail: /Hauptbahnhof$/, coach: /Erdberg|Girardigasse|Südbahnstraße|Wissensturm|Salzburg Süd/};
@@ -55,7 +57,8 @@ export async function fetchIntercityBoard(id, filters, signal, {onSchedule, fetc
 }
 
 export function addFilterSummary(filters) {
- return [filters.line, filters.destinations.join(' · ')].filter(Boolean).join(' → ');
+ const route = [filters.line, filters.destinations.join(' · ')].filter(Boolean).join(' → ');
+ return [route, filters.operators?.join(' / ')].filter(Boolean).join(' · ');
 }
 
 export function createIntercityBoard({dialog, getCity, onSelection, setSettings, renderCards, store = globalThis.localStorage}) {
@@ -71,9 +74,10 @@ export function createIntercityBoard({dialog, getCity, onSelection, setSettings,
  const form = dialog.querySelector('#intercitySearch');
  const line = dialog.querySelector('#intercityLine');
  const destination = dialog.querySelector('#intercityDestination');
+ const operatorPicker = createOperatorPicker(dialog.querySelector('#intercityOperators'));
  const filterPanel = dialog.querySelector('#intercityFilterDetails');
  let kind, city, catalogue, results, controller, station, nextCheck = 0, loading = 0, failed = false;
- let stations = [], matches = [];
+ let stations = [], matches = [], operators = [];
  let filters = boardFilters();
  cityPicker.innerHTML = Object.values(CITY_PROFILES).map(profile => option(profile.name, profile.id)).join('');
 
@@ -108,11 +112,18 @@ export function createIntercityBoard({dialog, getCity, onSelection, setSettings,
    filterPanel.open = false;
   }
   filters = boardFilters();
+  operators = [];
+  operatorPicker.set([], []);
   if (station) {
    try { store.setItem(storageKey + kind + '.' + city, station.id); } catch {}
   }
   onSelection({kind, city, station: station?.id});
   newQuery();
+ }
+ function setResults(data) {
+  results = data;
+  operators = boardOperators(Array.isArray(data.operators) ? data.operators : data.departures.map(row => boardOperator(row, station)));
+  operatorPicker.set(operators);
  }
  function newQuery() {
   controller?.abort();
@@ -142,12 +153,12 @@ export function createIntercityBoard({dialog, getCity, onSelection, setSettings,
   try {
    const onSchedule = results ? undefined : data => {
     if (controller !== current) return;
-    results = data;
+    setResults(data);
     render(Date.now());
    };
    const data = await fetchIntercityBoard(station.id, filters, current.signal, {onSchedule});
    if (controller !== current || current.signal.aborted) return;
-   results = data;
+   setResults(data);
    failed = false;
   } catch {
    if (controller === current) failed = true;
@@ -210,13 +221,14 @@ export function createIntercityBoard({dialog, getCity, onSelection, setSettings,
  });
  form?.addEventListener('submit', event => {
   event.preventDefault();
-  filters = boardFilters(line.value, destination.value);
+  filters = boardFilters(line.value, destination.value, operatorPicker.selected());
   filterPanel.open = false;
   newQuery();
  });
  dialog.querySelector('#intercityReset')?.addEventListener('click', () => {
   line.value = destination.value = '';
   filters = boardFilters();
+  operatorPicker.set(operators, []);
   newQuery();
  });
  function close() {

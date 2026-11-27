@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {matchesBoardFilters, boardFilters} from '../pwa/src/board-filters.mjs';
+import {matchesBoardFilters, boardFilters, intercityBoardUrl} from '../pwa/src/board-filters.mjs';
 import {boardPoint, readCustomBoards, sanitizeCustomBoard, writeCustomBoards} from '../pwa/src/custom-board-model.mjs';
 import {providerLink} from '../pwa/src/board-cards.mjs';
+import {mergeCustomBoardDepartures} from '../pwa/src/custom-board.mjs';
 
 test('a custom work board retains a station with both bus directions, multi-destination train filters and a map point', () => {
  const board = sanitizeCustomBoard({id:'work',name:' In der Arbeit ',origin:{name:'Kartenpunkt',lat:48.26,lon:16.42},stations:[
@@ -31,6 +32,41 @@ test('the detail links distinguish FlixBus, Westbahn and an ÖBB station board',
  assert.equal(new URL(providerLink({mode:'coach'}, {})[1]).hostname,'global.flixbus.com');
  assert.equal(new URL(providerLink({mode:'rail',operator:'WESTbahn Management GmbH'}, {})[1]).hostname,'westbahn.at');
  assert.equal(new URL(providerLink({mode:'rail'}, {})[1]).hostname,'infotogo.oebb.at');
+});
+
+test('custom station operator selections survive saving and match canonical operators independently of line and destination', () => {
+ const station = {id:'rail:at:49:1248',kind:'rail',city:'wien',name:'Wien Siemensstraße'};
+ const input = {id:'operators',name:'Betreiberwahl',stations:[
+  {...station, operators:['OEBB Personenverkehr AG', 'ÖBB', 'WESTbahn Management GmbH'], destinations:['Wien Praterstern']},
+  {...station, operators:['WESTbahn'], destinations:['Wien Praterstern']},
+ ]};
+ const board = sanitizeCustomBoard(input), filters = board.stations[0];
+ assert.equal(board.stations.length, 2);
+ assert.deepEqual(filters.operators, ['ÖBB','WESTbahn']);
+ assert.deepEqual(sanitizeCustomBoard(JSON.parse(JSON.stringify(board))), board);
+ const train = {mode:'rail', route:'S1', towards:'Wien Praterstern'};
+ assert.ok(matchesBoardFilters({...train,operator:'ÖBB-Personenverkehr AG'},filters));
+ assert.ok(matchesBoardFilters({...train,operator:'Westbahn'},filters));
+ assert.ok(!matchesBoardFilters({...train,operator:'Raaberbahn'},filters));
+ assert.ok(!matchesBoardFilters({...train,operator:'ÖBB',towards:'Wien Floridsdorf'},filters));
+ const url = new URL(intercityBoardUrl(station.id, filters), 'https://board.example/');
+ assert.deepEqual(url.searchParams.getAll('betreiber'), ['ÖBB','WESTbahn']);
+});
+
+test('the combined board orders all stations by departure and keeps only one copy of a matching trip at each station', () => {
+ const train = {route:'S 23939', mode:'rail', towards:'Wien Praterstern', operator:'ÖBB-Personenverkehr AG', scheduled:'2026-11-27T12:30:00Z'};
+ const planned = {departure:train, label:'FAHRPLAN', when:Date.parse(train.scheduled)};
+ const live = {departure:{...train,operator:'ÖBB',route:'S1',scheduledRoute:train.route}, label:'LIVE', when:planned.when+60_000};
+ const bus = {departure:{route:'29B',mode:'bus',towards:'Floridsdorf',scheduled:'2026-11-27T12:25:00Z'}, label:'LIVE', when:planned.when-300_000};
+ const rail = {id:'rail:at:49:1248',name:'Wien Siemensstraße'}, local = {id:'wl:60201917',name:'Paukerwerkstraße'};
+ const next = mergeCustomBoardDepartures([
+  {station:rail, scheduleSource:'Mobilitätsverbünde Österreich', rows:[planned]},
+  {station:local, rows:[bus]},
+  {station:rail, scheduleSource:'Mobilitätsverbünde Österreich', rows:[live]},
+  {station:{id:'rail:other',name:'Anderer Bahnhof'},rows:[planned]},
+ ]);
+ assert.deepEqual(next.map(row => [row.station.name,row.label]), [['Paukerwerkstraße','LIVE'],['Anderer Bahnhof','FAHRPLAN'],['Wien Siemensstraße','LIVE']]);
+ assert.equal(next.at(-1).scheduleSource,'Mobilitätsverbünde Österreich');
 });
 
 test('an intercity board paints the available timetable even when live data fails', async () => {

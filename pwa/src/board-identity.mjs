@@ -32,7 +32,7 @@ function railType(row) {
 
 const operatorNames = [
  [/flixbus/i, 'FlixBus'],
- [/(?:öbb|oebb)|österreichische bundesbahnen/i, 'ÖBB'],
+ [/öbb|oebb|\bobb\b|österreichische bundesbahnen/i, 'ÖBB'],
  [/westbahn/i, 'WESTbahn'],
  [/wiener lokalbahnen/i, 'Wiener Lokalbahnen'],
  [/wiener linien/i, 'Wiener Linien'],
@@ -40,6 +40,8 @@ const operatorNames = [
  [/české dráhy|ceske drahy/i, 'ČD'],
  [/schweizerische bundesbahnen|^sbb\b/i, 'SBB'],
  [/raaberbahn|gysev/i, 'Raaberbahn'],
+ [/regiojet/i, 'RegioJet'],
+ [/european sleeper/i, 'European Sleeper'],
  [/salzburg ag/i, 'Salzburg AG'],
  [/^ivb\b|innsbrucker verkehrsbetriebe/i, 'IVB'],
  [/linz ag/i, 'LINZ AG'],
@@ -47,15 +49,20 @@ const operatorNames = [
  [/^österreichische postbus|^postbus/i, 'Postbus'],
 ];
 
+export function boardOperator(row, station = {}) {
+ const raw = typeof row.operator === 'string' ? row.operator.trim() : '';
+ const known = operatorNames.find(([pattern]) => pattern.test(raw))?.[1];
+ if (known) return known;
+ if (raw && !/^(zug|train|bus|coach|nahreisezug|regional(?:verkehr|zug)?|fernverkehr|n ?a|unknown|bahn\s*&\s*s-bahn)$/i.test(raw)) return raw;
+ if (row.mode === 'coach') return 'FlixBus';
+ if (row.provider === 'wl' || station.provider === 'wl') return ['LB','WLB'].includes(row.route) ? 'Wiener Lokalbahnen' : 'Wiener Linien';
+ if (row.source === 'linz-efa') return 'LINZ AG';
+ return '';
+}
+
 export function tripIdentity(row, station = {}) {
  const mode = row.mode === 'rail' ? railType(row) : row.mode;
- const raw = typeof row.operator === 'string' ? row.operator.trim() : '';
- let operator = operatorNames.find(([pattern]) => pattern.test(raw))?.[1];
- if (!operator && mode === 'coach') operator = 'FlixBus';
- if (!operator && (row.provider === 'wl' || station.provider === 'wl')) operator = ['LB','WLB'].includes(row.route) ? 'Wiener Lokalbahnen' : 'Wiener Linien';
- if (!operator && row.source === 'linz-efa') operator = 'LINZ AG';
- if (!operator && raw && !/^(zug|train|nahreisezug|regional(?:verkehr|zug)?|fernverkehr|n ?a|unknown|bahn\s*&\s*s-bahn)$/i.test(raw)) operator = raw;
- return {mode, operator, label:types[mode] || ''};
+ return {mode, operator:boardOperator(row, station) || undefined, label:types[mode] || ''};
 }
 
 const drawings = {

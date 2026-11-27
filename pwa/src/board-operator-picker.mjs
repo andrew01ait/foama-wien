@@ -1,0 +1,24 @@
+import {escape} from './board-cards.mjs?v=0.13.8';
+import {boardOperators} from './board-filters.mjs?v=0.13.8';
+
+export function createOperatorPicker(field) {
+ const list = field?.querySelector?.('.board-operator-options');
+ let layout = '';
+ const selected = () => [...(list?.querySelectorAll('input:checked') || [])].map(input => input.value);
+ function set(available, checked = selected()) {
+  if (!list) return;
+  const names = boardOperators([...checked, ...available]);
+  field.hidden = names.length === 0;
+  const next = names.map(name => `<label><input type="checkbox" value="${escape(name)}"><span>${escape(name)}</span></label>`).join('');
+  const active = field.ownerDocument?.activeElement;
+  const focus = active && list.contains(active) ? active.value : null;
+  const changed = next !== layout;
+  if (changed) list.innerHTML = layout = next;
+  const values = new Set(checked);
+  for (const input of list.querySelectorAll('input')) {
+   input.checked = values.has(input.value);
+   if (changed && focus === input.value) input.focus({preventScroll:true});
+  }
+ }
+ return {selected, set};
+}

@@ -2,20 +2,38 @@ import {haversineMeters} from './core.mjs?v=0.12.18';
 import {coordinate} from './journey-geometry.mjs?v=0.12.18';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
 import {loadWalkingRoute} from './walking-map.mjs?v=0.13.6';
-import {mountCustomBoardMap, walkingHint} from './custom-board-map.mjs?v=0.13.7';
-import {createCustomBoardEditor} from './custom-board-editor.mjs?v=0.13.5';
-import {boardQueryKey, MAX_BOARDS, readCustomBoards, writeCustomBoards} from './custom-board-model.mjs?v=0.13.4';
-import {matchesBoardFilters} from './board-filters.mjs?v=0.13.6';
-import {intercityRows, option} from './board-cards.mjs?v=0.13.6';
-import {addFilterSummary, BOARD_REFRESH_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.13.6';
+import {mountCustomBoardMap, walkingHint} from './custom-board-map.mjs?v=0.13.8';
+import {createCustomBoardEditor} from './custom-board-editor.mjs?v=0.13.8';
+import {boardQueryKey, MAX_BOARDS, readCustomBoards, writeCustomBoards} from './custom-board-model.mjs?v=0.13.8';
+import {boardOperator} from './board-identity.mjs?v=0.13.8';
+import {matchesBoardFilters} from './board-filters.mjs?v=0.13.8';
+import {intercityRows, option} from './board-cards.mjs?v=0.13.8';
+import {addFilterSummary, BOARD_REFRESH_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.13.8';
+
+const MAX_COMBINED_DEPARTURES = 60;
+
+export function mergeCustomBoardDepartures(cards) {
+ const rows = new Map();
+ const priority = label => label === 'Fällt aus' ? 3 : label === 'LIVE' ? 2 : label === 'FAHRPLAN' ? 1 : 0;
+ for (const {station, scheduleSource, rows:departures} of cards) {
+  for (const row of departures) {
+   const d = row.departure;
+   const key = JSON.stringify([station.id, d.scheduledRoute || d.route, d.mode, d.towards, d.scheduled || d.actual, boardOperator(d, station)]);
+   const previous = rows.get(key);
+   if (!previous || priority(row.label) > priority(previous.label)) rows.set(key, {...row, station, scheduleSource});
+  }
+ }
+ return [...rows.values()].sort((a,b) => a.when - b.when).slice(0, MAX_COMBINED_DEPARTURES);
+}
 
 export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, getDepartures, getError, getSettings,
- quality, onTargets, renderCards, setTitle, setSettings, store = globalThis.localStorage}) {
+ quality, onTargets, renderCards, setBoardName, setSettings, store = globalThis.localStorage}) {
  const document = dialog.ownerDocument, $ = id => document.getElementById(id);
  const panel = $('customBoardTools'), picker = $('customBoardChoice'), originText = $('customBoardOrigin');
  const mapToggle = $('customBoardMapToggle'), mapPanel = $('customBoardMapPanel'), mapStatus = $('customBoardMapStatus');
+ const aggregate = $('customBoardAggregate');
  let visible = false, current, local = new Map(), intercity = new Map(), stats = new Map(), walks = new Map();
- let needsWalk, mapStops, mapView, mapEnabled = false;
+ let needsWalk, mapStops, mapView, selectedStation, mapEnabled = false, combined = false;
  let boards = [], generation = 0, requests;
  const editor = createCustomBoardEditor({
   document, getCity, loadUrban, loadConnections,
@@ -40,6 +58,12 @@ export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, 
  mapToggle.addEventListener('click', () => {
   mapEnabled = !mapEnabled;
   syncMap();
+  render(Date.now());
+ });
+ aggregate.addEventListener('click', () => {
+  combined = !combined;
+  aggregate.setAttribute('aria-pressed', String(combined));
+  render(Date.now());
  });
  picker.addEventListener('change', () => {
   const selected = boards.find(board => board.id === picker.value);
@@ -53,19 +77,28 @@ export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, 
 
  function syncMap() {
   mapToggle.hidden = !visible || !current;
+  aggregate.hidden = mapToggle.hidden;
   mapPanel.hidden = mapToggle.hidden || !mapEnabled;
   mapToggle.setAttribute('aria-pressed', String(!mapPanel.hidden));
   if (mapPanel.hidden) {
    mapView?.destroy();
    mapView = null;
+   selectedStation = null;
   } else if (!mapStops) mapStatus.textContent = 'Stationspunkte werden geladen …';
   else if (!mapView) mapView = mountCustomBoardMap({
-   holder: $('customBoardMap'), status: mapStatus, origin: current.origin, stops: mapStops, walks, speed: getSettings().speed,
+   holder: $('customBoardMap'), status: mapStatus, legend: $('customBoardMapLegend'),
+   origin: current.origin, stops: mapStops, walks, speed: getSettings().speed,
+   onSelect(id) {
+    selectedStation = id;
+    render(Date.now());
+   },
    showStation(id) {
-    const card = [...dialog.querySelectorAll('[data-board-station-card]')].find(item => item.dataset.boardStationCard === id);
-    if (!card) return;
-    card.scrollIntoView({block:'nearest'});
-    (card.querySelector('.board-trip-link') || card).focus({preventScroll:true});
+    const selector = combined ? '[data-board-station-row]' : '[data-board-station-card]';
+    const match = [...dialog.querySelectorAll(selector)].find(item => (item.dataset.boardStationRow || item.dataset.boardStationCard) === id) ||
+     (combined && dialog.querySelector('.departure-board-card'));
+    if (!match) return;
+    match.scrollIntoView({block:'nearest'});
+    (match.querySelector('.board-trip-link') || match).focus({preventScroll:true});
    },
   });
  }
@@ -75,6 +108,8 @@ export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, 
   if (!origin || !mapStops || document.hidden || !needsWalk.size) return;
   const revision = generation, signal = requests.signal, base = getSettings().routingBase;
   for (const stop of needsWalk) {
+   if (mapEnabled && stop.id !== selectedStation) continue;
+   needsWalk.delete(stop);
    void loadWalkingRoute(origin, stop, {base, signal}).then(result => {
     const route = result?.routes?.[0];
     if (generation !== revision || !Number.isFinite(route?.distance) || route.distance < 0) return;
@@ -83,7 +118,6 @@ export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, 
     render(Date.now());
    }).catch(() => {});
   }
-  needsWalk.clear();
  }
 
  function activate(board) {
@@ -95,6 +129,7 @@ export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, 
   stats = new Map();
   walks = new Map();
   needsWalk = new Set();
+  selectedStation = null;
   mapStops = null;
   mapView?.destroy();
   mapView = null;
@@ -104,7 +139,7 @@ export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, 
   $('customBoardEdit').hidden = !board;
   $('customBoardNew').disabled = boards.length >= MAX_BOARDS;
   originText.textContent = board?.origin?.name || '';
-  setTitle(board?.name || 'Eigene Tafeln');
+  setBoardName(board?.name || '');
   const count = board?.stations.length;
   setSettings(count ? count+(count === 1 ? ' Station' : ' Stationen') : '', !board);
   syncMap();
@@ -159,15 +194,16 @@ export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, 
   if (!visible) return;
   if (!current) { renderCards('Erstelle eine Tafel für deine eigenen Stationen.'); return; }
   loadWalks();
-  const departures = getDepartures();
-  renderCards(current.stations.map(entry => {
+  const departures = getDepartures(), limit = combined ? MAX_COMBINED_DEPARTURES : 4;
+  const cards = current.stations.map(entry => {
    const isLocal = entry.kind === 'local';
    const station = (isLocal ? local : intercity).get(entry.id) || entry;
-   const hint = [addFilterSummary(entry), walkingHint(current.origin, station, getSettings().speed, walks.get(entry.id)?.distance)].filter(Boolean).join(' · ');
+   const distance = !mapEnabled || entry.id === selectedStation ? walkingHint(current.origin, station, getSettings().speed, walks.get(entry.id)?.distance) : '';
+   const hint = [addFilterSummary(entry), distance].filter(Boolean).join(' · ');
    if (isLocal) {
-    const rows = departures.filter(row => Date.parse(row.actual) >= now && departureAtStation(station,row) && matchesBoardFilters(row,entry))
+    const rows = departures.filter(row => Date.parse(row.actual) >= now && departureAtStation(station,row) && matchesBoardFilters(row,entry,station))
      .map(departure => ({departure, when:Date.parse(departure.actual), label:quality(departure,now)}))
-     .sort((a,b) => a.when-b.when).slice(0,4);
+     .sort((a,b) => a.when-b.when).slice(0,limit);
     return {station, rows, hint, now, empty:getError(station) ?
      'Aktuelle Abfahrten sind gerade nicht verfügbar.' : 'Keine passenden Abfahrten im verfügbaren Fahrplan.'};
    }
@@ -175,10 +211,14 @@ export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, 
    let feed = stats.get(key);
    if (!feed) { feed = {nextCheck:0, data:null, pending:false, failed:false}; stats.set(key,feed); }
    if (!document.hidden && !feed.pending && now >= feed.nextCheck) void refresh(entry,feed,now);
-   const rows = intercityRows(feed.data,now).slice(0,4);
-   return {station, rows, hint, now, scheduleSource:feed.data?.scheduleSource, empty:feed.failed && !feed.data ? 'Abfahrten konnten gerade nicht geladen werden.' :
-    feed.pending && !feed.data ? 'Abfahrten werden geladen …' : 'Keine passenden Abfahrten in den nächsten Stunden.'};
-  }));
+   const rows = intercityRows(feed.data,now).slice(0,limit);
+   const loading = feed.pending && !feed.data;
+   return {station, rows, hint, now, loading, scheduleSource:feed.data?.scheduleSource, empty:feed.failed && !feed.data ? 'Abfahrten konnten gerade nicht geladen werden.' :
+    loading ? 'Abfahrten werden geladen …' : 'Keine passenden Abfahrten in den nächsten Stunden.'};
+  });
+  if (!combined) { renderCards(cards); return; }
+  renderCards([{station:{name:'Nächste Abfahrten'}, rows:mergeCustomBoardDepartures(cards), now, combined:true,
+   empty:cards.some(card => card.loading) ? 'Abfahrten werden geladen …' : 'Keine passenden Abfahrten für diese Auswahl.'}]);
  }
  return {
   show() {

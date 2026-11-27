@@ -1,9 +1,9 @@
 {
-  "version": "0.13.7",
+  "version": "0.13.8",
   "wearVersionCode": 34,
   "wearApkUrl": "/apk/foama-wien-wear-0.9.3.apk",
   "wearApkSha256": "8d3909114c211aac72beac73f91d1ec47c13fda5afd7c96864f084216519e116",
-  "changelog": "Nächste Halte, Stationssuche und eine Karte mit Fußwegen für eigene Abfahrtstafeln.",
+  "changelog": "Eigene Tafeln mit chronologischer Liste, Gehzeitringen und Betreiberfiltern.",
   "wearVersion": "0.9.3",
   "wearPackage": "at.andrew.foamawien",
   "wearApkBytes": 7196177,
@@ -15,8 +15,8 @@
     "Favoriten Richtung Baden Josefsplatz erkennen auch die abgekürzte Zielanzeige."
   ],
   "releaseNotes": [
-    "Bis zu drei bekannte Folgehalte stehen direkt bei der Abfahrt. Die Stationstafel nennt ihre Datenquelle.",
-    "Tafel einstellen funktioniert einheitlich. Die Liste der Bahnhöfe und Fernbus-Halte filtert beim Tippen.",
-    "Eigene Tafeln zeigen auf Wunsch Stationen und Fußwege ab dem gespeicherten Startpunkt auf der Karte."
+    "Alle Abfahrten zeigt die nächsten Fahrten deiner Stationen in zeitlicher Reihenfolge und nennt den Einstiegshalt.",
+    "Die Kartenübersicht zeigt 5- und 10-Minuten-Ringe. Tippe auf eine Station, um ihren Fußweg zu sehen. Ein verfügbarer Gerätestandort erscheint blau.",
+    "Die Betreiberfilter erlauben Mehrfachauswahl, etwa ÖBB und WESTbahn."
   ]
 }

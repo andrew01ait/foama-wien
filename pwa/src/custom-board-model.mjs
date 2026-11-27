@@ -1,4 +1,4 @@
-import {boardFilters} from './board-filters.mjs?v=0.13.4';
+import {boardFilters, boardOperatorKey} from './board-filters.mjs?v=0.13.8';
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
 
 const key = 'foama.customBoards.v1';
@@ -17,8 +17,8 @@ export function sanitizeCustomBoard(value) {
  for (const entry of value.stations) {
   if (!entry || !['local', 'rail', 'coach'].includes(entry.kind) || !Object.hasOwn(CITY_PROFILES, entry.city) ||
    typeof entry.id !== 'string' || !/^[\w:-]{1,100}$/.test(entry.id)) continue;
-  const id = entry.id, filters = boardFilters(entry.line, entry.destinations);
-  const signature = JSON.stringify([id, filters.line.toLowerCase(), filters.destinations.map(name => name.toLowerCase()).sort()]);
+  const id = entry.id, filters = boardFilters(entry.line, entry.destinations, entry.operators);
+  const signature = boardQueryKey({id, ...filters});
   if (seen.has(signature)) continue;
   seen.add(signature);
   stations.push({kind: entry.kind, id, city: entry.city, name: string(entry.name, 130) || id, ...filters});
@@ -39,4 +39,7 @@ export function writeCustomBoards(store, boards, selected) {
  store.setItem(key, JSON.stringify({boards, selected}));
 }
 
-export const boardQueryKey = entry => JSON.stringify([entry.id, entry.line, entry.destinations]);
+export const boardQueryKey = entry => JSON.stringify([
+ entry.id, entry.line.toLowerCase(), entry.destinations.map(name => name.toLowerCase()).sort(),
+ (entry.operators || []).map(boardOperatorKey).sort(),
+]);

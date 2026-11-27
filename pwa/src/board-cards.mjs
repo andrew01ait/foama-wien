@@ -1,4 +1,4 @@
-import {boardRouteName, boardSymbol, tripIdentity} from './board-identity.mjs?v=0.13.4';
+import {boardRouteName, boardSymbol, tripIdentity} from './board-identity.mjs?v=0.13.8';
 import {countdownMinutes} from './core.mjs?v=0.12.18';
 import {stopCity} from './city-profiles.mjs?v=0.13.0';
 
@@ -44,12 +44,15 @@ export function createBoardCards(grid, badge, openTrip, getCalls = row => row.ca
  return cards => {
   const next = [];
   const html = typeof cards === 'string' ? `<p class="departure-board-empty">${escape(cards)}</p>` : cards.map(card => {
-   const {station, rows, hint, foot, scheduleSource, empty = 'Derzeit keine Abfahrt verfügbar.'} = card;
-   const sources = [...new Set([scheduleSource, ...rows.map(({departure}) => departureSource(departure, station, scheduleSource))])].filter(Boolean);
-   if (!sources.length && station.provider === 'wl') sources.push(providerSources.wl);
+   const {station:cardStation, rows, hint, foot, scheduleSource:cardSource, combined, empty = 'Derzeit keine Abfahrt verfügbar.'} = card;
+   const sources = [...new Set([cardSource, ...rows.flatMap(({departure, station = cardStation, scheduleSource = cardSource}) =>
+    [scheduleSource, departureSource(departure, station, scheduleSource)])])].filter(Boolean);
+   if (!sources.length && cardStation.provider === 'wl') sources.push(providerSources.wl);
    const updated = [sources.length ? 'Datenquelle '+sources.join(' · ') : '', foot].filter(Boolean).join(' · ');
    const headings = '<div class="departure-board-columns" aria-hidden="true"><span>Linie</span><span>Richtung</span><span>Abfahrt</span><span>In</span></div>';
-   const content = rows.length ? headings + '<ul class="departure-board-rows" role="list">'+rows.map(({departure, when, label}) => {
+   const content = rows.length ? headings + '<ul class="departure-board-rows" role="list">'+rows.map(({
+    departure, when, label, station = cardStation, scheduleSource = cardSource,
+   }) => {
     const mode = departure.mode, isCancelled = label === 'Fällt aus';
     const count = Math.max(0, countdownMinutes(departure.actual, card.now));
     const route = ['rail','coach'].includes(mode) ? `<strong class="board-service">${escape(boardRouteName(departure))}</strong>` : badge(departure.route, mode);
@@ -63,10 +66,11 @@ export function createBoardCards(grid, badge, openTrip, getCalls = row => row.ca
     const nextStops = calls.length ? '<small class="board-next-stops"><span class="board-next-stop-label">Nächste Halte</span> ' +
      calls.slice(0, 3).map(escape).join(' <span aria-hidden="true">→</span> ')+'</small>' : '';
     const index = openTrip ? next.push({departure, label, station, scheduleSource, calls}) - 1 : null;
-    const open = index === null ? '' : `<button class="board-trip-link" type="button" data-board-trip="${index}" aria-label="${escape('Fahrtdetails: '+boardRouteName(departure)+' nach '+departure.towards+', '+clock.format(when))}"></button>`;
-    return `<li><span class="departure-board-line">${route}</span><div class="departure-board-destination"><strong>${escape(departure.towards)}</strong>${context ? '<small class="board-service-meta" data-service="'+escape(identity.mode)+'">'+boardSymbol(identity.mode)+'<span>'+escape(context)+'</span></small>' : ''}${nextStops}</div><span class="departure-board-source"><time datetime="${escape(departure.actual)}">${clock.format(when)}</time>${delta}<span class="departure-board-quality" data-quality="${escape(label)}">${escape(label)}</span></span><strong class="departure-board-minutes">${isCancelled ? '—' : `<span aria-hidden="true">${count}<span class="departure-board-minute-unit"> min</span></span><span class="departure-board-sr-only">In ${count} ${count === 1 ? 'Minute' : 'Minuten'}</span>`}</strong>${open}</li>`;
+    const boarding = combined ? 'ab '+station.name : '';
+    const open = index === null ? '' : `<button class="board-trip-link" type="button" data-board-trip="${index}" aria-label="${escape(['Fahrtdetails: '+boardRouteName(departure)+' nach '+departure.towards, boarding, clock.format(when)].filter(Boolean).join(', '))}"></button>`;
+    return `<li${combined ? ' data-board-station-row="'+escape(station.id)+'"' : ''}><span class="departure-board-line">${route}</span><div class="departure-board-destination"><strong>${escape(departure.towards)}</strong>${boarding ? '<small class="board-boarding-stop">'+escape(boarding)+'</small>' : ''}${context ? '<small class="board-service-meta" data-service="'+escape(identity.mode)+'">'+boardSymbol(identity.mode)+'<span>'+escape(context)+'</span></small>' : ''}${nextStops}</div><span class="departure-board-source"><time datetime="${escape(departure.actual)}">${clock.format(when)}</time>${delta}<span class="departure-board-quality" data-quality="${escape(label)}">${escape(label)}</span></span><strong class="departure-board-minutes">${isCancelled ? '—' : `<span aria-hidden="true">${count}<span class="departure-board-minute-unit"> min</span></span><span class="departure-board-sr-only">In ${count} ${count === 1 ? 'Minute' : 'Minuten'}</span>`}</strong>${open}</li>`;
    }).join('')+'</ul>' : `<p class="departure-board-empty">${escape(empty)}</p>`;
-   return `<section class="departure-board-card" tabindex="-1" data-board-station-card="${escape(station.id)}"><header><h2>${escape(station.name)}</h2>${hint ? '<p>'+escape(hint)+'</p>' : ''}</header>${content}${updated ? '<p class="departure-board-updated">'+escape(updated)+'</p>' : ''}</section>`;
+   return `<section class="departure-board-card" tabindex="-1"${combined ? '' : ' data-board-station-card="'+escape(cardStation.id)+'"'}><header><h2>${escape(cardStation.name)}</h2>${hint ? '<p>'+escape(hint)+'</p>' : ''}</header>${content}${updated ? '<p class="departure-board-updated">'+escape(updated)+'</p>' : ''}</section>`;
   }).join('');
   if (html === markup) return;
   // Leave a keyboard-focused row in place across refreshes when the trip still exists.

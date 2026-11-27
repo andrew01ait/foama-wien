@@ -1,3 +1,5 @@
+import {boardOperator} from './board-identity.mjs?v=0.13.8';
+
 export function normalizedStationName(value){
   return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').toLocaleLowerCase('de-AT').replace(/[^a-z0-9]+/g,' ').trim();
 }
@@ -17,7 +19,9 @@ export function connectionsAtStation(departures,stop,now=Date.now()){
     const departureAt=Date.parse(departure.actual);
     if(!belongs||!departure.route||!Number.isFinite(departureAt)||departureAt<now-30_000)continue;
     const key=(departure.mode||'')+'|'+departure.route+'|'+departure.towards;
-    if(!groups.has(key))groups.set(key,{route:departure.route,towards:departure.towards,mode:departure.mode});
+    if(!groups.has(key))groups.set(key,{route:departure.route,towards:departure.towards,mode:departure.mode,operators:[]});
+    const names=groups.get(key).operators,operator=boardOperator(departure,stop);
+    if(operator&&!names.includes(operator))names.push(operator);
   }
   return [...groups.values()].sort((a,b)=>a.route.localeCompare(b.route,'de-AT',{numeric:true})||a.towards.localeCompare(b.towards,'de-AT'));
 }

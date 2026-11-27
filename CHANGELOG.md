@@ -1,3 +1,10 @@
+## PWA 0.13.8 · Eigene Tafeln mit Sammelliste und Betreiberfilter · 27.11.2026
+
+- „Alle Abfahrten“ sortiert die Fahrten der eigenen Tafel nach Abfahrtszeit und nennt bei jeder Fahrt den Einstiegshalt.
+- Die Karte zeigt Luftlinienringe für fünf und zehn Gehminuten, den Fußweg zur ausgewählten Station und den verfügbaren Gerätestandort.
+- Bahnhofs- und Fernbustafeln sowie Stationseinträge eigener Tafeln können nach mehreren Betreibern gefiltert werden.
+- Alle Ansichten tragen den Titel „Abfahrtstafel“. Der eigene Name steht darunter.
+
 ## PWA 0.13.7 · Lesbarere Kartenansicht der Abfahrtstafel · 27.11.2026
 
 Die Kartenansicht lässt Platz für die kompakten Distanzlabels rund um die Stationspunkte und zeigt die Abfahrten daneben mit weniger Zeilenabstand.

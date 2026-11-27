@@ -13,9 +13,13 @@ Die Tafel zeigt die 12 nächsten Abfahrten. Datum und Uhrzeit entsprechen der Ze
 
 ## Eigene Tafeln und Fahrtdetails
 
+Unter **Abfahrten filtern → Betreiber** lassen sich mehrere Unternehmen auswählen. Die Tafel zeigt dann Fahrten eines der ausgewählten Unternehmen, die auch zu den Filtern für Linie und Ziel passen. Ohne Auswahl sind alle Betreiber sichtbar. Die Auswahl gilt für die jeweilige Station und kann auch in eigenen Tafeln mitgespeichert werden.
+
 Unter **Abfahrtstafel → Eigene Tafeln** lassen sich benannte Tafeln mit bis zu sechs Stationseinträgen speichern. Jeder Eintrag kann Stadtverkehr, Bahn oder Fernbus zeigen. Die Filter für Linie, Zugnummer und Ziele gelten pro Eintrag. Stationen sind über Suche oder Karte auswählbar. Linien und Ziele erscheinen erst nach Auswahl der Station. Mehrere Ziele können einzeln ausgewählt werden. Bei Bahn und FlixBus berücksichtigt Foama auch planmäßige Zwischenhalte zum Aussteigen. Für Live-Fahrten ohne bekannte Haltefolge ist das gemeldete Ziel durchsuchbar.
 
-Der optionale Startpunkt lässt sich als Adresse suchen oder auf der Karte wählen. **Karte** zeigt die Stationspunkte und Abfahrten der eigenen Tafel. Sobald eine Fußroute verfügbar ist, zieht Foama sie auf der OpenStreetMap-Karte ein und zeigt die Weglänge sowie die Gehzeit beim gewählten Gehtempo. Ist keine Route verfügbar, steht die Luftlinie bei der Station. Name, Stationsauswahl und Startpunkt werden im Browser gespeichert.
+**Alle Abfahrten** zeigt die nächsten Fahrten der ausgewählten Stationen chronologisch in einer Liste mit Abfahrtsort. Erneutes Antippen führt zurück zur Ansicht pro Station.
+
+Der optionale Startpunkt lässt sich als Adresse suchen oder auf der Karte wählen. Die Kartenübersicht zeigt Ringe für fünf und zehn Gehminuten als Luftlinie beim eingestellten Gehtempo. Beim Antippen einer Station zeigt Foama deren Fußweg, die Weglänge und die Gehzeit. Ist keine Fußroute verfügbar, steht die Luftlinie bei der ausgewählten Station. **Übersicht** bringt die Ringe zurück. Ein verfügbarer Gerätestandort erscheint als blauer Punkt. Name, Stationsauswahl und Startpunkt werden im Browser gespeichert.
 
 Bis zu drei bekannte Folgehalte stehen direkt bei der Abfahrt. Für Wiener Linien nutzt Foama die veröffentlichte Haltefolge passender Linienvarianten. Bei mehrdeutigen Verläufen erscheint nur die übereinstimmende Haltefolge. Die Datenquelle steht unter jeder Stationstafel. Ein Klick auf die Abfahrt öffnet Zeiten, Betreiber, Gleis oder Steig, weitere verfügbare Halte und die Betreiber-Auskunft. **Fernbus** umfasst derzeit FlixBus. Trainboard dient dort als zweite Bezugsquelle für FlixBus.
 

@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createDepartureBoard, departuresForBoard} from '../pwa/src/departure-board.mjs';
 import {createBoardCalls, sharedLineCalls} from '../pwa/src/board-calls.mjs';
 import {createIntercityBoard} from '../pwa/src/intercity-board.mjs';
-import {walkingHint} from '../pwa/src/custom-board-map.mjs';
+import {walkingHint, walkingReferenceRings} from '../pwa/src/custom-board-map.mjs';
 
 const now = Date.parse('2026-11-23T12:00:00+01:00');
 const stop = {id: 'wl:60205201', provider: 'wl', rbl: ['5909', '5933']};
@@ -105,7 +105,7 @@ test('intercity typing narrows station options without querying departures until
  t.after(() => { globalThis.fetch = original; });
  const nodes = new Map(), selections = [];
  const get = selector => {
-  if (!nodes.has(selector)) nodes.set(selector, Object.assign(new EventTarget(), {querySelector: get}));
+  if (!nodes.has(selector)) nodes.set(selector, Object.assign(new EventTarget(), {querySelector:get, querySelectorAll:() => []}));
   return nodes.get(selector);
  };
  const board = createIntercityBoard({
@@ -140,6 +140,9 @@ test('own board walking labels use the routed distance and identify the direct-d
  assert.equal(walkingHint(origin, station, 4.5, 435, {compact:true}), 'ca. 6 Min. · 435 m');
  assert.match(walkingHint(origin, station, 4.5), /^\d+ m Luftlinie$/);
  assert.equal(walkingHint(null, station, 4.5, 435), '');
+ assert.deepEqual(walkingReferenceRings(4.5), [{minutes:5,radius:375},{minutes:10,radius:750}]);
+ assert.deepEqual(walkingReferenceRings(6), [{minutes:5,radius:500},{minutes:10,radius:1000}]);
+ assert.deepEqual(walkingReferenceRings(null), []);
 });
 
 test('the board stays open when fullscreen is denied and exits page fullscreen when closed', async () => {

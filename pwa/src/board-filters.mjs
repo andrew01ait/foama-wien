@@ -1,8 +1,27 @@
+import {boardOperator} from './board-identity.mjs?v=0.13.8';
+
 const text = (value, max = 90) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 
-export function boardFilters(line, destinations) {
+export const MAX_BOARD_OPERATORS = 24;
+const operatorOrder = new Intl.Collator('de-AT');
+export const boardOperatorKey = value => text(value).normalize('NFKC').toLowerCase();
+
+export function boardOperators(names = []) {
+ const labels = new Map();
+ for (const name of names) {
+  const label = boardOperator({operator:text(name)});
+  const key = boardOperatorKey(label);
+  if (key && !labels.has(key)) labels.set(key, label);
+  if (labels.size >= MAX_BOARD_OPERATORS) break;
+ }
+ return [...labels.values()].sort(operatorOrder.compare);
+}
+
+export function boardFilters(line, destinations, operators) {
  const names = typeof destinations === 'string' ? destinations.split(',') : Array.isArray(destinations) ? destinations : [];
- return {line: text(line, 40), destinations: [...new Set(names.map(name => text(name)).filter(Boolean))].slice(0, 5)};
+ const selected = Array.isArray(operators) ? boardOperators(operators) : [];
+ return {line: text(line, 40), destinations: [...new Set(names.map(name => text(name)).filter(Boolean))].slice(0, 5),
+  ...(selected.length ? {operators:selected} : {})};
 }
 
 export function stationWords(value) {
@@ -14,7 +33,11 @@ export function stationWords(value) {
 
 const lineKey = value => text(value).toLowerCase().replace(/^(flixbus|stadtbus|regionalbus)\s+/, '').replace(/\s+/g, '');
 
-export function matchesBoardFilters(row, {line, destinations}) {
+export function matchesBoardFilters(row, {line, destinations, operators}, station) {
+ if (operators?.length) {
+  const key = boardOperatorKey(boardOperator(row, station));
+  if (!key || !operators.some(name => boardOperatorKey(name) === key)) return false;
+ }
  if (line) {
   const key = lineKey(line);
   const lines = [row.route, row.lineName, row.scheduledRoute];
@@ -39,5 +62,6 @@ export function intercityBoardUrl(station, filters = boardFilters(), view = '') 
  if (filters.line) query.set('linie', filters.line);
  if (view) query.set('ansicht', view);
  for (const destination of filters.destinations) query.append('ziel', destination);
+ for (const operator of filters.operators || []) query.append('betreiber', operator);
  return './api/intercity/board?' + query;
 }

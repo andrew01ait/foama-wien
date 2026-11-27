@@ -1,10 +1,11 @@
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
 import {haversineMeters} from './core.mjs?v=0.12.18';
 import {createJourneyMap} from './journey-map.mjs?v=0.13.5';
-import {boardFilters, matchesBoardFilters, stationWords} from './board-filters.mjs?v=0.13.4';
-import {escape, option} from './board-cards.mjs?v=0.13.4';
-import {boardSymbol} from './board-identity.mjs?v=0.13.4';
-import {fetchBoardChoices, loadIntercityCatalogue} from './intercity-board.mjs?v=0.13.4';
+import {boardFilters, matchesBoardFilters, stationWords} from './board-filters.mjs?v=0.13.8';
+import {escape, option} from './board-cards.mjs?v=0.13.8';
+import {boardSymbol} from './board-identity.mjs?v=0.13.8';
+import {createOperatorPicker} from './board-operator-picker.mjs?v=0.13.8';
+import {fetchBoardChoices, loadIntercityCatalogue} from './intercity-board.mjs?v=0.13.8';
 
 const kindNames = {local:'Stadtverkehr', rail:'Bahn', coach:'Fernbus'};
 const colors = {local:'#187769', rail:'#aa2d3f', coach:'#236fac'};
@@ -30,11 +31,12 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
  const city = $('boardStationCity'), search = $('boardStationSearch'), list = $('boardStationResults');
  const useMap = $('boardStationShowMap'), stationMap = $('boardStationMap'), goalMap = $('boardGoalMap'), showGoals = $('boardShowGoalMap');
  const filters = $('boardStationFilters'), line = $('boardSelectedLine'), manualLine = $('boardManualLine');
+ const operatorField = $('boardStationOperators'), operatorPicker = createOperatorPicker(operatorField);
  const directionSearch = $('boardDirectionSearch'), manualDestination = $('boardManualDestination');
  const selectedDirections = $('boardSelectedDirections'), directionOptions = $('boardDirectionOptions');
  let catalogue = [], candidates = [], chosen, complete, origin, initial, editing;
  let stopsGeneration = 0, choicesGeneration = 0, mapGeneration = 0, map, mapHolder;
- let choices, localChoices, requestedLine, lineValue = '', destinations = new Set(), controller;
+ let choices, localChoices, requestedLine, lineValue = '', destinations = new Set(), operators = [], controller;
  city.innerHTML = Object.values(CITY_PROFILES).map(profile => option(profile.name,profile.id)).join('');
 
  function stopMap() {
@@ -139,11 +141,10 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
   showGoals.setAttribute('aria-pressed','false');
   lineValue = saved?.line || '';
   destinations = new Set(saved?.destinations || []);
+  operators = saved?.operators || [];
   directionSearch.value = manualLine.value = manualDestination.value = '';
   $('boardManualFilters').open = false;
-  filters.querySelector('summary').textContent = stop.kind === 'local'
-   ? 'Linie oder Richtung auswählen' : 'Linie oder Ziel auswählen';
-  filters.open = Boolean(lineValue || destinations.size);
+  filters.open = Boolean(lineValue || destinations.size || operators.length);
   dialog.querySelector('h2').textContent = stop.name;
   $('boardSelectedMode').textContent = kindNames[stop.kind];
   $('boardConfirmStation').textContent = editing ? 'Übernehmen' : 'Station hinzufügen';
@@ -156,6 +157,7 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
   const rows = localChoices || [];
   const labels = new Set([...(chosen?.lines || []).map(row=>row.route),...rows.map(row=>row.route)]);
   return {lines:[...labels].filter(Boolean).sort(collator.compare),
+   operators:rows.flatMap(row => row.operators || []),
    destinations:rows.filter(row=>!lineValue || matchesBoardFilters(row,{line:lineValue,destinations:[]})).map(row=>row.towards).filter(Boolean)};
  }
 
@@ -203,6 +205,7 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
   $('boardStationLineField').hidden = !lines.length;
   line.innerHTML = option('Alle Linien','') + lines.map(value=>option(value,value)).join('');
   line.value = lineValue;
+  operatorPicker.set(values.operators || [], operators);
   const all = uniqueDirections([...destinations, ...values.destinations]);
   $('boardDirections').hidden = !all.length;
   $('boardSearchDirections').hidden = all.length < 9;
@@ -210,7 +213,7 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
   const part = all.filter(value => !query || names(value).includes(query)).slice(0, 15);
   const full = destinations.size >= 5;
   const focused = directionOptions.contains(document.activeElement) ? document.activeElement.value : null;
-  $('boardConfirmStation').textContent = editing ? 'Übernehmen' : lineValue || destinations.size || manualLine.value.trim() ? 'Station hinzufügen' : 'Alle Abfahrten hinzufügen';
+  $('boardConfirmStation').textContent = editing ? 'Übernehmen' : lineValue || destinations.size || operators.length || manualLine.value.trim() ? 'Station hinzufügen' : 'Alle Abfahrten hinzufügen';
   selectedDirections.textContent = destinations.size ? [...destinations].join(' · ') : 'Alle Richtungen';
   directionOptions.innerHTML = part.map(value => {
    const active = destinations.has(value);
@@ -262,6 +265,10 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
  });
  directionSearch.addEventListener('input',renderChoices);
  manualLine.addEventListener('input',renderChoices);
+ operatorField.addEventListener('change',() => {
+  operators = operatorPicker.selected();
+  renderChoices();
+ });
  directionOptions.addEventListener('change',event => {
   const input = event.target.closest('input[type="checkbox"]');
   if (input) setDestination(input.value,input.checked);
@@ -279,7 +286,7 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
   const {id,name,kind,city} = chosen;
   const pending = manualDestination.value.trim();
   if (pending) setDestination(pending,true);
-  complete({id,name,kind,city,...boardFilters(manualLine.value.trim() || lineValue,[...destinations])});
+  complete({id,name,kind,city,...boardFilters(manualLine.value.trim() || lineValue,[...destinations],operators)});
   dialog.close();
  });
  $('boardBackToStations').addEventListener('click',showBrowse);

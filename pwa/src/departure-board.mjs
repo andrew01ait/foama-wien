@@ -1,7 +1,7 @@
 import {favoriteKey, favoriteMatches, reachability} from './core.mjs?v=0.12.18';
-import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.13.6';
-import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.13.6';
-import {createCustomBoard} from './custom-board.mjs?v=0.13.7';
+import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.13.8';
+import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.13.8';
+import {createCustomBoard} from './custom-board.mjs?v=0.13.8';
 import {createBoardCalls} from './board-calls.mjs?v=0.13.6';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
 
@@ -59,7 +59,7 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
  const fullscreenStatus = dialog.querySelector('#boardStatus');
  const boardClock = dialog.querySelector('#boardClock');
  const views = dialog.querySelector('#boardViews');
- const title = dialog.querySelector('#boardTitle');
+ const subtitle = dialog.querySelector('#boardSubtitle');
  const document = dialog.ownerDocument;
  const calls = createBoardCalls(timetable);
  const renderCards = createBoardCards(grid, badge, createTripDetails(document.getElementById?.('boardTripDetails')), calls);
@@ -69,11 +69,14 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
   settingsContext.textContent = context;
   if (needsSetup && !settingsOpen.has(kind)) details.open = true;
  }
+ function setBoardName(value) {
+  subtitle.textContent = value;
+  subtitle.hidden = !value;
+ }
  const intercity = createIntercityBoard({dialog, getCity, onSelection: onBoardSelection, setSettings, renderCards, store});
  const custom = document.getElementById?.('customBoardTools') && createCustomBoard({
   dialog, getCity, getDepartures, getError, getSettings, loadUrban, loadConnections, quality, onTargets, renderCards, store,
-  setSettings,
-  setTitle: value => { title.textContent = value; },
+  setSettings, setBoardName,
  });
  function selectView(value, options) {
   kind = boardKind(value);
@@ -82,7 +85,7 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
   details.open = settingsOpen.get(kind) ?? false;
   favoriteSettings.hidden = kind !== 'favorites';
   setSettings('');
-  title.textContent = kind === 'favorites' ? 'Meine Abfahrtstafel' : 'Abfahrtstafel';
+  setBoardName('');
   grid.classList.toggle('departure-board-intercity', kind === 'rail' || kind === 'coach');
   intercity.close();
   custom?.close();

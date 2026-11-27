@@ -20,6 +20,35 @@ const urban = (route, operator, extra = {}) => ({
  realtime: true, destination: 'Salzburg Zentrum', ...extra,
 });
 
+test('operator filtering uses the station timetable before limiting the board and accepts multiple operators', async () => {
+ const id = 'rail:at:49:1248';
+ const strings = ['REX 1','Wien Praterstern','','rail','ÖBB-Personenverkehr AG','WESTbahn Management GmbH','Raaberbahn'];
+ const slice = {
+  days: [['20261126', (now-3600_000)/1000]], calendar:['1'], strings,
+  stations:{[id]: [
+   ...Array.from({length:18},(_, i) => [0,3600+i*60,0,1,2,2,2,0,3,4]),
+   [0,4800,0,1,2,2,2,0,3,5],
+   [0,4900,0,1,2,2,2,0,3,6],
+  ]},
+ };
+ const env = {INTERCITY_CATALOG:catalogue,INTERCITY_DATA:async () => [slice]};
+ const query = async params => {
+  const url = new URL('https://board.example/api/intercity/board');
+  url.search = new URLSearchParams({station:id,ansicht:'fahrplan'});
+  for (const [key,value] of params) url.searchParams.append(key,value);
+  const response = await intercityApi(new Request(url),env,{now});
+  return [response.status,await response.json()];
+ };
+ const [,all] = await query([]);
+ assert.deepEqual(all.operators, ['ÖBB','Raaberbahn','WESTbahn']);
+ assert.equal(all.departures.length, 16);
+ assert.ok(all.departures.every(row => row.operator === strings[4]));
+ const [,selected] = await query([['betreiber','WESTbahn'],['betreiber','Raaberbahn'],['ziel','Praterstern']]);
+ assert.deepEqual(selected.departures.map(row => row.operator), [strings[5],strings[6]]);
+ assert.deepEqual(selected.operators,all.operators);
+ assert.equal((await query([['betreiber','']]))[0],400);
+});
+
 test('all cities have both station board types and Siemensstraße has departures across the December changeover', async () => {
  for (const city of Object.keys(CITY_PROFILES)) {
   assert.ok(catalogue.stations.some(station => station.kind === 'rail' && station.city === city), city);

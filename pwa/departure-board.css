@@ -82,6 +82,14 @@ body:has(#departureBoard[open]) { overflow: hidden; }
   letter-spacing: -.025em;
   overflow-wrap: anywhere;
 }
+.departure-board-heading { min-width: 0; }
+.departure-board-subtitle {
+  margin: .15rem 0 0;
+  color: var(--board-muted);
+  font-size: .95rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
 
 .departure-board-clock {
   margin-inline-end: .125rem;
@@ -93,7 +101,7 @@ body:has(#departureBoard[open]) { overflow: hidden; }
   font-variant-numeric: tabular-nums;
 }
 
-.departure-board-actions button, .departure-board-settings > summary, #customBoardMapToggle {
+.departure-board-actions button, .departure-board-settings > summary, #customBoardMapToggle, #customBoardAggregate {
   min-height: 44px;
   border: 1px solid var(--board-border);
   border-radius: .55rem;
@@ -104,7 +112,7 @@ body:has(#departureBoard[open]) { overflow: hidden; }
 }
 
 .departure-board-actions button { padding: .45rem .8rem; }
-.departure-board-actions button:hover, .departure-board-settings > summary:hover, #customBoardMapToggle:hover { background: var(--board-panel); }
+.departure-board-actions button:hover, .departure-board-settings > summary:hover, #customBoardMapToggle:hover, #customBoardAggregate:hover { background: var(--board-panel); }
 .departure-board :is(button, input, select, summary):focus-visible { outline: 2px solid var(--board-amber); outline-offset: 2px; }
 .departure-board-toolbar {
   display: flex;
@@ -113,17 +121,21 @@ body:has(#departureBoard[open]) { overflow: hidden; }
   margin-block: .85rem clamp(.875rem, 2vw, 1.4rem);
 }
 .departure-board-settings { flex: 1; min-width: 0; }
-#customBoardMapToggle {
+:is(#customBoardMapToggle, #customBoardAggregate) {
   display: inline-flex;
   align-items: center;
   gap: .45rem;
   padding-inline: .75rem;
 }
-#customBoardMapToggle[hidden] { display: none; }
-#customBoardMapToggle[aria-pressed="true"] {
+:is(#customBoardMapToggle, #customBoardAggregate)[hidden] { display: none; }
+:is(#customBoardMapToggle, #customBoardAggregate)[aria-pressed="true"] {
   color: var(--mint);
   background: var(--mint-deep);
   border-color: var(--mint);
+}
+@media (max-width: 36rem) {
+  .departure-board-toolbar:has(#customBoardAggregate:not([hidden])) { flex-wrap: wrap; }
+  .departure-board-toolbar:has(#customBoardAggregate:not([hidden])) .departure-board-settings { flex: 1 0 100%; }
 }
 
 .departure-board-settings > summary {
@@ -237,7 +249,15 @@ body:has(#departureBoard[open]) { overflow: hidden; }
   border-radius: 50%;
   box-shadow: 0 1px 3px #0007;
 }
-#customBoardMapStatus { margin: .45rem 0 0; font-size: .875rem; color: var(--board-muted); }
+.custom-board-map .custom-board-station-pin-selected { background: #087d69; }
+.custom-board-map .custom-board-map-reset {
+  min-height: 40px;
+  background: #fff;
+  color: #163a55;
+  font-size: .875rem;
+}
+.custom-board-map-reset[hidden] { display: none; }
+#customBoardMapStatus, .custom-board-map-note { margin: .45rem 0 0; font-size: .875rem; color: var(--board-muted); }
 #customBoardMapStatus:empty { display: none; }
 @media (min-width: 58rem) {
   .departure-board-layout:has(.custom-board-map-panel:not([hidden])) {
@@ -398,6 +418,30 @@ body:has(#departureBoard[open]) { overflow: hidden; }
   padding: .3rem .45rem;
   font: inherit;
 }
+.board-operators {
+  min-width: 0;
+  margin-block: .65rem;
+  padding: .35rem .55rem;
+  border: 1px solid var(--stroke);
+  border-radius: .55rem;
+}
+.board-operators legend { padding-inline: .25rem; font-size: .875rem; }
+.board-operator-options { display: flex; flex-wrap: wrap; gap: 0 .75rem; }
+.board-operator-options label, .departure-board-stations .board-operator-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 40px;
+  font-size: .875rem;
+}
+.board-operator-options label input, .departure-board-stations .board-operator-options label input {
+  min-height: 0;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--mint);
+}
 .board-load-status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; }
 #intercityStatus, .board-station-matches { font-size: .875rem; margin: 0; color: var(--board-muted); }
 #intercityStatus:empty, .board-station-matches:empty { display: none; }
@@ -409,6 +453,7 @@ body:has(#departureBoard[open]) { overflow: hidden; }
 }
 .board-next-stops { color: var(--board-muted); }
 .board-next-stops .board-next-stop-label { font-weight: 700; margin-inline-end: .3rem; }
+.departure-board-destination .board-boarding-stop { color: var(--board-muted); font-weight: 700; }
 .board-service { color: var(--board-amber); overflow-wrap: anywhere; }
 .board-trip-link {
   position: absolute;
