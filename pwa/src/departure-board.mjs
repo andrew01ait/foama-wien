@@ -209,19 +209,35 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
   onVisibility(false);
  });
 
- return {get open() { return dialog.open; }, targets, render, show(kind, options) {
-  if (dialog.open) return;
+ function refreshFavorites() {
   entries = getEntries();
   storageKey = STORAGE_KEY+getCity();
   config = readPreferences(storageKey, entries, store);
-  settingsOpen.clear();
   list.innerHTML = entries.map(entry => `<label><input type="checkbox" value="${escape(favoriteKey(entry.favorite))}"><span>${escape(entry.stop.name)}${favoriteTitle(entry)?'<small>'+escape(favoriteTitle(entry))+'</small>':''}</span></label>`).join('');
   filter.checked = config.reachableOnly;
   filter.disabled = entries.length === 0;
+  syncChoices();
+ }
+
+ return {get open() { return dialog.open; }, targets, render,
+ changeCity() {
+  if (!dialog.open) return;
+  settingsOpen.clear();
+  refreshFavorites();
+  selectView(kind);
+  render();
+  onTargets();
+ },
+ refreshFavorites() {
+  if (dialog.open && kind === 'favorites') { refreshFavorites(); render(); }
+ },
+ show(kind, options) {
+  if (dialog.open) return;
+  settingsOpen.clear();
+  refreshFavorites();
   fullscreenStatus.textContent = '';
   dialog.showModal();
   selectView(kind, options);
-  syncChoices();
   if (entries.length) save();
   render();
   onVisibility(true);

@@ -4,11 +4,11 @@ import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
 import {loadWalkingRoute} from './walking-map.mjs?v=0.13.6';
 import {mountCustomBoardMap, walkingHint} from './custom-board-map.mjs?v=0.13.8';
 import {createCustomBoardEditor} from './custom-board-editor.mjs?v=0.13.8';
-import {boardQueryKey, MAX_BOARDS, readCustomBoards, writeCustomBoards} from './custom-board-model.mjs?v=0.13.8';
+import {boardQueryKey, boardStationsForCity, MAX_BOARDS, readCustomBoards, writeCustomBoards} from './custom-board-model.mjs?v=0.14.0';
 import {boardOperator} from './board-identity.mjs?v=0.13.8';
-import {matchesBoardFilters} from './board-filters.mjs?v=0.13.8';
+import {matchesBoardFilters} from './board-filters.mjs?v=0.14.0';
 import {intercityRows, option} from './board-cards.mjs?v=0.13.9';
-import {addFilterSummary, BOARD_REFRESH_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.13.8';
+import {addFilterSummary, BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.14.0';
 
 const MAX_COMBINED_DEPARTURES = 60;
 
@@ -34,7 +34,11 @@ export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, 
  const aggregate = $('customBoardAggregate');
  let visible = false, current, local = new Map(), intercity = new Map(), stats = new Map(), walks = new Map();
  let needsWalk, mapStops, mapView, selectedStation, mapEnabled = false, combined = false;
- let boards = [], generation = 0, requests;
+ let boards = [], stations = [], savedCount = 0, generation = 0, requests;
+ function setBoards(all) {
+  savedCount = all.length;
+  boards = all.filter(board => boardStationsForCity(board, getCity()).length);
+ }
  const editor = createCustomBoardEditor({
   document, getCity, loadUrban, loadConnections,
   onSave(board) {
@@ -43,14 +47,14 @@ export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, 
    if (!exists && saved.length >= MAX_BOARDS) throw Error('Tafellimit erreicht');
    const next = exists ? saved.map(item => item.id === board.id ? board : item) : [...saved, board];
    writeCustomBoards(store, next, board.id);
-   boards = next;
-   activate(board);
+   setBoards(next);
+   activate(boards.find(item => item.id === board.id) || boards[0]);
   },
   onDelete(id) {
    const next = readCustomBoards(store).boards.filter(board => board.id !== id);
    writeCustomBoards(store, next, next[0]?.id || null);
-   boards = next;
-   activate(next[0]);
+   setBoards(next);
+   activate(boards[0]);
   },
  });
  $('customBoardNew').addEventListener('click', () => editor.open(null));
@@ -72,7 +76,7 @@ export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, 
  });
 
  function targets() {
-  return current ? [...new Set(current.stations.map(entry => local.get(entry.id)).filter(Boolean))] : [];
+  return [...new Set(stations.map(entry => local.get(entry.id)).filter(Boolean))];
  }
 
  function syncMap() {
@@ -124,6 +128,8 @@ export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, 
   requests?.abort();
   requests = new AbortController();
   current = board;
+  const city = getCity();
+  stations = boardStationsForCity(board, city);
   local = new Map();
   intercity = new Map();
   stats = new Map();
@@ -137,22 +143,26 @@ export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, 
   picker.innerHTML = boards.map(item => option(item.name, item.id)).join('');
   picker.closest('label').hidden = !boards.length;
   $('customBoardEdit').hidden = !board;
-  $('customBoardNew').disabled = boards.length >= MAX_BOARDS;
+  $('customBoardNew').disabled = savedCount >= MAX_BOARDS;
   originText.textContent = board?.origin?.name || '';
   setBoardName(board?.name || '');
-  const count = board?.stations.length;
+  const count = stations.length;
   setSettings(count ? count+(count === 1 ? ' Station' : ' Stationen') : '', !board);
   syncMap();
   if (board) {
    picker.value = board.id;
-   const groups = [...new Set(board.stations.filter(item => item.kind === 'local').map(item => item.city))]
-    .map(city => loadUrban(city).then(items => { if (revision === generation) for (const item of items) local.set(item.id, item); }));
-   if (board.stations.some(item => item.kind !== 'local')) {
-    groups.push(loadIntercityCatalogue().then(items => { if (revision === generation) intercity = new Map(items.map(item => [item.id, item])); }));
+   const groups = [];
+   if (stations.some(item => item.kind === 'local')) {
+    groups.push(loadUrban(city).then(items => { if (revision === generation) for (const item of items) local.set(item.id, item); }));
+   }
+   if (stations.some(item => item.kind !== 'local')) {
+    groups.push(loadIntercityCatalogue().then(items => {
+     if (revision === generation) intercity = new Map(items.filter(item => item.city === city).map(item => [item.id, item]));
+    }));
    }
    void Promise.allSettled(groups).then(() => {
     if (!visible || generation !== revision) return;
-    mapStops = [...new Map(board.stations.map(entry => [entry.id, {
+    mapStops = [...new Map(stations.map(entry => [entry.id, {
      ...(local.get(entry.id) || intercity.get(entry.id) || entry), kind: entry.kind,
     }])).values()];
     if (board.origin) needsWalk = new Set(mapStops.filter(stop => coordinate(stop) && haversineMeters(board.origin, stop) <= 12_000));
@@ -172,7 +182,7 @@ export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, 
   const parent = requests.signal;
   const abort = () => request.abort();
   parent.addEventListener('abort', abort, {once: true});
-  const timer = setTimeout(abort, 13_000);
+  const timer = setTimeout(abort, BOARD_REQUEST_TIMEOUT_MS);
   try {
    const onSchedule = feed.data ? undefined : data => {
     if (revision !== generation) return;
@@ -195,7 +205,7 @@ export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, 
   if (!current) { renderCards('Erstelle eine Tafel für deine eigenen Stationen.'); return; }
   loadWalks();
   const departures = getDepartures(), limit = combined ? MAX_COMBINED_DEPARTURES : 4;
-  const cards = current.stations.map(entry => {
+  const cards = stations.map(entry => {
    const isLocal = entry.kind === 'local';
    const station = (isLocal ? local : intercity).get(entry.id) || entry;
    const distance = !mapEnabled || entry.id === selectedStation ? walkingHint(current.origin, station, getSettings().speed, walks.get(entry.id)?.distance) : '';
@@ -225,13 +235,14 @@ export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, 
    visible = true;
    panel.hidden = false;
    const saved = readCustomBoards(store);
-   boards = saved.boards;
+   setBoards(saved.boards);
    activate(boards.find(board => board.id === saved.selected) || boards[0]);
   },
   close() {
    generation++;
    visible = false;
    current = null;
+   stations = [];
    panel.hidden = true;
    syncMap();
    requests?.abort();

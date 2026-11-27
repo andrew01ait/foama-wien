@@ -1,10 +1,10 @@
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
 import {haversineMeters} from './core.mjs?v=0.12.18';
 import {createJourneyMap} from './journey-map.mjs?v=0.13.5';
-import {boardFilters, matchesBoardFilters, stationWords} from './board-filters.mjs?v=0.13.8';
-import {escape, option} from './board-cards.mjs?v=0.13.9';
+import {boardFilters, boardLineFilters, matchesBoardFilters, MAX_BOARD_LINES, stationWords} from './board-filters.mjs?v=0.14.0';
+import {escape} from './board-cards.mjs?v=0.13.9';
 import {boardSymbol} from './board-identity.mjs?v=0.13.8';
-import {createOperatorPicker} from './board-operator-picker.mjs?v=0.13.8';
+import {createFilterPicker, createOperatorPicker} from './board-operator-picker.mjs?v=0.14.0';
 import {fetchBoardChoices, loadIntercityCatalogue} from './intercity-board.mjs?v=0.13.8';
 
 const kindNames = {local:'Stadtverkehr', rail:'Bahn', coach:'Fernbus'};
@@ -28,16 +28,18 @@ function uniqueDirections(values) {
 export function createBoardStationPicker({document, loadUrban, loadConnections}) {
  const $ = id => document.getElementById(id);
  const dialog = $('boardStationPicker'), browse = $('boardStationBrowse'), configure = $('boardStationConfigure');
- const city = $('boardStationCity'), search = $('boardStationSearch'), list = $('boardStationResults');
+ const search = $('boardStationSearch'), list = $('boardStationResults');
  const useMap = $('boardStationShowMap'), stationMap = $('boardStationMap'), goalMap = $('boardGoalMap'), showGoals = $('boardShowGoalMap');
- const filters = $('boardStationFilters'), line = $('boardSelectedLine'), manualLine = $('boardManualLine');
+ const filters = $('boardStationFilters'), lineField = $('boardStationLineField'), manualLine = $('boardManualLine');
+ const linePicker = createFilterPicker(lineField, {
+  selector:'.board-line-options', normalize:values => boardLineFilters(values, 150 + MAX_BOARD_LINES), limit:MAX_BOARD_LINES,
+ });
  const operatorField = $('boardStationOperators'), operatorPicker = createOperatorPicker(operatorField);
  const directionSearch = $('boardDirectionSearch'), manualDestination = $('boardManualDestination');
  const selectedDirections = $('boardSelectedDirections'), directionOptions = $('boardDirectionOptions');
- let catalogue = [], candidates = [], chosen, complete, origin, initial, editing;
+ let catalogue = [], candidates = [], chosen, complete, origin, initial, editing, activeCity;
  let stopsGeneration = 0, choicesGeneration = 0, mapGeneration = 0, map, mapHolder;
- let choices, localChoices, requestedLine, lineValue = '', destinations = new Set(), operators = [], controller;
- city.innerHTML = Object.values(CITY_PROFILES).map(profile => option(profile.name,profile.id)).join('');
+ let choices, localChoices, requestedLine, selectedLines = [], destinations = new Set(), operators = [], controller;
 
  function stopMap() {
   mapGeneration++;
@@ -74,7 +76,7 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
  }
 
  function centerForCity() {
-  const profile = CITY_PROFILES[city.value];
+  const profile = CITY_PROFILES[activeCity];
   return origin && haversineMeters(origin, profile.center) <= profile.radius ? origin : profile.center;
  }
 
@@ -93,7 +95,7 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
  }
 
  async function loadStations() {
-  const generation = ++stopsGeneration, selectedCity = city.value;
+  const generation = ++stopsGeneration, selectedCity = activeCity;
   catalogue = [];
   candidates = [];
   list.replaceChildren();
@@ -139,12 +141,12 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
   configure.hidden = false;
   goalMap.hidden = true;
   showGoals.setAttribute('aria-pressed','false');
-  lineValue = saved?.line || '';
+  selectedLines = boardLineFilters(saved?.line);
   destinations = new Set(saved?.destinations || []);
   operators = saved?.operators || [];
   directionSearch.value = manualLine.value = manualDestination.value = '';
   $('boardManualFilters').open = false;
-  filters.open = Boolean(lineValue || destinations.size || operators.length);
+  filters.open = Boolean(selectedLines.length || destinations.size || operators.length);
   dialog.querySelector('h2').textContent = stop.name;
   $('boardSelectedMode').textContent = kindNames[stop.kind];
   $('boardConfirmStation').textContent = editing ? 'Übernehmen' : 'Station hinzufügen';
@@ -158,12 +160,13 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
   const labels = new Set([...(chosen?.lines || []).map(row=>row.route),...rows.map(row=>row.route)]);
   return {lines:[...labels].filter(Boolean).sort(collator.compare),
    operators:rows.flatMap(row => row.operators || []),
-   destinations:rows.filter(row=>!lineValue || matchesBoardFilters(row,{line:lineValue,destinations:[]})).map(row=>row.towards).filter(Boolean)};
+   destinations:rows.filter(row => matchesBoardFilters(row,{line:selectedLines,destinations:[]})).map(row=>row.towards).filter(Boolean)};
  }
 
  async function loadChoices() {
-  if (!chosen || !filters.open || controller && requestedLine === lineValue) return;
-  const stop = chosen, lineQuery = lineValue, generation = ++choicesGeneration;
+  const lineQuery = selectedLines.join(', ');
+  if (!chosen || !filters.open || controller && requestedLine === lineQuery) return;
+  const stop = chosen, generation = ++choicesGeneration;
   controller?.abort();
   const own = controller = new AbortController();
   requestedLine = lineQuery;
@@ -201,10 +204,7 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
 
  function renderChoices() {
   const values = choices || localOptions();
-  const lines = [...new Set([lineValue, ...values.lines].filter(Boolean))];
-  $('boardStationLineField').hidden = !lines.length;
-  line.innerHTML = option('Alle Linien','') + lines.map(value=>option(value,value)).join('');
-  line.value = lineValue;
+  linePicker.set(values.lines, selectedLines);
   operatorPicker.set(values.operators || [], operators);
   const all = uniqueDirections([...destinations, ...values.destinations]);
   $('boardDirections').hidden = !all.length;
@@ -213,7 +213,7 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
   const part = all.filter(value => !query || names(value).includes(query)).slice(0, 15);
   const full = destinations.size >= 5;
   const focused = directionOptions.contains(document.activeElement) ? document.activeElement.value : null;
-  $('boardConfirmStation').textContent = editing ? 'Übernehmen' : lineValue || destinations.size || operators.length || manualLine.value.trim() ? 'Station hinzufügen' : 'Alle Abfahrten hinzufügen';
+  $('boardConfirmStation').textContent = editing ? 'Übernehmen' : selectedLines.length || destinations.size || operators.length || manualLine.value.trim() ? 'Station hinzufügen' : 'Alle Abfahrten hinzufügen';
   selectedDirections.textContent = destinations.size ? [...destinations].join(' · ') : 'Alle Richtungen';
   directionOptions.innerHTML = part.map(value => {
    const active = destinations.has(value);
@@ -245,7 +245,6 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
   if (stop) chooseStop(stop);
  });
  search.addEventListener('input',renderResults);
- city.addEventListener('change',() => { search.value = ''; stopMap(); void loadStations(); });
  useMap.addEventListener('click',() => {
   stationMap.hidden = !stationMap.hidden;
   useMap.setAttribute('aria-pressed',String(!stationMap.hidden));
@@ -255,11 +254,9 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
  });
 
  filters.addEventListener('toggle',() => { if (filters.open && !choices && chosen && browse.hidden) void loadChoices(); });
- line.addEventListener('change',() => {
-  lineValue = line.value;
-  manualLine.value = '';
+ lineField.addEventListener('change',() => {
+  selectedLines = linePicker.selected();
   directionSearch.value = '';
-  choices = null;
   renderChoices();
   void loadChoices();
  });
@@ -286,7 +283,7 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
   const {id,name,kind,city} = chosen;
   const pending = manualDestination.value.trim();
   if (pending) setDestination(pending,true);
-  complete({id,name,kind,city,...boardFilters(manualLine.value.trim() || lineValue,[...destinations],operators)});
+  complete({id,name,kind,city,...boardFilters([...selectedLines, manualLine.value],[...destinations],operators)});
   dialog.close();
  });
  $('boardBackToStations').addEventListener('click',showBrowse);
@@ -298,7 +295,7 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
   origin = anchor;
   editing = Boolean(entry);
   initial = entry;
-  city.value = cityId;
+  activeCity = cityId;
   search.value = '';
   stationMap.hidden = goalMap.hidden = true;
   dialog.showModal();

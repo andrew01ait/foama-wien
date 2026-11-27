@@ -1,6 +1,6 @@
 # Dokumentation
 
-Diese Übersicht gilt für interne Quellen und das öffentliche [GitHub-Repository](https://github.com/andrew01ait/foama-wien). Stand: 11. November 2026, PWA 0.10.2 / Wear 0.7.4.
+Diese Übersicht gilt für interne Quellen und das öffentliche [GitHub-Repository](https://github.com/andrew01ait/foama-wien). Stand 27. November 2026, PWA 0.14.0 / Wear 0.9.3.
 
 | Frage | Maßgebliche Anleitung |
 | --- | --- |
@@ -18,6 +18,7 @@ Diese Übersicht gilt für interne Quellen und das öffentliche [GitHub-Reposito
 | Wie funktionieren Routen, QR und Push? | [Routenplanung](journey-planning.md), [QR-Übertragung](qr-transfer.md), [Push](push-notifications.md) |
 | Wie werden Zeitkorrekturen und Fahrzeug-Barrierefreiheit gezeigt? | [Abfahrtshinweise](departure-indicators.md) |
 | Wie funktionieren Fahrplan-Fallback und Städte? | [Wiener Fahrplan](timetable-fallback.md), [Stadtprofile](city-profiles.md), [ursprüngliche Recherche](multi-city-feasibility.md) |
+| Wie funktionieren Bahnhofstafeln, Fernbusprognosen und eigene Tafeln? | [Abfahrtstafeln und Datenquellen](intercity.md) |
 | Was wurde tatsächlich geprüft? | [Prüfprotokoll](tests.md), [native Release-Protokolle](wear-os-release-0.7.4.md) |
 | Welche Rechte gelten für Code und Daten? | [Lizenzen](licenses.md), [Quellen](../LICENSE-SOURCES.md) |
 

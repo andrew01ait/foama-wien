@@ -1,9 +1,10 @@
-import {boardCache, fallbackBoard, mergeBoardRows, resolveRailId} from './board-providers.mjs';
+import {boardCache, fallbackBoard, mergeBoardRows, resolveRailId, TRAINBOARD_WINDOW_MINUTES} from './board-providers.mjs';
 import {flixRealtime, overlayFlix} from './flix-realtime.mjs';
-import {boardFilters, boardOperators, matchesBoardFilters, MAX_BOARD_OPERATORS, stationWords} from '../../pwa/src/board-filters.mjs';
+import {boardFilters, boardOperators, matchesBoardFilters, MAX_BOARD_LINE_LENGTH, MAX_BOARD_LINES, MAX_BOARD_OPERATORS, stationWords} from '../../pwa/src/board-filters.mjs';
 import {boardChoiceLine, boardOperator} from '../../pwa/src/board-identity.mjs';
 
 const DAY = 86_400_000;
+const LIVE_BUDGET_MS = 12_500;
 const active = (mask, index) => (parseInt(mask?.[index >>> 2], 16) & 1 << (index % 4)) !== 0;
 
 export function timetableRows(slices, stationId, now, duration = 18 * 3600_000) {
@@ -42,23 +43,30 @@ export function visibleRows(rows, now, limit = 16) {
   .sort((a, b) => Date.parse(a.actual) - Date.parse(b.actual)).slice(0, limit);
 }
 
-async function realtimeRows(station, planned, options) {
+async function realtimeRows(station, planned, options, onPartial) {
  const {now} = options;
  if (station.kind === 'coach') {
   const rows = overlayFlix(planned, await flixRealtime(options));
-  if (rows.some(row => row.source === 'flix-rt' && Date.parse(row.actual) >= now - 30_000)) return rows;
+  onPartial(rows);
+  const hasUpcoming = rows.some(row => Date.parse(row.actual) >= now - 30_000);
+  const hasGap = rows.some(row => {
+   const when = Date.parse(row.actual);
+   return row.source !== 'flix-rt' && when >= now - 30_000 && when <= now + TRAINBOARD_WINDOW_MINUTES * 60_000;
+  });
+  if (hasUpcoming && !hasGap) return rows;
   return mergeBoardRows(rows, await fallbackBoard('coach', station.providerId, options));
  }
  const id = await resolveRailId(station, options);
- return mergeBoardRows(planned, await fallbackBoard('rail', id, options));
+ const stationName = station.providerId ? undefined : station.name;
+ return mergeBoardRows(planned, await fallbackBoard('rail', id, {...options, stationName}));
 }
 
-async function withinLiveBudget(load, fallback) {
+async function withinLiveBudget(load) {
  let timer;
  try {
   return await Promise.race([
-   load().catch(() => fallback),
-   new Promise(resolve => { timer = setTimeout(() => resolve(fallback), 6500); }),
+   load().catch(() => null),
+   new Promise(resolve => { timer = setTimeout(() => resolve(null), LIVE_BUDGET_MS); }),
   ]);
  } finally { clearTimeout(timer); }
 }
@@ -107,12 +115,12 @@ export async function intercityApi(request, env, {fetcher = globalThis.fetch, no
  const view = views[0] || '';
  if (ids.length !== 1 || destinations.length > 5 || destinations.some(name => name.length > 90) ||
   operators.length > MAX_BOARD_OPERATORS || operators.some(name => !name.trim() || name.length > 90 || !boardOperator({operator:name})) ||
-  lines.length > 1 || lines.some(line => line.length > 40) || views.length > 1 ||
+  lines.length > MAX_BOARD_LINES || lines.some(line => line.length > MAX_BOARD_LINE_LENGTH) || views.length > 1 ||
   !['', 'fahrplan', 'auswahl'].includes(view) ||
   [...url.searchParams.keys()].some(key => !['station', 'ziel', 'linie', 'betreiber', 'ansicht'].includes(key))) {
   return answer({error: 'Ungültige Station oder Filter.'}, 400);
  }
- const filters = boardFilters(lines[0], destinations, operators);
+ const filters = boardFilters(lines, destinations, operators);
  const station = env.INTERCITY_CATALOG?.stations.find(item => item.id === ids[0]);
  if (!station) return answer({error: 'Unbekannte Station.'}, 404);
  let timetable;
@@ -124,12 +132,16 @@ export async function intercityApi(request, env, {fetcher = globalThis.fetch, no
  }
  const {rows: planned, validUntil} = timetable;
  if (view === 'auswahl') return answer({station: station.id, operators:operatorsAtStation(planned, now, station), ...serviceChoices(planned, now, filters.line)});
- const rows = view === 'fahrplan' ? planned : await withinLiveBudget(async () => {
+ let bestRows = planned;
+ const live = view === 'fahrplan' ? null : await withinLiveBudget(async () => {
   const liveCache = cache === undefined ? await boardCache() : cache;
-  return realtimeRows(station, planned, {env, fetcher, origin: url.origin, now, cache: liveCache});
- }, planned);
+  return realtimeRows(station, planned, {env, fetcher, origin:url.origin, now, cache:liveCache, timeoutMs:8500},
+   partial => { bestRows = partial; });
+ });
+ const rows = live ?? bestRows;
  const departures = visibleRows(rows.filter(row => matchesBoardFilters(row, filters, station)), now)
   .map(({tripId, serviceDay, stopId, sequence, ...row}) => row);
  return answer({station: station.id, checkedAt: now, validUntil, scheduleSource: env.INTERCITY_CATALOG.sources[station.kind],
+  ...(view !== 'fahrplan' && !live && !departures.some(row => row.realtime || row.cancelled) ? {liveUnavailable:true} : {}),
   operators:operatorsAtStation(rows, now, station), departures});
 }

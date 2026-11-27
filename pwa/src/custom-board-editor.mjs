@@ -16,7 +16,7 @@ export function createCustomBoardEditor({document, getCity, loadUrban, loadConne
  const feedback = $('boardEditorStatus'), addressStatus = $('boardAddressStatus');
  let draft, editing, matches = [], map, mapRevision = 0;
 
- const city = () => draft.stations[0]?.city || getCity();
+ const city = getCity;
 
  function showOrigin(point) {
   draft.origin = boardPoint(point);
@@ -25,16 +25,16 @@ export function createCustomBoardEditor({document, getCity, loadUrban, loadConne
  }
 
  function showEntries() {
-  $('boardEditorStations').innerHTML = draft.stations.map((entry, index) =>
+  $('boardEditorStations').innerHTML = draft.stations.map((entry, index) => entry.city === city() ?
    `<li>${boardSymbol(entry.kind)}<div><strong>${escape(entry.name)}</strong><small>${escape(addFilterSummary(entry) || 'Alle Abfahrten')}</small></div>
    <button class="small-btn" type="button" data-edit-station="${index}" aria-label="${escape(entry.name+' bearbeiten')}">Bearbeiten</button>
-   <button class="small-btn board-remove-station" type="button" data-remove-station="${index}" aria-label="${escape(entry.name+' entfernen')}">×</button></li>`).join('');
+   <button class="small-btn board-remove-station" type="button" data-remove-station="${index}" aria-label="${escape(entry.name+' entfernen')}">×</button></li>` : '').join('');
   $('boardAddStation').disabled = draft.stations.length >= MAX_STATIONS;
  }
 
  function openStation(index) {
   const entry = draft.stations[index];
-  void picker.open({city:entry?.city || city(),origin:draft.origin,entry,onSelect(stop) {
+  void picker.open({city:city(),origin:draft.origin,entry,onSelect(stop) {
    const entries = draft.stations.slice();
    entries[index ?? entries.length] = stop;
    draft.stations = sanitizeCustomBoard({...draft,name:'Tafel',stations:entries}).stations;

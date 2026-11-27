@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {matchesBoardFilters, boardFilters, intercityBoardUrl} from '../pwa/src/board-filters.mjs';
-import {boardPoint, readCustomBoards, sanitizeCustomBoard, writeCustomBoards} from '../pwa/src/custom-board-model.mjs';
+import {boardPoint, boardQueryKey, boardStationsForCity, readCustomBoards, sanitizeCustomBoard, writeCustomBoards} from '../pwa/src/custom-board-model.mjs';
 import {providerLink} from '../pwa/src/board-cards.mjs';
 import {mergeCustomBoardDepartures} from '../pwa/src/custom-board.mjs';
 
@@ -32,6 +32,25 @@ test('the detail links distinguish FlixBus, Westbahn and an ÖBB station board',
  assert.equal(new URL(providerLink({mode:'coach'}, {})[1]).hostname,'global.flixbus.com');
  assert.equal(new URL(providerLink({mode:'rail',operator:'WESTbahn Management GmbH'}, {})[1]).hostname,'westbahn.at');
  assert.equal(new URL(providerLink({mode:'rail'}, {})[1]).hostname,'infotogo.oebb.at');
+});
+
+test('older multi-city boards keep their entries while active-city filters accept several lines and destinations', () => {
+ const board = sanitizeCustomBoard({id:'cities',name:'Pendeln',stations:[
+  {id:'rail:at:49:1248',kind:'rail',city:'wien',name:'Wien Siemensstraße',line:'S1, S2, s 1',destinations:['Wien Praterstern','Mistelbach']},
+  {id:'rail:at:44:41164',kind:'rail',city:'linz',name:'Linz Hauptbahnhof',line:'S1'},
+ ]});
+ const [entry] = boardStationsForCity(board,'wien');
+ assert.deepEqual(boardStationsForCity(board,'linz'),[board.stations[1]]);
+ assert.equal(board.stations.length,2);
+ assert.deepEqual(sanitizeCustomBoard(JSON.parse(JSON.stringify(board))),board);
+ const url = new URL(intercityBoardUrl(entry.id,entry),'https://board.example/');
+ assert.deepEqual(url.searchParams.getAll('linie'),['S1','S2']);
+ assert.deepEqual(url.searchParams.getAll('ziel'),['Wien Praterstern','Mistelbach']);
+ assert.equal(boardQueryKey(entry),boardQueryKey({...entry,line:'s2, s1'}));
+ assert.ok(matchesBoardFilters({mode:'rail',route:'S1',towards:'Wien Praterstern'},entry));
+ assert.ok(matchesBoardFilters({mode:'rail',route:'S2',towards:'Mistelbach'},entry));
+ assert.ok(!matchesBoardFilters({mode:'rail',route:'S3',towards:'Mistelbach'},entry));
+ assert.ok(!matchesBoardFilters({mode:'rail',route:'S2',towards:'Laa/Thaya'},entry));
 });
 
 test('custom station operator selections survive saving and match canonical operators independently of line and destination', () => {

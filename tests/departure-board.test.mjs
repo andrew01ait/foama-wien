@@ -113,11 +113,14 @@ test('intercity typing narrows station options without querying departures until
   dialog:{ownerDocument:{}, open:true, querySelector:get}, getCity:()=>'wien',
   renderCards() {}, setSettings() {}, onSelection:chosen=>selections.push(chosen),
  });
- board.show('rail');
+ board.show('rail',{city:'linz', station:'rail:at:44:41164'});
  await new Promise(setImmediate);
  const search = get('#intercityStationSearch'), station = get('#intercityStation');
  const initial = requests.length;
  assert.match(station.innerHTML, /Wien Hauptbahnhof/);
+ assert.doesNotMatch(station.innerHTML, /Linz Hauptbahnhof/);
+ assert.equal(selections[0].city,'wien');
+ assert.ok(requests.slice(1).every(path => !path.includes('41164')));
  search.value = 'siemensstrasse';
  search.dispatchEvent(new Event('input'));
  assert.match(station.innerHTML, /Wien Siemensstraße/);

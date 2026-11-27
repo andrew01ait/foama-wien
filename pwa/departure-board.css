@@ -391,7 +391,7 @@ body:has(#departureBoard[open]) { overflow: hidden; }
 }
 .departure-board-stations {
   display: grid;
-  grid-template-columns: minmax(6rem, 1fr) repeat(2, minmax(0, 2fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: end;
   gap: .55rem .75rem;
   margin-top: .75rem;
@@ -399,8 +399,7 @@ body:has(#departureBoard[open]) { overflow: hidden; }
 .departure-board-stations[hidden], .board-custom-tools[hidden],
 .board-load-status[hidden], .board-load-status:has(#intercityStatus:empty):has(#intercityRetry[hidden]) { display: none; }
 @media (max-width: 32rem) {
-  .departure-board-stations { grid-template-columns: minmax(5.5rem, 1fr) minmax(0, 2fr); }
-  .departure-board-stations label:has(#intercityStation) { grid-column: 1/-1; }
+  .departure-board-stations { grid-template-columns: minmax(0, 1fr); }
 }
 .departure-board-stations label, .board-field, .board-custom-tools label, .board-fields label {
   display: grid;
@@ -426,15 +425,16 @@ body:has(#departureBoard[open]) { overflow: hidden; }
   border-radius: .55rem;
 }
 .board-operators legend { padding-inline: .25rem; font-size: .875rem; }
-.board-operator-options { display: flex; flex-wrap: wrap; gap: 0 .75rem; }
-.board-operator-options label, .departure-board-stations .board-operator-options label {
+:is(.board-operator-options, .board-line-options) { display: flex; flex-wrap: wrap; gap: 0 .75rem; }
+.board-line-options { max-height: 9rem; overflow-y: auto; }
+:is(.board-operator-options, .board-line-options) label, .departure-board-stations .board-operator-options label {
   display: inline-flex;
   align-items: center;
   gap: .45rem;
   min-height: 40px;
   font-size: .875rem;
 }
-.board-operator-options label input, .departure-board-stations .board-operator-options label input {
+:is(.board-operator-options, .board-line-options) label input, .departure-board-stations .board-operator-options label input {
   min-height: 0;
   width: 1.1rem;
   height: 1.1rem;
@@ -442,6 +442,7 @@ body:has(#departureBoard[open]) { overflow: hidden; }
   padding: 0;
   accent-color: var(--mint);
 }
+.board-filter-help { margin: 0; color: var(--board-muted); font-size: .85rem; }
 .board-load-status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; }
 #intercityStatus, .board-station-matches { font-size: .875rem; margin: 0; color: var(--board-muted); }
 #intercityStatus:empty, .board-station-matches:empty { display: none; }

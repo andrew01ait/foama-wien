@@ -1,11 +1,11 @@
 # Abfahrtstafeln für Bahn, Fernbus und Innsbruck
 
-Bahn und Fernbus haben je einen Reiter in der Abfahrtstafel der PWA. Unter **Tafel einstellen** kannst du die Stadt wechseln, die Stationsliste beim Tippen durchsuchen und Abfahrten filtern. Die Abfahrten der gewählten Station bleiben beim Tippen sichtbar. Der Zug-Knopf in der Kopfzeile öffnet die Tafel direkt. Die Karte, die Favoriten und die normale Umgebungssuche bieten die Innsbrucker Haltestellen über das Stadtprofil an.
+Bahn und Fernbus haben je einen Reiter in der Abfahrtstafel der PWA. Die Stadt kommt aus **Einstellungen → Stadtprofil**. Unter **Tafel einstellen** kannst du die Stationsliste beim Tippen durchsuchen und Abfahrten filtern. Die Abfahrten der gewählten Station bleiben beim Tippen sichtbar. Der Zug-Knopf in der Kopfzeile öffnet die Tafel direkt. Die Karte, die Favoriten und die normale Umgebungssuche bieten die Innsbrucker Haltestellen über das Stadtprofil an.
 
 | Daten | Fahrplan | Prognosen |
 | --- | --- | --- |
 | Bahn in Wien, Graz, Linz, Salzburg und Innsbruck | Laufend veröffentlichte Eisenbahnfahrpläne der Mobilitätsverbünde Österreich OG über Transitous, einschließlich ÖBB, WESTbahn und weiterer Bahnen. Fehlende Gleisangaben ergänzt der ÖBB-Sollfahrplan direkt. | Trainboard, soweit die Bahnhofskennung und Fahrt bestätigt sind |
-| FlixBus in allen fünf Städten | Betreiber-GTFS von FlixBus France | GTFS-RT direkt von FlixBus. Trainboard springt ein, wenn dafür keine aktuelle Prognose am Halt verfügbar ist. |
+| FlixBus in allen fünf Städten | Betreiber-GTFS von FlixBus France | GTFS-RT direkt von FlixBus. Trainboard kann fehlende Prognosen einzelner Fahrten am Halt ergänzen. Eine aktuelle Direktprognose hat Vorrang. |
 | Innsbrucker Bus und Tram | VVT-Fahrplandaten einschließlich IVB, über Transitous bereitgestellt | Trainboard mit VVT- und IVB-Prognosen |
 | Salzburger Stadtverkehr | Bestehender Transitous-Fahrplan | Verfügbare Prognosen für OBus-Fahrten der Salzburg AG, bei Bedarf über Trainboard |
 
@@ -13,9 +13,9 @@ Die Tafel zeigt die 12 nächsten Abfahrten. Datum und Uhrzeit entsprechen der Ze
 
 ## Eigene Tafeln und Fahrtdetails
 
-Unter **Abfahrten filtern → Betreiber** lassen sich mehrere Unternehmen auswählen. Die Tafel zeigt dann Fahrten eines der ausgewählten Unternehmen, die auch zu den Filtern für Linie und Ziel passen. Ohne Auswahl sind alle Betreiber sichtbar. Die Auswahl gilt für die jeweilige Station und kann auch in eigenen Tafeln mitgespeichert werden.
+Unter **Abfahrten filtern → Betreiber** lassen sich mehrere Unternehmen auswählen. Die Tafel zeigt dann Fahrten eines der ausgewählten Unternehmen, die auch zu den Filtern für Linie und Ziel passen. Ohne Auswahl sind alle Betreiber sichtbar. Pro Station sind bis zu fünf Linien oder Zugnummern und fünf Ziele oder Zwischenhalte möglich. Die Eingabe nimmt durch Kommas getrennte Werte an, etwa `S1, S2`. Innerhalb einer Gruppe genügt jeweils ein Treffer. Zwischen Gruppen müssen alle aktiven Filter zutreffen. Die Auswahl gilt für die jeweilige Station und kann auch in eigenen Tafeln mitgespeichert werden.
 
-Unter **Abfahrtstafel → Eigene Tafeln** lassen sich benannte Tafeln mit bis zu sechs Stationseinträgen speichern. Jeder Eintrag kann Stadtverkehr, Bahn oder Fernbus zeigen. Die Filter für Linie, Zugnummer und Ziele gelten pro Eintrag. Stationen sind über Suche oder Karte auswählbar. Linien und Ziele erscheinen erst nach Auswahl der Station. Mehrere Ziele können einzeln ausgewählt werden. Bei Bahn und FlixBus berücksichtigt Foama auch planmäßige Zwischenhalte zum Aussteigen. Für Live-Fahrten ohne bekannte Haltefolge ist das gemeldete Ziel durchsuchbar.
+Unter **Abfahrtstafel → Eigene Tafeln** lassen sich benannte Tafeln mit bis zu sechs Stationseinträgen speichern. Jeder Eintrag kann Stadtverkehr, Bahn oder Fernbus zeigen. Die Filter für Linie, Zugnummer und Ziele gelten pro Eintrag. Ansicht, Karte und Stationsauswahl verwenden das aktive Stadtprofil. Gespeicherte Einträge anderer Städte erscheinen nach dem entsprechenden Stadtwechsel wieder. Stationen sind über Suche oder Karte auswählbar. Mehrere Linien oder Zugnummern und Ziele können nach Auswahl der Station gewählt werden. Bei Bahn und FlixBus berücksichtigt Foama auch planmäßige Zwischenhalte zum Aussteigen. Für Live-Fahrten ohne bekannte Haltefolge ist das gemeldete Ziel durchsuchbar.
 
 **Alle Abfahrten** zeigt die nächsten Fahrten der ausgewählten Stationen chronologisch in einer Liste mit Abfahrtsort. Erneutes Antippen führt zurück zur Ansicht pro Station.
 

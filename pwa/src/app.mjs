@@ -18,7 +18,7 @@ import {MODE_CHOICES,modeButtonMarkup,compactFiltersMarkup,bindModeToggles,bindL
 import {applyDepartureDisplay,createThemeController} from './theme.mjs?v=0.12.18';
 import {favoriteEntries,groupFavoriteEntries,moveFavoriteStation,removeFavoriteStation,addStationFavorite,favoriteDistanceText,favoriteStopIds} from './favorite-state.mjs?v=0.12.18';
 import {openStationFavoritePicker} from './favorite-picker.mjs?v=0.12.18';
-import {connectionsAtStation} from './station-search.mjs?v=0.13.9';
+import {connectionsAtStation} from './station-search.mjs?v=0.14.0';
 import {createLocationController,locationMessage} from './location.mjs?v=0.12.18';
 import {updateLocation,locationSnapshot,positionAgeText} from './location-state.mjs?v=0.12.18';
 import {MODE_LABELS,stationLines,stationPriority,stationQueryIncomplete,stationMatchesModes,selectStopIds,enrichStops,nearbyMapStops} from './station-catalog.mjs?v=0.12.18';
@@ -29,13 +29,13 @@ import {createAddressLookup} from './address-index.mjs?v=0.12.18';
 import {googleMapsLocation,googleMapsWalk,openStreetMapWalk} from './map-links.mjs?v=0.12.18';
 import {mountPublicPlaceMarkers,publicPlaceKinds,publicPlaceLabel,showNearbyPublicPlaces} from './public-places.mjs?v=0.12.18';
 import {updateTrafficCache,readTrafficCache,saveTrafficCache,mergeTrafficCaches,TRAFFIC_STORAGE_KEY,noticePriorityGroups,trafficAtStation,affectedNoticeLines} from './traffic-info.mjs?v=0.12.18';
-import {createDebugging} from './debugging.mjs?v=0.13.9&r=2';
+import {createDebugging} from './debugging.mjs?v=0.14.0&r=2';
 import {DEFAULTS,MAX_STOP_IDS,mergeSettings,parseWlStopsCsv,parseWlMonitors,normalizeApiDate,modeFromWl,badnerBahnRoute,withinRadius,haversineMeters,walkingMinutes,reachability,countdownMinutes,availableDeparts,railDepartures,dedupeFavorites,favoriteKey,favoriteMatches} from './core.mjs?v=0.12.18';
 import {mergeObservedLines,evidenceForStation} from './line-evidence.mjs?v=0.12.18';
 import {getCatalogue,putCatalogue} from './storage.mjs?v=0.12.18';
 import {departureAtStation,connectionDepartures,connectionRequestIds,lineHasCurrentDeparture,createConnectionNavigation,connectionUrlTarget} from './connection-detail.mjs?v=0.12.18';
 import {createStationVehiclePanel} from './vehicle-strip.mjs?v=0.12.18';
-import {createDepartureBoard} from './departure-board.mjs?v=0.13.9';
+import {createDepartureBoard} from './departure-board.mjs?v=0.14.0';
 const $=id=>document.getElementById(id), escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let notifications=null;
 const warningUi=createWarningPanel($('warningPanel'));
@@ -43,13 +43,13 @@ const timetable=createTimetable();
 let plannedDepartures=[],scheduleRequest=null,regionalRequest=null,regionalRetry=0,regionalCycle=0;const cityLoads=new Map();
 let walkingMatrixRequest=null,nearbyPinMap=null,nearbyPinRadius=null,renderNearbyPinStations=null,nearbyPinGeneration=0;
 let renderNearbyPinPlaces;
-const appUpdates=createAppUpdates({version:'0.13.9'});
+const appUpdates=createAppUpdates({version:'0.14.0'});
 const keys={settings:'foama.settings.v1',favorites:'foama.favorites.v1',stops:'foama.stops.v1',rail:'foama.rail.v1',departures:'foama.departures.v1',lines:'foama.stationLines.v1'};
 function datasetDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(Error('IndexedDB fehlt'));const request=indexedDB.open('foama-wien',1);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('datasets'))db.createObjectStore('datasets');};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
 async function datasetGet(key){let db;try{db=await datasetDB();return await new Promise((resolve,reject)=>{const tx=db.transaction('datasets','readonly'),request=tx.objectStore('datasets').get(key);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error);});}catch{return null;}finally{db?.close();}}
 async function datasetPut(key,value){const db=await datasetDB();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('datasets','readwrite');tx.objectStore('datasets').put(value,key);tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error);});}finally{db.close();}}
 function retrieve(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
-const state={settings:mergeSettings(retrieve(keys.settings,{})),favorites:dedupeFavorites(retrieve(keys.favorites,[])),stops:[],rail:null,position:null,manual:false,nearby:[],expanded:new Set(),departures:[],fetchError:'',locationError:'',routes:new Map(),lastWlFetch:0,lastRefresh:null,watchId:null,timer:null,renderTimer:null,fetchLock:false,mode:'',transfer:null,config:{apiBase:'',version:'0.13.9'},idleMode:false,stopsUnavailable:false,lastQueryKey:'',nextFetchTimer:null,lastRouteAt:0,lastWlData:[],map:null,liveSource:'auto'};
+const state={settings:mergeSettings(retrieve(keys.settings,{})),favorites:dedupeFavorites(retrieve(keys.favorites,[])),stops:[],rail:null,position:null,manual:false,nearby:[],expanded:new Set(),departures:[],fetchError:'',locationError:'',routes:new Map(),lastWlFetch:0,lastRefresh:null,watchId:null,timer:null,renderTimer:null,fetchLock:false,mode:'',transfer:null,config:{apiBase:'',version:'0.14.0'},idleMode:false,stopsUnavailable:false,lastQueryKey:'',nextFetchTimer:null,lastRouteAt:0,lastWlData:[],map:null,liveSource:'auto'};
 Object.assign(state,{locationData:{},locationPhase:'ready',locationInfo:{phase:'ready'},nearbyAnchor:null,addressLookup:null,bundledStops:[],learnedLines:retrieve(keys.lines,{}),apiFailures:0,retryAt:0,batchCycle:0,queriedIds:new Set(),platformChecks:new Map(),positionMap:null});
 const themeControl=createThemeController({preference:state.settings.theme});
 applyDepartureDisplay(state.settings.departureDisplay);
@@ -118,7 +118,7 @@ const board = createDepartureBoard({
 function activeStops(){return state.stops.filter(stop=>stopCity(stop)===state.cityProfile.id);}
 async function ensureCityStops(city){if(city==='wien'||state.stops.some(s=>s.city===city))return;if(!cityLoads.has(city))cityLoads.set(city,loadCityCatalogue(city).then(stops=>{state.stops.push(...stops);}).catch(error=>{cityLoads.delete(city);throw error;}));await cityLoads.get(city);}
 function renderCity(){renderCityBrand(document,state.cityProfile);$('cityProfileStatus').textContent=state.cityProfile.name+' · '+(cityControl.preference()==='auto'?'Automatisch (Standard Wien)':'Manuell gewählt');for(const button of $('cityPreferences').querySelectorAll('[data-city-preference]'))button.setAttribute('aria-pressed',String(button.dataset.cityPreference===cityControl.preference()));$('cityCapabilities').textContent=state.cityProfile.id==='wien'?'Live-Daten mit unabhängigem Wiener Fahrplan-Fallback.':state.cityProfile.source+(state.cityProfile.id==='innsbruck'?'. Innsbruck ist in der Smartphone-PWA verfügbar.':'. Uhr-Unterstützung ab Version 0.7.0.');$('stopNames').innerHTML=activeStops().map(s=>`<option value="${escape(s.name)}"></option>`).join('');}
-async function switchCity(profile){cancelMonitor();state.cityProfile=profile;state.cityLoading=true;state.nearby=[];state.lastRefresh=null;state.regionalError='';favoriteMenus.close();if(state.focusedConnection)connectionNavigation.back();state.routes.clear();state.expanded.clear();renderCity();render();try{await ensureCityStops(profile.id);}catch{if(state.cityProfile.id===profile.id)state.regionalError='Haltestellen für diese Stadt sind gerade nicht verfügbar.';}if(state.cityProfile.id!==profile.id)return;state.cityLoading=false;renderCity();refreshNearby();void refreshDepartures();}
+async function switchCity(profile){cancelMonitor();state.cityProfile=profile;state.cityLoading=true;state.nearby=[];state.lastRefresh=null;state.regionalError='';favoriteMenus.close();if(state.focusedConnection)connectionNavigation.back();state.routes.clear();state.expanded.clear();board.changeCity();renderCity();render();try{await ensureCityStops(profile.id);}catch{if(state.cityProfile.id===profile.id)state.regionalError='Haltestellen für diese Stadt sind gerade nicht verfügbar.';}if(state.cityProfile.id!==profile.id)return;state.cityLoading=false;board.refreshFavorites();renderCity();refreshNearby();void refreshDepartures();}
 async function chooseCityPreference(value){
  value=cityPreference(value);const revision=state.cityChoiceRevision=(state.cityChoiceRevision||0)+1;
  try{localStorage.setItem(CITY_PREFERENCE,JSON.stringify(value));}catch{}
@@ -772,7 +772,7 @@ function bindEvents(){const persistDetails=e=>{const key=e.target.dataset?.persi
  });
  const clickView=e=>setView(e.currentTarget.id.toLowerCase().includes('fav')?'fav':'near');for(const id of ['tabNear','tabFav'])$(id).addEventListener('click',clickView);
   $('openDepartureBoard').addEventListener('click', () => board.show());
-  $('openRailBoard').addEventListener('click', () => board.show('rail', {city: state.cityProfile.id}));
+  $('openRailBoard').addEventListener('click', () => board.show('rail'));
   $('cityPreferences').addEventListener('click',event=>{const button=event.target.closest('[data-city-preference]');if(button)void chooseCityPreference(button.dataset.cityPreference);});
   $('settingsToggle').addEventListener('click',()=>{$('settings').showModal();void notifications?.refresh();});bindAppShare();bindPublicPlaces();
   $('toggleFilters').addEventListener('click',()=>{state.settings.filtersCollapsed=!state.settings.filtersCollapsed;saveSettings();configureFilters();});
@@ -841,7 +841,7 @@ function bindEvents(){const persistDetails=e=>{const key=e.target.dataset?.persi
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopActive();else{startActive();if($('nearbyPinDialog').open)void drawNearbyPinMap();if($('routeDialog').open&&state.routeStop)openRoute(state.routeStop);}});window.addEventListener('pagehide',stopActive);
 }
 async function prepareTransfer(){if(location.hash.includes('session='))location.replace('./transfer.html'+location.hash);}
-async function init(){try{const config=await fetchJson('./config.json?v=0.13.9');state.config={...state.config,...config};}catch{}configureUI();bindEvents();appUpdates.start();if(['debugging','settings'].some(key=>new URLSearchParams(location.search).has(key)))$('settings').showModal();
+async function init(){try{const config=await fetchJson('./config.json?v=0.14.0');state.config={...state.config,...config};}catch{}configureUI();bindEvents();appUpdates.start();if(['debugging','settings'].some(key=>new URLSearchParams(location.search).has(key)))$('settings').showModal();
   try{const baked=await fetchJson('./data/stops.json?v=0.12.18');state.stops=Array.isArray(baked.stops)?baked.stops:[];state.bundledStops=state.stops;}catch{}
   const storedStops=(await datasetGet('wl'))||retrieve(keys.stops,[]);if(storedStops.length)state.stops=[...state.stops.filter(s=>s.provider!=='wl'),...enrichStops(storedStops,state.bundledStops)];
   try{state.rail=(await datasetGet('rail'))||retrieve(keys.rail,null)||await fetchJson('./data/rail.json');if(state.rail?.stops)state.stops.push(...state.rail.stops);}catch{}
@@ -852,7 +852,7 @@ async function init(){try{const config=await fetchJson('./config.json?v=0.13.9')
   void fetchJson('./data/station-addresses.json?v=0.12.18').then(data=>{state.stationAddresses=data;renderStationAddress();}).catch(()=>{});
   void fetchJson('./data/streets.json?v=0.12.18').then(data=>{state.addressLookup=createAddressLookup(data);renderLocation();renderStationAddress();}).catch(()=>{state.addressLookup=()=>null;renderStationAddress();});
   for(const stop of state.stops.filter(s=>s.provider==='rail')){const departures=(state.rail?.departures||[]).filter(d=>(stop.platformIds||[stop.id.slice(5)]).includes(d.stop));stop.lines=[...new Map(departures.map(d=>[(d.mode||'regional')+'|'+d.route,{route:d.route,mode:d.mode||'regional'}])).values()];}
-  if(['#favoriten','#naehe'].includes(location.hash)){state.settings.view=location.hash==='#favoriten'?'fav':'near';saveSettings();}saveFavorites();const linkedConnection=connectionUrlTarget(location.search,state.stops);if(linkedConnection&&!window.history.state?.foamaConnection)connectionNavigation.open(linkedConnection,{replace:true});else connectionNavigation.sync();refreshNearby();await prepareTransfer();const boardLink=new URLSearchParams(location.search);if(boardLink.get('tafel')==='1'&&!document.querySelector('dialog[open]')&&!state.focusedConnection)board.show(boardLink.get('verkehr'),{city:boardLink.get('stadt'),station:boardLink.get('station')});if(usingDevicePosition()&&!state.focusedConnection&&!board.open)void locationControl.init();startActive();if(state.stopsUnavailable)msgStatus('Haltestellenkatalog fehlt · CSV importieren oder Serverdaten aktivieren',true);
+  if(['#favoriten','#naehe'].includes(location.hash)){state.settings.view=location.hash==='#favoriten'?'fav':'near';saveSettings();}saveFavorites();const linkedConnection=connectionUrlTarget(location.search,state.stops);if(linkedConnection&&!window.history.state?.foamaConnection)connectionNavigation.open(linkedConnection,{replace:true});else connectionNavigation.sync();refreshNearby();await prepareTransfer();const boardLink=new URLSearchParams(location.search);if(boardLink.get('tafel')==='1'&&!document.querySelector('dialog[open]')&&!state.focusedConnection)board.show(boardLink.get('verkehr'),{station:boardLink.get('station')});if(usingDevicePosition()&&!state.focusedConnection&&!board.open)void locationControl.init();startActive();if(state.stopsUnavailable)msgStatus('Haltestellenkatalog fehlt · CSV importieren oder Serverdaten aktivieren',true);
   notifications=createNotifications({getFavorites:()=>state.favorites,getStops:()=>state.stops,getJourneys:()=>retrieve('foama.journeyFavorites.v1',[])});
   if('serviceWorker'in navigator && location.protocol==='https:')navigator.serviceWorker.register('./sw.js').then(registration=>{appUpdates.setRegistration(registration);return notifications.init();}).catch(()=>notifications.init());
   else void notifications.init();

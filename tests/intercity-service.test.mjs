@@ -76,6 +76,37 @@ test('a failed live source leaves scheduled railway departures and an unknown st
  assert.ok(board.departures.every(row => row.source === 'gtfs' && !row.realtime));
 });
 
+test('rail boards resolve a station alias and only accept its named platform groups', async () => {
+ const station = catalogue.stations.find(item => item.name === 'Wien Handelskai');
+ const db = localD1();
+ const env = {DB:db, INTERCITY_CATALOG:catalogue, INTERCITY_DATA:async () => []};
+ const fetcher = async url => {
+  const {pathname,searchParams} = new URL(url);
+  if (pathname === '/api/at/stations') return Response.json({success:true,data:[
+   {id:'1292001',name:'Wien Handelskai Bahnhst (U)',type:'train_station',location:{latitude:station.lat,longitude:station.lon}},
+   {id:'8100000',name:'Wien Handelskai',type:'train_station',location:{latitude:station.lat+0.1,longitude:station.lon}},
+  ]});
+  assert.equal(pathname,'/api/at/departures');
+  assert.equal(searchParams.get('stationId'),'1292001');
+  const departure = (line,stationId,stationName) => ({
+   line, stationId, stationName, operator:'ÖBB', destination:'Wien Floridsdorf', vehicleType:'SUBURBAN',
+   realtime:true, scheduledTime:time(10), estimatedTime:time(11),
+  });
+  return Response.json({success:true,meta:{timestamp:time()},data:[
+   departure('S2','8101934','Wien Handelskai Bahnhst (Bahnsteige 1-2)'),
+   departure('S45','8101947','Wien Handelskai Bahnhst (Bahnsteige 11-12)'),
+   departure('S1','8100001','Wien Traisengasse Bahnhst (Bahnsteige 1-2)'),
+  ]});
+ };
+ try {
+  const query = new URLSearchParams({station:station.id});
+  const response = await intercityApi(new Request('https://alias-test.example/api/intercity/board?' + query),env,{now,cache:null,fetcher});
+  assert.equal(response.status,200);
+  const {departures} = await response.json();
+  assert.deepEqual(departures.map(({route,source}) => [route,source]),[['S2','trainboard'],['S45','trainboard']]);
+ } finally { db.close(); }
+});
+
 test('Salzburg live data requires the OBus operator and exact stop; old and schedule-only data stay unlabelled', async () => {
  const db = localD1();
  const stationId = regionalStationId('at:45:50002');
@@ -133,6 +164,41 @@ test('FlixBus matches the direct prediction by trip, service day and exact board
  assert.equal(mergeBoardRows([merged[0]], [{...base, source:'trainboard', realtime:time(12), actual:time(12)}])[0].source,'flix-rt');
 });
 
+test('a coach board supplements individual FlixBus forecasts with Trainboard and keeps uncovered trips on schedule', async () => {
+ const station = catalogue.stations.find(item => item.kind === 'coach' && item.city === 'wien' && item.providerId);
+ const strings = ['123','N456','789','Graz','','direct-trip','alpha','coach','FlixBus'];
+ const slice = {days:[['20261126', now/1000]], calendar:['1'], strings,
+  stations:{[station.id]:[0,1,2].map(i => [0,600+i*600,i,3,4,i === 0 ? 5 : 4,6,2,7,8])}};
+ const descriptor = [...string(1,'direct-trip'), ...string(3,'20261126')];
+ const stop = [...integer(1,2), ...message(3,integer(1,60)), ...string(4,'alpha')];
+ const tripUpdate = [...message(1,descriptor), ...message(2,stop)];
+ const bytes = Uint8Array.from([...message(1,integer(3,now/1000)), ...message(2,message(3,tripUpdate))]);
+ const bus = (line, offset, vehicleType) => ({
+  line, stationId:station.providerId, operator:'FlixBus', destination:'Graz', vehicleType, realtime:true,
+  scheduledTime:time(offset), estimatedTime:time(offset+5),
+ });
+ const db = localD1(), requests = [];
+ const env = {DB:db, INTERCITY_CATALOG:catalogue, INTERCITY_DATA:async () => [slice]};
+ const fetcher = async url => {
+  const path = new URL(url).pathname;
+  requests.push(path);
+  if (path.endsWith('/trip-update')) return new Response(bytes);
+  assert.equal(path,'/api/flixbus/departures');
+  return Response.json({success:true, meta:{timestamp:time()},
+   data:[bus('123',10,'BUS'),bus('N456',20,'NIGHT_BUS')]});
+ };
+ try {
+  const query = new URLSearchParams({station:station.id});
+  const response = await intercityApi(new Request('https://coach-test.example/api/intercity/board?' + query),env,{now,cache:null,fetcher});
+  assert.equal(response.status,200);
+  assert.equal(requests.length,2);
+  const {departures} = await response.json();
+  assert.deepEqual(departures.map(({route,source,realtime}) => [route,source,realtime]), [
+   ['123','flix-rt',time(11)], ['N456','trainboard',time(25)], ['789','gtfs',null],
+  ]);
+ } finally { db.close(); }
+});
+
 test('destination filtering searches scheduled intermediate stops before trimming a busy board', async () => {
  const station = catalogue.stations.find(item => item.name === 'Wien Siemensstraße' && item.kind === 'rail');
  const tables = await Promise.all(['rail-wien-2026','rail-wien-2027'].map(timetable));
@@ -155,8 +221,9 @@ test('Siemensstraße serves timetable-only boards and choice lists independently
  const db = localD1();
  const env = {DB: db, INTERCITY_CATALOG: catalogue, INTERCITY_DATA: async () => tables};
  const options = {now, cache: null, fetcher: async () => assert.fail('Timetable and alternatives must be independent of providers')};
- function request(view, line = '') {
-  const query = new URLSearchParams({station:id, ansicht:view, linie:line});
+ function request(view, ...lines) {
+  const query = new URLSearchParams({station:id, ansicht:view});
+  for (const line of lines) query.append('linie', line);
   return intercityApi(new Request('https://board-test.example/api/intercity/board?' + query),env,options);
  }
  try {
@@ -169,6 +236,14 @@ test('Siemensstraße serves timetable-only boards and choice lists independently
   assert.ok(names.lines.includes('S1'));
   assert.ok(names.destinations.includes('Wien Praterstern'));
   assert.ok(names.destinations.some(name=>name.startsWith('Gänserndorf')));
+  const multiple = await request('fahrplan','S1','S2');
+  const multiRows = (await multiple.json()).departures;
+  assert.deepEqual([...new Set(multiRows.map(row=>row.lineName))].sort(),['S1','S2']);
+  const pair = await request('auswahl','S1','S2');
+  const pairNames = (await pair.json()).destinations;
+  assert.ok(pairNames.includes('Wien Praterstern'));
+  assert.ok(pairNames.some(name=>name.startsWith('Mistelbach')));
+  assert.equal((await request('fahrplan','S1','S2','S3','S4','S5','S6')).status,400);
   assert.equal((await db.prepare("SELECT SUM(count) AS n FROM foama_journey_budget WHERE kind='trainboard'").first()).n,null);
  } finally { db.close(); }
 });

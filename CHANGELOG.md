@@ -1,3 +1,9 @@
+## PWA 0.14.0 · Stadtprofil, Mehrfachfilter und Live-Abfahrten · 27.11.2026
+
+- Favoriten-, Bahn-, Fernbus- und eigene Tafeln verwenden das in den PWA-Einstellungen gewählte Stadtprofil.
+- Pro Tafel oder Stationseintrag können bis zu fünf Linien oder Zugnummern und fünf Ziele oder Zwischenhalte kombiniert werden.
+- Bahnprognosen erhalten mehr Zeit zum Laden. Für einzelne FlixBus-Fahrten ohne Prognose ergänzt Trainboard den Fahrplan. Bei fehlender Prognose bleibt die Sollzeit sichtbar.
+
 ## PWA 0.13.9 · Fahrtdetails mit Abfahrtszeit und Halteverlauf · 27.11.2026
 
 Im Fahrtdetail stehen Linie und Ziel über einem kompakten Abfahrtsblock mit Steig oder Gleis. Drei folgende Halte sind direkt sichtbar. Weitere lassen sich aufklappen. Planzeit und Prognose teilen sich bei gleicher Uhrzeit eine Anzeige.

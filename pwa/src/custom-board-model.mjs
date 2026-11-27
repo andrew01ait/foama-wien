@@ -1,10 +1,12 @@
-import {boardFilters, boardOperatorKey} from './board-filters.mjs?v=0.13.8';
+import {boardFilters, boardLineFilters, boardOperatorKey} from './board-filters.mjs?v=0.14.0';
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
 
 const key = 'foama.customBoards.v1';
 export const MAX_BOARDS = 12;
 export const MAX_STATIONS = 6;
 const string = (value, limit) => typeof value === 'string' ? value.trim().slice(0, limit) : '';
+
+export const boardStationsForCity = (board, city) => board?.stations.filter(entry => entry.city === city) || [];
 
 export function boardPoint(value) {
  if (!Number.isFinite(value?.lat) || !Number.isFinite(value?.lon) || Math.abs(value.lat) > 90 || Math.abs(value.lon) > 180) return null;
@@ -40,6 +42,7 @@ export function writeCustomBoards(store, boards, selected) {
 }
 
 export const boardQueryKey = entry => JSON.stringify([
- entry.id, entry.line.toLowerCase(), entry.destinations.map(name => name.toLowerCase()).sort(),
+ entry.id, boardLineFilters(entry.line).map(line => line.toLowerCase().replace(/\s+/g,'')).sort(),
+ entry.destinations.map(name => name.toLowerCase()).sort(),
  (entry.operators || []).map(boardOperatorKey).sort(),
 ]);

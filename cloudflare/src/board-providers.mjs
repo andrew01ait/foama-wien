@@ -3,6 +3,7 @@ import {reserveJourneyRequest} from './journey-service.mjs';
 const TRAINBOARD = 'https://prod.cuzimmartin.dev/api';
 const USER_AGENT = 'foama-wien (+https://foama-wien.endruuu.chatgpt.site)';
 const pending = new Map();
+export const TRAINBOARD_WINDOW_MINUTES = 180;
 
 export async function boardCache() {
  try { return await caches.open('foama-provider-boards-v1'); }
@@ -30,8 +31,8 @@ export async function cachedBoard(cache, key, now, seconds, load) {
  finally { if (pending.get(key) === result) pending.delete(key); }
 }
 
-export async function providerBytes(url, fetcher, {accept = 'application/json', maxBytes = 1_500_000} = {}) {
- const signal = AbortSignal.timeout(5000);
+export async function providerBytes(url, fetcher, {accept = 'application/json', maxBytes = 1_500_000, timeoutMs = 5000} = {}) {
+ const signal = AbortSignal.timeout(timeoutMs);
  const reply = await fetcher(url, {headers: {Accept: accept, 'User-Agent': USER_AGENT}, redirect: 'manual', signal});
  if (!reply.ok || !reply.body) {
   await reply.body?.cancel().catch(() => {});
@@ -61,10 +62,10 @@ export async function providerBytes(url, fetcher, {accept = 'application/json', 
  return bytes;
 }
 
-export async function trainboard(path, params, {fetcher, env, now}) {
+export async function trainboard(path, params, {fetcher, env, now, timeoutMs}) {
  if (!await reserveJourneyRequest(env.DB, {kind: 'trainboard', now})) return null;
  const url = TRAINBOARD + path + '?' + new URLSearchParams(params);
- const data = JSON.parse(new TextDecoder().decode(await providerBytes(url, fetcher)));
+ const data = JSON.parse(new TextDecoder().decode(await providerBytes(url, fetcher, {timeoutMs})));
  if (data?.success !== true || !Array.isArray(data.data) || data.meta?.maintenance) return null;
  return data;
 }
@@ -75,6 +76,7 @@ export const normalizedName = value => str(value, 250).toLowerCase().replace(/ß
  .replace(/\b(vienna|salzburg south)\b/g, match => match === 'vienna' ? 'wien' : 'salzburg sud')
  .replace(/\b(hbf|central station)\b/g, 'hauptbahnhof')
  .replace(/\b(bahnhof|bahnhst|bahnhaltestelle|oebb|obbbf)\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const railStationName = value => normalizedName(str(value, 250).replace(/\s*\((?:[su](?:\s+[su])*|bahnsteige?\b[^)]*)\)\s*$/i, ''));
 
 export function regionalStationId(ifopt) {
  const match = /^at:(\d{2}):(\d{1,5})$/.exec(ifopt);
@@ -97,7 +99,7 @@ function exactStation(row, id) {
 }
 
 function asMode(row, kind) {
- if (kind === 'coach') return row.vehicleType === 'BUS' ? 'coach' : null;
+ if (kind === 'coach') return ['BUS','NIGHT_BUS','COACH'].includes(row.vehicleType) ? 'coach' : null;
  if (kind === 'rail') {
   const type = row.vehicleType, product = row.metadata?.product;
   if (['SUBURBAN','REGIONAL_RAIL','LONG_DISTANCE','HIGHSPEED_RAIL','NIGHT_RAIL','REGIONAL','TRAIN'].includes(type) ||
@@ -117,14 +119,16 @@ function railClass(row) {
  return '';
 }
 
-export function realtimeBoard(payload, {stationId, kind, now}) {
+export function realtimeBoard(payload, {stationId, stationName, kind, now}) {
  const at = Date.parse(payload?.meta?.timestamp);
  if (!Number.isFinite(at) || now - at > 180_000 || at > now + 60_000 || !Array.isArray(payload?.data)) return [];
  const departures = [];
+ const alias = kind === 'rail' ? railStationName(stationName) : '';
  for (const row of payload.data.slice(0, 180)) {
   const mode = asMode(row, kind);
   const cancelled = row.cancelled === true;
-  if (!mode || !exactStation(row, stationId) || row.realtime !== true && !cancelled) continue;
+  if (!mode || row.realtime !== true && !cancelled) continue;
+  if (!exactStation(row, stationId) && (!alias || railStationName(row.stationName) !== alias)) continue;
   const scheduled = asDate(row.scheduledTime);
   const realtime = !cancelled && asDate(row.estimatedTime);
   const actual = realtime || scheduled;
@@ -148,12 +152,14 @@ export function realtimeBoard(payload, {stationId, kind, now}) {
 export async function fallbackBoard(kind, stationId, options) {
  const paths = ({rail: ['/at'], coach: ['/flixbus'], salzburg: ['/at/salzburg'], innsbruck: ['/at/vvt', '/at/innsbruck']})[kind];
  if (!paths || !stationId) return [];
- const {cache, origin, now} = options;
- const key = new URL('/_cache/trainboard-v2/' + kind + '/' + encodeURIComponent(stationId), origin).href;
+ const {cache, origin, now, stationName} = options;
+ const key = new URL('/_cache/trainboard-v3/' + kind + '/' + encodeURIComponent(stationId), origin).href;
  return await cachedBoard(cache, key, now, 45, async () => {
   for (const path of paths) {
-   const payload = await trainboard(path + '/departures', {stationId, limit: '120', duration: '180'}, options).catch(() => null);
-   const rows = realtimeBoard(payload, {stationId, kind, now});
+   const payload = await trainboard(path + '/departures', {
+    stationId, limit:'120', duration:String(TRAINBOARD_WINDOW_MINUTES),
+   }, options).catch(() => null);
+   const rows = realtimeBoard(payload, {stationId, stationName, kind, now});
    if (rows.length) return rows;
   }
   return [];
@@ -192,12 +198,13 @@ export function mergeBoardRows(scheduledRows, updates) {
 export async function resolveRailId(station, options) {
  if (station.providerId) return station.providerId;
  const {cache, origin, now} = options;
- const key = new URL('/_cache/trainboard-rail-identity-v1/' + encodeURIComponent(station.id), origin).href;
+ const key = new URL('/_cache/trainboard-rail-identity-v2/' + encodeURIComponent(station.id), origin).href;
  return cachedBoard(cache, key, now, 86_400, async () => {
   const envelope = await trainboard('/at/stations', {query: station.name, limit: '40'}, options);
-  const name = normalizedName(station.name);
-  const candidates = (envelope?.data || []).filter(row => row.type === 'train_station' &&
-   normalizedName(row.name) === name && /^\d{5,9}$/.test(row.id) &&
+  if (!envelope) return null;
+  const name = railStationName(station.name);
+  const candidates = envelope.data.filter(row => row.type === 'train_station' &&
+   railStationName(row.name) === name && /^\d{5,9}$/.test(row.id) &&
    Math.hypot((row.location?.latitude - station.lat) * 111.2, (row.location?.longitude - station.lon) * 75) < .7);
   // The public station directory can return several aliases for a single stop.
   const evas = [...new Set(candidates.filter(row => /^81\d{5}$/.test(row.id)).map(row => row.id))];

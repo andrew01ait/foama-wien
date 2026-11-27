@@ -1,5 +1,5 @@
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
-import {boardFilters, boardOperators, intercityBoardUrl} from './board-filters.mjs?v=0.13.8';
+import {boardFilters, boardOperators, intercityBoardUrl} from './board-filters.mjs?v=0.14.0';
 import {boardOperator} from './board-identity.mjs?v=0.13.8';
 import {createOperatorPicker} from './board-operator-picker.mjs?v=0.13.8';
 import {intercityRows, option} from './board-cards.mjs?v=0.13.9';
@@ -8,6 +8,7 @@ import {normalizedStationName, searchStations} from './station-search.mjs?v=0.13
 const storageKey = 'foama.fernverkehr.tafel.v1.';
 const typicalStation = {rail: /Hauptbahnhof$/, coach: /Erdberg|Girardigasse|Südbahnstraße|Wissensturm|Salzburg Süd/};
 export const BOARD_REFRESH_MS = 60_000;
+export const BOARD_REQUEST_TIMEOUT_MS = 16_000;
 let catalogueRequest;
 
 export function boardKind(value) {
@@ -47,7 +48,7 @@ export async function fetchIntercityBoard(id, filters, signal, {onSchedule, fetc
   return data;
  }, () => null);
  try {
-  const data = await requestBoard(id, filters, '', AbortSignal.any([signal, AbortSignal.timeout(9500)]), fetcher);
+  const data = await requestBoard(id, filters, '', AbortSignal.any([signal, AbortSignal.timeout(14_500)]), fetcher);
   return data;
  } catch (error) {
   const data = !signal.aborted && (timetable ? await timetable : await requestBoard(id, filters, 'fahrplan', signal, fetcher).catch(() => null));
@@ -64,7 +65,6 @@ export function addFilterSummary(filters) {
 export function createIntercityBoard({dialog, getCity, onSelection, setSettings, renderCards, store = globalThis.localStorage}) {
  const document = dialog.ownerDocument;
  const panel = dialog.querySelector('#intercityFilter');
- const cityPicker = dialog.querySelector('#intercityCity');
  const stationPicker = dialog.querySelector('#intercityStation');
  const stationSearch = dialog.querySelector('#intercityStationSearch');
  const stationMatches = dialog.querySelector('#intercityStationMatches');
@@ -79,7 +79,6 @@ export function createIntercityBoard({dialog, getCity, onSelection, setSettings,
  let kind, city, catalogue, results, controller, station, nextCheck = 0, loading = 0, failed = false;
  let stations = [], matches = [], operators = [];
  let filters = boardFilters();
- cityPicker.innerHTML = Object.values(CITY_PROFILES).map(profile => option(profile.name, profile.id)).join('');
 
  function savedStation() {
   try { return store.getItem(storageKey + kind + '.' + city); }
@@ -148,7 +147,7 @@ export function createIntercityBoard({dialog, getCity, onSelection, setSettings,
  }
  async function refresh(now) {
   const current = controller = new AbortController();
-  const timeout = setTimeout(() => current.abort(), 13_000);
+  const timeout = setTimeout(() => current.abort(), BOARD_REQUEST_TIMEOUT_MS);
   nextCheck = now + BOARD_REFRESH_MS;
   try {
    const onSchedule = results ? undefined : data => {
@@ -196,11 +195,6 @@ export function createIntercityBoard({dialog, getCity, onSelection, setSettings,
   if (!catalogue) void loadCatalog();
   else render(Date.now());
  });
- cityPicker.addEventListener('change', () => {
-  city = cityPicker.value;
-  if (catalogue) updateStations();
-  else void loadCatalog();
- });
  stationSearch.addEventListener('input', filterStations);
  stationSearch.addEventListener('keydown', event => {
   if (event.key !== 'Enter' || event.isComposing || !matches.length) return;
@@ -247,8 +241,7 @@ export function createIntercityBoard({dialog, getCity, onSelection, setSettings,
   kind = value;
   panel.hidden = false;
   feedback.hidden = false;
-  city = Object.hasOwn(CITY_PROFILES, options.city) ? options.city : city || getCity();
-  cityPicker.value = city;
+  city = getCity();
   failed = false;
   if (catalogue) updateStations(options.station);
   else {

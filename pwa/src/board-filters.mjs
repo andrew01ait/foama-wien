@@ -3,6 +3,8 @@ import {boardOperator} from './board-identity.mjs?v=0.13.8';
 const text = (value, max = 90) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 
 export const MAX_BOARD_OPERATORS = 24;
+export const MAX_BOARD_LINES = 5;
+export const MAX_BOARD_LINE_LENGTH = 40;
 const operatorOrder = new Intl.Collator('de-AT');
 export const boardOperatorKey = value => text(value).normalize('NFKC').toLowerCase();
 
@@ -17,10 +19,26 @@ export function boardOperators(names = []) {
  return [...labels.values()].sort(operatorOrder.compare);
 }
 
+const lineKey = value => text(value).toLowerCase().replace(/^(flixbus|stadtbus|regionalbus)\s+/, '').replace(/\s+/g, '');
+
+export function boardLineFilters(value, limit = MAX_BOARD_LINES) {
+ const entries = Array.isArray(value) ? value : [value];
+ const lines = new Map();
+ for (const entry of entries) {
+  if (typeof entry !== 'string') continue;
+  for (const item of entry.split(',')) {
+   const line = text(item, MAX_BOARD_LINE_LENGTH), key = lineKey(line);
+   if (key && !lines.has(key)) lines.set(key, line);
+   if (lines.size >= limit) return [...lines.values()];
+  }
+ }
+ return [...lines.values()];
+}
+
 export function boardFilters(line, destinations, operators) {
  const names = typeof destinations === 'string' ? destinations.split(',') : Array.isArray(destinations) ? destinations : [];
  const selected = Array.isArray(operators) ? boardOperators(operators) : [];
- return {line: text(line, 40), destinations: [...new Set(names.map(name => text(name)).filter(Boolean))].slice(0, 5),
+ return {line: boardLineFilters(line).join(', '), destinations: [...new Set(names.map(name => text(name)).filter(Boolean))].slice(0, 5),
   ...(selected.length ? {operators:selected} : {})};
 }
 
@@ -31,23 +49,22 @@ export function stationWords(value) {
   .replace(/\b(bahnhof|bahnhst|bahnhaltestelle)\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-const lineKey = value => text(value).toLowerCase().replace(/^(flixbus|stadtbus|regionalbus)\s+/, '').replace(/\s+/g, '');
-
 export function matchesBoardFilters(row, {line, destinations, operators}, station) {
  if (operators?.length) {
   const key = boardOperatorKey(boardOperator(row, station));
   if (!key || !operators.some(name => boardOperatorKey(name) === key)) return false;
  }
- if (line) {
-  const key = lineKey(line);
+ const selectedLines = boardLineFilters(line);
+ if (selectedLines.length) {
   const lines = [row.route, row.lineName, row.scheduledRoute];
   if (row.mode === 'rail') lines.push(row.number);
   const keys = lines.filter(Boolean).map(lineKey);
-  const railCategory = row.mode === 'rail' && /^[a-z]+$/i.test(key) &&
-   keys.some(value => new RegExp('^' + key + '[0-9]').test(value));
-  const trainNumber = row.mode === 'rail' && /^\d+$/.test(key) &&
-   keys.some(value => /[a-z](\d+)$/.exec(value)?.[1] === key);
-  if (!keys.includes(key) && !railCategory && !trainNumber) return false;
+  const matches = selectedLines.map(lineKey).some(key =>
+   keys.includes(key) || row.mode === 'rail' && (
+    /^[a-z]+$/i.test(key) && keys.some(value => value.startsWith(key) && /^\d/.test(value.slice(key.length))) ||
+    /^\d+$/.test(key) && keys.some(value => /[a-z](\d+)$/.exec(value)?.[1] === key)
+   ));
+  if (!matches) return false;
  }
  if (!destinations.length) return true;
  const stops = [row.towards, ...(row.calls || []), ...(row.via || [])].map(name => ' ' + stationWords(name) + ' ');
@@ -59,7 +76,7 @@ export function matchesBoardFilters(row, {line, destinations, operators}, statio
 
 export function intercityBoardUrl(station, filters = boardFilters(), view = '') {
  const query = new URLSearchParams({station});
- if (filters.line) query.set('linie', filters.line);
+ for (const line of boardLineFilters(filters.line)) query.append('linie', line);
  if (view) query.set('ansicht', view);
  for (const destination of filters.destinations) query.append('ziel', destination);
  for (const operator of filters.operators || []) query.append('betreiber', operator);
