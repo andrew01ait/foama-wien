@@ -1,8 +1,8 @@
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
-import {boardFilters, boardOperators, intercityBoardUrl} from './board-filters.mjs?v=0.15.0';
-import {boardOperator} from './board-identity.mjs?v=0.15.0';
-import {createOperatorPicker} from './board-operator-picker.mjs?v=0.15.0';
-import {intercityRows, option} from './board-cards.mjs?v=0.15.0';
+import {boardFilters, boardOperators, intercityBoardUrl} from './board-filters.mjs?v=0.15.1';
+import {boardOperator} from './board-identity.mjs?v=0.15.1';
+import {createOperatorPicker} from './board-operator-picker.mjs?v=0.15.1';
+import {intercityRows, option} from './board-cards.mjs?v=0.15.1';
 import {normalizedStationName, searchStations} from './station-search.mjs?v=0.13.8';
 
 const storageKey = 'foama.fernverkehr.tafel.v1.';
@@ -14,13 +14,14 @@ let catalogueRequest;
 export function boardKind(value) {
  if (value === 'rail' || value === 'bahn') return 'rail';
  if (value === 'coach' || value === 'fernbus') return 'coach';
+ if (value === 'local' || value === 'stadtverkehr') return 'local';
  if (value === 'custom' || value === 'eigen') return 'custom';
  return 'favorites';
 }
 
 export function loadIntercityCatalogue() {
  return catalogueRequest ||= (async () => {
-  const response = await fetch('./data/intercity/stations.json?v=0.15.0', {credentials: 'omit'});
+  const response = await fetch('./data/intercity/stations.json?v=0.15.1', {credentials: 'omit'});
   if (!response.ok) throw Error('Stationsliste konnte nicht geladen werden.');
   const data = await response.json();
   if (!Array.isArray(data.stations)) throw Error('Stationsliste unvollständig.');

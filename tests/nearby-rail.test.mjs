@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFile} from 'node:fs/promises';
-import {createNearbyRail, nearbyRailMarkup, nearRailStations, railLocalId, railPreview} from '../pwa/src/nearby-rail.mjs';
+import {createNearbyRail, nearbyRailMarkup, nearRailStations, railLocalId, railPreview, railPreviewPage} from '../pwa/src/nearby-rail.mjs';
 
 const catalog = JSON.parse(await readFile(new URL('../pwa/data/intercity/stations.json', import.meta.url))).stations;
 const siemens = catalog.find(row => row.name === 'Wien Siemensstraße');
@@ -25,7 +25,10 @@ test('nearby rail shows up to three ordered local departures and queries zero ti
   const time = new Date(now+(index+1)*60_000).toISOString();
   return {route,mode:'rail',towards:'Wien',scheduled:time,actual:time,source:'gtfs'};
  });
- assert.deepEqual(railPreview({departures},['regional','sbahn'],now).map(row=>row.departure.route),['S1','R 501','S2']);
+ departures.push({...departures[0],route:'WB',operator:'WESTbahn',serviceClass:'regional'});
+ const rows = railPreview({departures},['regional','sbahn'],now);
+ assert.deepEqual(railPreviewPage(rows).rows.map(row=>row.departure.route),['S1','R 501','S2']);
+ assert.deepEqual(railPreviewPage(rows,2).rows.map(row=>row.departure.route),['S3']);
  const hbf = catalog.find(row=>row.name==='Wien Hauptbahnhof'&&row.kind==='rail');
  const queries = [];
  const rail = createNearbyRail({onChange(){},loadCatalogue:async()=>catalog,
@@ -42,5 +45,35 @@ test('nearby rail shows up to three ordered local departures and queries zero ti
  rail.renderData({...input,settings:{modes:{sbahn:true},radius:100}});
  await new Promise(setImmediate);
  assert.deepEqual(queries.map(([id,f])=>[id,f.railClasses]),[[hbf.id,['sbahn']]]);
+ rail.pause();
+});
+
+test('rail preview paging stays with its station and rows link to the exact rail board', async () => {
+ const now = Date.now();
+ const departures = Array.from({length:7},(_,index)=>{
+  const time = new Date(now+(index+1)*60_000).toISOString();
+  return {route:'S'+(index+1),towards:'Ziel '+(index+1),mode:'rail',scheduled:time,actual:time};
+ });
+ const input = {city:'wien',position:siemens,settings:{modes:{sbahn:true},radius:100},active:true};
+ const rail = createNearbyRail({onChange(){},loadCatalogue:async()=>catalog,fetchBoard:async()=>({departures})});
+ rail.renderData(input,now);
+ await new Promise(setImmediate);
+ rail.renderData(input,now);
+ await new Promise(setImmediate);
+ const [first] = rail.renderData(input,now);
+ assert.equal(first.preview.page,0);
+ rail.movePage(siemens.id,1);
+ const [second] = rail.renderData(input,now);
+ assert.deepEqual(second.preview.rows.map(row=>row.departure.route),['S4','S5','S6']);
+ const markup = nearbyRailMarkup(siemens,{...second,badge:route=>route});
+ assert.match(markup,/4–6 von 7/);
+ assert.match(markup,/<a class="nearby-rail-row" href="[^"]+verkehr=bahn&amp;station=rail%3Aat%3A49%3A1248"/);
+ rail.movePage(siemens.id,1);
+ const [last] = rail.renderData(input,now);
+ assert.deepEqual(last.preview.rows.map(row=>row.departure.route),['S7']);
+ rail.movePage(siemens.id,1);
+ assert.equal(rail.renderData(input,now)[0].preview.page,2);
+ rail.movePage(siemens.id,-1);
+ assert.equal(rail.renderData(input,now)[0].preview.page,1);
  rail.pause();
 });

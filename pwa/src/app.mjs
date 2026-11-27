@@ -18,7 +18,7 @@ import {MODE_CHOICES,modeButtonMarkup,compactFiltersMarkup,bindModeToggles,bindL
 import {applyDepartureDisplay,createThemeController} from './theme.mjs?v=0.12.18';
 import {favoriteEntries,groupFavoriteEntries,moveFavoriteStation,removeFavoriteStation,addStationFavorite,favoriteDistanceText,favoriteStopIds} from './favorite-state.mjs?v=0.12.18';
 import {openStationFavoritePicker} from './favorite-picker.mjs?v=0.12.18';
-import {connectionsAtStation} from './station-search.mjs?v=0.15.0';
+import {connectionsAtStation} from './station-search.mjs?v=0.15.1';
 import {createLocationController,locationMessage} from './location.mjs?v=0.12.18';
 import {updateLocation,locationSnapshot,positionAgeText} from './location-state.mjs?v=0.12.18';
 import {MODE_LABELS,stationLines,stationPriority,stationQueryIncomplete,stationMatchesModes,selectStopIds,enrichStops,nearbyMapStops} from './station-catalog.mjs?v=0.12.18';
@@ -29,14 +29,14 @@ import {createAddressLookup} from './address-index.mjs?v=0.12.18';
 import {googleMapsLocation,googleMapsWalk,openStreetMapWalk} from './map-links.mjs?v=0.12.18';
 import {mountPublicPlaceMarkers,publicPlaceKinds,publicPlaceLabel,showNearbyPublicPlaces} from './public-places.mjs?v=0.12.18';
 import {updateTrafficCache,readTrafficCache,saveTrafficCache,mergeTrafficCaches,TRAFFIC_STORAGE_KEY,noticePriorityGroups,trafficAtStation,affectedNoticeLines} from './traffic-info.mjs?v=0.12.18';
-import {createDebugging} from './debugging.mjs?v=0.15.0&r=2';
+import {createDebugging} from './debugging.mjs?v=0.15.1&r=2';
 import {DEFAULTS,MAX_STOP_IDS,mergeSettings,parseWlStopsCsv,parseWlMonitors,normalizeApiDate,modeFromWl,badnerBahnRoute,withinRadius,haversineMeters,walkingMinutes,reachability,countdownMinutes,availableDeparts,railDepartures,dedupeFavorites,favoriteKey,favoriteMatches} from './core.mjs?v=0.12.18';
 import {mergeObservedLines,evidenceForStation} from './line-evidence.mjs?v=0.12.18';
 import {getCatalogue,putCatalogue} from './storage.mjs?v=0.12.18';
 import {departureAtStation,connectionDepartures,connectionRequestIds,lineHasCurrentDeparture,createConnectionNavigation,connectionUrlTarget} from './connection-detail.mjs?v=0.12.18';
 import {createStationVehiclePanel} from './vehicle-strip.mjs?v=0.12.18';
-import {createNearbyRail,nearbyRailMarkup,railLocalId} from './nearby-rail.mjs?v=0.15.0';
-import {createDepartureBoard} from './departure-board.mjs?v=0.15.0';
+import {createNearbyRail,nearbyRailMarkup,railLocalId} from './nearby-rail.mjs?v=0.15.1';
+import {createDepartureBoard} from './departure-board.mjs?v=0.15.1';
 const $=id=>document.getElementById(id), escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let notifications=null;
 const warningUi=createWarningPanel($('warningPanel'));
@@ -44,13 +44,13 @@ const timetable=createTimetable();
 let plannedDepartures=[],scheduleRequest=null,regionalRequest=null,regionalRetry=0,regionalCycle=0;const cityLoads=new Map();
 let walkingMatrixRequest=null,nearbyPinMap=null,nearbyPinRadius=null,renderNearbyPinStations=null,nearbyPinGeneration=0;
 let renderNearbyPinPlaces;
-const appUpdates=createAppUpdates({version:'0.15.0'});
+const appUpdates=createAppUpdates({version:'0.15.1'});
 const keys={settings:'foama.settings.v1',favorites:'foama.favorites.v1',stops:'foama.stops.v1',rail:'foama.rail.v1',departures:'foama.departures.v1',lines:'foama.stationLines.v1'};
 function datasetDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(Error('IndexedDB fehlt'));const request=indexedDB.open('foama-wien',1);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('datasets'))db.createObjectStore('datasets');};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
 async function datasetGet(key){let db;try{db=await datasetDB();return await new Promise((resolve,reject)=>{const tx=db.transaction('datasets','readonly'),request=tx.objectStore('datasets').get(key);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error);});}catch{return null;}finally{db?.close();}}
 async function datasetPut(key,value){const db=await datasetDB();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('datasets','readwrite');tx.objectStore('datasets').put(value,key);tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error);});}finally{db.close();}}
 function retrieve(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
-const state={settings:mergeSettings(retrieve(keys.settings,{})),favorites:dedupeFavorites(retrieve(keys.favorites,[])),stops:[],rail:null,position:null,manual:false,nearby:[],expanded:new Set(),departures:[],fetchError:'',locationError:'',routes:new Map(),lastWlFetch:0,lastRefresh:null,watchId:null,timer:null,renderTimer:null,fetchLock:false,mode:'',transfer:null,config:{apiBase:'',version:'0.15.0'},idleMode:false,stopsUnavailable:false,lastQueryKey:'',nextFetchTimer:null,lastRouteAt:0,lastWlData:[],map:null,liveSource:'auto'};
+const state={settings:mergeSettings(retrieve(keys.settings,{})),favorites:dedupeFavorites(retrieve(keys.favorites,[])),stops:[],rail:null,position:null,manual:false,nearby:[],expanded:new Set(),departures:[],fetchError:'',locationError:'',routes:new Map(),lastWlFetch:0,lastRefresh:null,watchId:null,timer:null,renderTimer:null,fetchLock:false,mode:'',transfer:null,config:{apiBase:'',version:'0.15.1'},idleMode:false,stopsUnavailable:false,lastQueryKey:'',nextFetchTimer:null,lastRouteAt:0,lastWlData:[],map:null,liveSource:'auto'};
 Object.assign(state,{locationData:{},locationPhase:'ready',locationInfo:{phase:'ready'},nearbyAnchor:null,addressLookup:null,bundledStops:[],learnedLines:retrieve(keys.lines,{}),apiFailures:0,retryAt:0,batchCycle:0,queriedIds:new Set(),platformChecks:new Map(),positionMap:null});
 const themeControl=createThemeController({preference:state.settings.theme});
 applyDepartureDisplay(state.settings.departureDisplay);
@@ -71,6 +71,10 @@ const board = createDepartureBoard({
  getEntries: () => favoriteEntries(state.favorites, state.stops, null, 'manual')
   .filter(entry => entry.stop && stopCity(entry.stop) === state.cityProfile.id),
  getCity: () => state.cityProfile.id,
+ getLocalStation(id) {
+  const stop = findStop(id);
+  return stop && stopCity(stop) === state.cityProfile.id && stop.provider !== 'rail' ? stop : null;
+ },
  getDepartures: displayDepartures,
  getSettings: () => state.settings,
  loadConnections: favoriteConnections,
@@ -87,7 +91,7 @@ const board = createDepartureBoard({
   if (kind === 'favorites') {
    for (const key of ['verkehr', 'stadt', 'station']) url.searchParams.delete(key);
   } else {
-   url.searchParams.set('verkehr', kind === 'custom' ? 'eigen' : kind === 'rail' ? 'bahn' : 'fernbus');
+   url.searchParams.set('verkehr', kind === 'custom' ? 'eigen' : kind === 'rail' ? 'bahn' : kind === 'local' ? 'stadtverkehr' : 'fernbus');
    if (city) url.searchParams.set('stadt', city);
    else url.searchParams.delete('stadt');
    if (station) url.searchParams.set('station', station);
@@ -102,14 +106,17 @@ const board = createDepartureBoard({
   if (url.href !== location.href) window.history.replaceState(window.history.state, '', url);
   favoriteMenus.close();
   cancelMonitor();
+  if (open) state.boardReturn = {view:state.settings.view, top:window.scrollY};
   renderMainTabs(open);
   if (open) {
+   window.scrollTo({top:0,behavior:'instant'});
    stationViewport.pause();
    nearbyRail.pause();
    stopLocation();
    void refreshDepartures();
   } else {
    render();
+   window.scrollTo({top:state.boardReturn?.view === state.settings.view ? state.boardReturn.top : 0,behavior:'instant'});
    if (usingDevicePosition() && !locationControl.enabled && !document.hidden) void locationControl.init();
    startActive();
   }
@@ -208,12 +215,20 @@ function stopMarkup(stop,settings=state.settings,railMarkup=''){
  const expanded=state.expanded.has(stop.id),departures=availableDeparts(relevantDepartures(stop),settings),next=departures[0],best=next?.departures?.[0],faved=state.favorites.some(f=>f.stopId===stop.id&&!f.route),detailsId='departures-'+stop.id;
  const noData=state.fetchError?'Live-Daten derzeit nicht verfügbar':stop.rbl?.some(id=>state.queriedIds.has(id))?'Linien und Richtungen ansehen':'Abfahrten werden geladen';
  const incomplete=stationQueryIncomplete(stop,settings,state.platformChecks);
- const preview=expanded?`<span class="station-preview-copy">${departures.length?departures.length+' Linien &amp; Richtungen':'Linien &amp; Richtungen'} · ${incomplete?(state.fetchError?'Abfrage unvollständig':'weitere werden nachgeladen'):'zum Schließen tippen'}</span>`:
+ const preview=expanded?`<span class="station-preview-copy">${departures.length?departures.length+' Linien &amp; Richtungen':'Linien &amp; Richtungen'}${incomplete?(state.fetchError?' · Abfrage unvollständig':' · weitere werden nachgeladen'):''}</span>`:
   next?`<span class="station-next-connection">${routeBadge(next.route,next.mode)}<span title="${escape(next.towards)}">${escape(next.towards)}</span></span>`:`<span class="station-preview-copy">${escape(noData)}</span>`;
+ const local=stop.provider!=='rail';
+ const toggle=`type="button" data-toggle="${escape(stop.id)}" aria-expanded="${expanded}" aria-controls="${escape(detailsId)}" aria-label="${local?'Linien und Richtungen':'Abfahrten'} für ${escape(stop.name)} ${expanded?'ausblenden':'anzeigen'}"`;
+ const chevron='<span class="station-expand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" focusable="false"><path d="m6 9 6 6 6-6"/></svg></span>';
+ const departurePreview=`<span class="station-preview-main"><strong>${local?'Stadtverkehr <span aria-hidden="true">↗</span>':'Abfahrten'}</strong>${preview}${!expanded?correctionMarkup(best):''}</span><span class="station-preview-time">${!expanded&&best?`<strong>${timeMarkup(best)}</strong>`:''}</span>`;
+ const boardHref='./?'+new URLSearchParams({tafel:'1',verkehr:'stadtverkehr',station:stop.id});
+ const departureActions=local?
+  `<div class="station-departures station-departure-actions"><a class="station-departure-link" href="${escape(boardHref)}" data-local-board="${escape(stop.id)}" data-nearby-focus="${escape(stop.id)}|board">${departurePreview}<span class="departure-board-sr-only">Abfahrtstafel für ${escape(stop.name)} öffnen</span></a><button class="station-disclosure" ${toggle} data-nearby-focus="${escape(stop.id)}|disclosure">${chevron}</button></div>` :
+  `<button class="station-departures" ${toggle}>${departurePreview}${chevron}</button>`;
  return `<article class="stop-card station-card ${expanded?'is-expanded':''}" data-station-id="${escape(stop.id)}">
   <div class="station-card-head"><div class="station-heading-block"><h3><button class="station-title-link" type="button" data-route-map="${escape(stop.id)}" aria-label="Fußweg zu ${escape(stop.name)} auf Karte öffnen"><span>${escape(stop.name)}</span><small>Karte ↗</small></button></h3><p class="station-walk-meta">${escape(walkText(stop))}</p></div><button type="button" class="station-save ${faved?'saved':''}" data-stop-fav="${escape(stop.id)}" aria-pressed="${faved}" aria-label="${escape(stop.name)} als Haltestellenfavorit ${faved?'entfernen':'speichern'}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z"/></svg></button></div>
   <div class="station-services">${stationBadges(stop,settings)}</div>${stationNotices(stop,'',{overview:true})}
-  <button type="button" class="station-departures" data-toggle="${escape(stop.id)}" aria-expanded="${expanded}" aria-controls="${escape(detailsId)}" aria-label="Abfahrten für ${escape(stop.name)} ${expanded?'schließen':'anzeigen'}"><span class="station-preview-main"><strong>Abfahrten</strong>${preview}${!expanded?correctionMarkup(best):''}</span><span class="station-preview-time">${!expanded&&best?`<strong>${timeMarkup(best)}</strong>`:''}</span><span class="station-expand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" focusable="false"><path d="m6 9 6 6 6-6"/></svg></span></button>
+  ${departureActions}
   <div class="stop-inner" id="${escape(detailsId)}" ${expanded?'':'hidden'}>${expanded?(departures.length?departures.map(g=>lineMarkup(stop,g)).join(''):`<div class="empty-departures"><p>${state.fetchError?'Live-Abfrage fehlgeschlagen. Die Linien oben bleiben aus dem lokalen Katalog verfügbar.':stop.rbl?.some(id=>state.queriedIds.has(id))?'Derzeit keine Abfahrten der gewählten Verkehrsmittel gemeldet.':'Abfahrten werden innerhalb des gemeinsamen Abrufintervalls geladen. Bestätigte Linien erscheinen danach.'}</p></div>`):''}</div>${railMarkup}</article>`;
 }
 function favoriteConnectionMarkup(stop,f,departures){
@@ -279,10 +294,16 @@ function renderNearbyCards(){
   return stopMarkup(stop,surfaceSettings,preview(railStation,false));
  }).join('')+standalone.map(item=>preview(item,true)).join('');
 }
+function updateNearbyCards(html){
+ const content=$('content'),active=document.activeElement;
+ const focus=content.contains(active)?active.dataset?.nearbyFocus:null;
+ content.innerHTML=html;
+ if(focus)[...content.querySelectorAll('[data-nearby-focus]')].find(item=>item.dataset.nearbyFocus===focus)?.focus({preventScroll:true});
+}
 function render(){if(board.open){board.render();return;}if(state.focusedConnection){renderConnection();return;}if($('locationMapDialog').open)syncMapFavorites();renderLocation();updateAppStatus();renderWarnings();if($('routeDialog').open)renderStationAddress();const fav=state.settings.view==='fav';$('viewTitle').textContent=fav?'Meine Favoriten':'In der Nähe';renderFavoriteTools(fav);$('nearTools').classList.toggle('hidden',fav);renderMainTabs(false);$('favCount').textContent=String(orderedFavorites().length);
   $('updated').textContent=state.lastRefresh?`Stand ${new Date(state.lastRefresh).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})}`:'Noch keine Daten';
   if(state.cityLoading){nearbyRail.pause();$('content').innerHTML=`<div class="empty"><strong>Haltestellen für ${escape(state.cityProfile.name)} werden geladen …</strong></div>`;return;}
-  if(!fav){const cards=renderNearbyCards();$('content').innerHTML=cards;if(!cards&&nearbyRail.loading){$('content').innerHTML='<div class="empty"><strong>Bahnhöfe werden geladen …</strong></div>';}else if(!cards){$('content').innerHTML=`<div class="empty"><strong>${state.stopsUnavailable?'Haltestellendaten fehlen':state.position?'Keine passenden Haltestellen im Suchradius':'Standort noch nicht verfügbar'}</strong><p>${state.stopsUnavailable?'Importiere die offizielle Haltepunkte-CSV über ⚙ Einstellungen. Danach erscheinen Haltestellen in deiner Nähe.':state.position?'Wähle passende Verkehrsmittel oder erweitere den Suchradius. Stationen ohne bestätigte Zuordnung werden ausgeblendet.':'Aktiviere deinen Standort oder wähle oben einen Punkt auf der Karte.'}</p><button class="primary-btn" data-open-settings>⚙ Einstellungen öffnen</button></div>`;}}
+  if(!fav){const cards=renderNearbyCards();if(cards)updateNearbyCards(cards);else if(nearbyRail.loading){$('content').innerHTML='<div class="empty"><strong>Bahnhöfe werden geladen …</strong></div>';}else{$('content').innerHTML=`<div class="empty"><strong>${state.stopsUnavailable?'Haltestellendaten fehlen':state.position?'Keine passenden Haltestellen im Suchradius':'Standort noch nicht verfügbar'}</strong><p>${state.stopsUnavailable?'Importiere die offizielle Haltepunkte-CSV über ⚙ Einstellungen. Danach erscheinen Haltestellen in deiner Nähe.':state.position?'Wähle passende Verkehrsmittel oder erweitere den Suchradius. Stationen ohne bestätigte Zuordnung werden ausgeblendet.':'Aktiviere deinen Standort oder wähle oben einen Punkt auf der Karte.'}</p><button class="primary-btn" data-open-settings>⚙ Einstellungen öffnen</button></div>`;}}
   else{nearbyRail.pause();$('content').innerHTML=(favoriteGroups().map((group,index,groups)=>favoriteMarkup(group,index,groups.length)).join(''))+`<button class="primary-btn" style="width:100%;margin-top:8px" data-add-fav>＋ Favorit hinzufügen</button>`;}
  if(!document.hidden)stationViewport.schedule();
 }
@@ -865,11 +886,13 @@ function bindEvents(){const persistDetails=e=>{const key=e.target.dataset?.persi
   $('importFav').addEventListener('change',async e=>{try{const f=e.target.files?.[0];if(!f)return;if(f.size>512*1024)throw Error('Favoriten-Datei zu groß.');const value=JSON.parse(await f.text());if(value?.format==='foama-favorites-v2'){const old=localStorage.getItem('foama.journeyFavorites.v1'),merged=mergeTransferBundle({favorites:state.favorites,journeys:retrieve('foama.journeyFavorites.v1',[])},value);try{localStorage.setItem('foama.journeyFavorites.v1',JSON.stringify(merged.journeys));localStorage.setItem(keys.favorites,JSON.stringify(merged.favorites));}catch(error){if(old===null)localStorage.removeItem('foama.journeyFavorites.v1');else localStorage.setItem('foama.journeyFavorites.v1',old);throw error;}state.favorites=merged.favorites;render();alert(`${merged.added} Stationsfavoriten und ${merged.addedJourneys} Routen hinzugefügt, ${merged.updatedJourneys} aktualisiert.`);}else{const fs=validateFavorites(value);state.favorites=dedupeFavorites([...state.favorites,...fs]);saveFavorites();render();alert(`${fs.length} Favoriten verarbeitet.`);}}catch(err){alert(err.message);}});
   $('routeDialog').addEventListener('close',()=>{if(!$('routeDialog').open)closeWalkingMap();});$('closeRoute').addEventListener('click',()=>$('routeDialog').close());$('closeFavoriteDialog').addEventListener('click',()=>$('favoriteDialog').close());$('favoriteDialog').addEventListener('close',()=>void refreshDepartures(true));$('closeTransfer').addEventListener('click',()=>$('transferDialog').close());
   $('content').addEventListener('click',e=>{
-    const railway=e.target.closest('[data-rail-board]');
-    if(railway&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){
-     e.preventDefault();board.show('rail',{station:railway.dataset.railBoard});return;
+    const boardLink=e.target.closest('[data-rail-board], [data-local-board]');
+    if(boardLink&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){
+     const {railBoard,localBoard}=boardLink.dataset;
+     e.preventDefault();board.show(railBoard?'rail':'local',{station:railBoard||localBoard});return;
     }
     const b=e.target.closest('button');if(!b)return;const x=b.dataset;
+    if(x.railPage){nearbyRail.movePage(x.railStation,Number(x.railPage));return;}
     if(x.connectionStop){state.connectionOpener=b;connectionNavigation.open({stopId:x.connectionStop,route:x.connectionRoute,towards:x.connectionTowards,mode:x.connectionMode});return;}
     if(x.toggle){state.expanded.has(x.toggle)?state.expanded.delete(x.toggle):state.expanded.add(x.toggle);render();void refreshDepartures(true);return;}
     if(x.stopFav){const stop=findStop(x.stopFav);toggleFav({stopId:stop.id,stopName:stop.name,route:'',towards:''});return;}
@@ -889,7 +912,7 @@ function bindEvents(){const persistDetails=e=>{const key=e.target.dataset?.persi
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopActive();else{startActive();if($('nearbyPinDialog').open)void drawNearbyPinMap();if($('routeDialog').open&&state.routeStop)openRoute(state.routeStop);}});window.addEventListener('pagehide',stopActive);
 }
 async function prepareTransfer(){if(location.hash.includes('session='))location.replace('./transfer.html'+location.hash);}
-async function init(){try{const config=await fetchJson('./config.json?v=0.15.0');state.config={...state.config,...config};}catch{}configureUI();bindEvents();appUpdates.start();if(['debugging','settings'].some(key=>new URLSearchParams(location.search).has(key)))$('settings').showModal();
+async function init(){try{const config=await fetchJson('./config.json?v=0.15.1');state.config={...state.config,...config};}catch{}configureUI();bindEvents();appUpdates.start();if(['debugging','settings'].some(key=>new URLSearchParams(location.search).has(key)))$('settings').showModal();
   try{const baked=await fetchJson('./data/stops.json?v=0.12.18');state.stops=Array.isArray(baked.stops)?baked.stops:[];state.bundledStops=state.stops;}catch{}
   const storedStops=(await datasetGet('wl'))||retrieve(keys.stops,[]);if(storedStops.length)state.stops=[...state.stops.filter(s=>s.provider!=='wl'),...enrichStops(storedStops,state.bundledStops)];
   try{state.rail=(await datasetGet('rail'))||retrieve(keys.rail,null)||await fetchJson('./data/rail.json');if(state.rail?.stops)state.stops.push(...state.rail.stops);}catch{}

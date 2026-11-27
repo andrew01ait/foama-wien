@@ -1,3 +1,9 @@
+## PWA 0.15.1 · Blätterbare Bahnvorschau · 27.11.2026
+
+- Die Bahnzeilen haben einen Innenabstand. Pfeile wechseln zwischen je drei Abfahrten.
+- Antippen öffnet die Bahnhofstafel oder die Haltestellentafel des Stadtverkehrs. Der Pfeil der lokalen Vorschau klappt Linien und Richtungen auf.
+- WESTbahn wird auch bei einer abweichenden Live-Klassifizierung unter Fernverkehr geführt.
+
 ## PWA 0.15.0 · Tafeln und Bahnhöfe in der Nähe · 27.11.2026
 
 - Haupttab „Tafeln“ mit Favoriten, Bahn, Fernbus und eigenen Tafeln. „Als Tafel anzeigen“ öffnet die Favoritentafel.

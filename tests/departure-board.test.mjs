@@ -67,6 +67,40 @@ test('the rendered board includes a station clock, a compact countdown, and the 
  assert.match(markup, /Datenquelle Wiener Linien/);
 });
 
+test('the local departure board targets only the requested station without changing stored favorites', () => {
+ const document = Object.assign(new EventTarget(),{documentElement:{}});
+ const nodes = new Map();
+ const get = selector => {
+  if (!nodes.has(selector)) nodes.set(selector,Object.assign(new EventTarget(),{
+   classList:{toggle(){}},querySelectorAll:()=>[],querySelector:get,
+  }));
+  return nodes.get(selector);
+ };
+ const dialog = Object.assign(new EventTarget(),{
+  open:false,ownerDocument:document,dataset:{},querySelector:get,
+  show(){this.open=true;},
+  close(){this.open=false;this.dispatchEvent(new Event('close'));},
+ });
+ const localStation={...stop,name:'Stadtbushalt'};
+ const actual = new Date(Date.now()+60_000).toISOString();
+ const selections=[];
+ const board=createDepartureBoard({dialog,getEntries:()=>[],getCity:()=>'wien',
+  getLocalStation:id=>id===stop.id?localStation:null,
+  getDepartures:()=>[departure(1,{route:'13A',mode:'bus',actual}),departure(1,{rbl:'other',route:'14A',actual})],
+  quality:row=>row.label,badge:route=>route,getError:()=>'',onVisibility(){},
+  onBoardSelection:value=>selections.push(value),store:{getItem(){},setItem(){assert.fail('Temporary station must not be stored');}},
+ });
+ board.show('stadtverkehr',{station:stop.id});
+ assert.deepEqual(board.targets(),[localStation]);
+ assert.deepEqual(selections.at(-1),{kind:'local',city:'wien',station:stop.id});
+ assert.match(get('#boardCards').innerHTML,/Stadtbushalt.*13A/);
+ assert.doesNotMatch(get('#boardCards').innerHTML,/14A/);
+ board.close();
+ assert.equal(get('#boardLocalView').hidden,true);
+ board.show('stadtverkehr',{station:'wrong'});
+ assert.deepEqual(selections.at(-1),{kind:'favorites'});
+});
+
 test('Wiener Linien use the forward sequence at the actual station and stop at an uncertain branch', async () => {
  const load = filename => JSON.parse(readFileSync(new URL('../pwa/data/line-maps/wien/'+filename, import.meta.url)));
  const index = load('index.json'), line = index.lines.find(item => item.route === '29B' && item.mode === 'bus');

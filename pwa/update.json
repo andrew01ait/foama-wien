@@ -1,9 +1,9 @@
 {
-  "version": "0.15.0",
+  "version": "0.15.1",
   "wearVersionCode": 34,
   "wearApkUrl": "/apk/foama-wien-wear-0.9.3.apk",
   "wearApkSha256": "8d3909114c211aac72beac73f91d1ec47c13fda5afd7c96864f084216519e116",
-  "changelog": "Haupttab Tafeln und Bahnabfahrten in deiner Nähe.",
+  "changelog": "Bahnabfahrten durchblättern und Tafeln direkt öffnen.",
   "wearVersion": "0.9.3",
   "wearPackage": "at.andrew.foamawien",
   "wearApkBytes": 7196177,
@@ -15,7 +15,7 @@
     "Favoriten Richtung Baden Josefsplatz erkennen auch die abgekürzte Zielanzeige."
   ],
   "releaseNotes": [
-    "Der Haupttab Tafeln bündelt Favoriten, Bahn, Fernbus und eigene Tafeln.",
-    "In der Nähe zeigt bis zu drei nächste Abfahrten für aktivierte S-Bahn- und Regionalzüge. Der Fernverkehr ist über die Bahnhofstafel erreichbar."
+    "Die Bahnvorschau in deiner Nähe hat mehr Platz und zeigt jeweils drei Abfahrten.",
+    "Tippe auf eine Zugabfahrt für die Bahnhofstafel oder auf die Stadtverkehrsvorschau für die Haltestellentafel."
   ]
 }

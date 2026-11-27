@@ -21,12 +21,13 @@ export function boardChoiceLine(row) {
 
 // Recognize published service types or standard Austrian train categories.
 function railType(row) {
- if (['sbahn','regional','long'].includes(row.serviceClass)) return row.serviceClass;
  const codes = [row.lineName, row.route, row.scheduledRoute].filter(Boolean);
+ if (codes.some(code => /^(WB|WEST)(?:\s|\d|$)/i.test(code)) || /westbahn/i.test(row.operator || '')) return 'long';
+ if (['sbahn','regional','long'].includes(row.serviceClass)) return row.serviceClass;
  if (codes.some(code => /^S(?:\s*\d|\s*-?Bahn)/i.test(code))) return 'sbahn';
  if (codes.some(code => /^(R|REX|CJX|RE|RB)\s*\d/i.test(code))) return 'regional';
- if (codes.some(code => /^(ICE|IC|EC|ECE|EN|NJ|RJX|RJ|D|WB|WEST|TGV|FLX)(?:\s|\d|$)/i.test(code)) ||
-  /westbahn|regiojet|european sleeper/i.test(row.operator || '')) return 'long';
+ if (codes.some(code => /^(ICE|IC|EC|ECE|EN|NJ|RJX|RJ|D|TGV|FLX)(?:\s|\d|$)/i.test(code)) ||
+  /regiojet|european sleeper/i.test(row.operator || '')) return 'long';
  return 'rail';
 }
 
