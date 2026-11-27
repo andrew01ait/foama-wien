@@ -268,6 +268,8 @@ test('Siemensstraße serves timetable-only boards and choice lists independently
   assert.ok(departures.length && departures.every(row=>row.source==='gtfs'));
   const names = await choices.json();
   assert.ok(names.lines.includes('S1'));
+  assert.ok(names.connections.some(({route,towards,mode})=>route==='S1'&&towards==='Wien Praterstern'&&mode==='sbahn'));
+  assert.ok(names.connections.every(({route})=>route==='S1'));
   assert.ok(names.destinations.includes('Wien Praterstern'));
   assert.ok(names.destinations.some(name=>name.startsWith('Gänserndorf')));
   const multiple = await request('fahrplan','S1','S2');

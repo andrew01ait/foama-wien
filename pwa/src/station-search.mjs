@@ -1,4 +1,4 @@
-import {boardOperator} from './board-identity.mjs?v=0.15.1';
+import {boardOperator} from './board-identity.mjs?v=0.16.0';
 
 export function normalizedStationName(value){
   return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').toLocaleLowerCase('de-AT').replace(/[^a-z0-9]+/g,' ').trim();
@@ -6,8 +6,8 @@ export function normalizedStationName(value){
 export function searchStations(stops,query,limit=12){
   const q=normalizedStationName(query);if(!q)return [];
   const words=q.split(' ');
-  return stops.map(stop=>({stop,name:normalizedStationName(stop.name)}))
-    .filter(item=>words.every(word=>item.name.includes(word)))
+  return stops.map(stop=>({stop,name:normalizedStationName(stop.name),aliases:(stop.aliases||[]).map(normalizedStationName)}))
+    .filter(item=>[item.name,...item.aliases].some(name=>words.every(word=>name.includes(word))))
     .sort((a,b)=>Number(!a.name.startsWith(q))-Number(!b.name.startsWith(q))||a.stop.name.localeCompare(b.stop.name,'de-AT'))
     .slice(0,limit).map(item=>item.stop);
 }

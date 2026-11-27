@@ -1,4 +1,4 @@
-import {boardOperator} from './board-identity.mjs?v=0.15.1';
+import {boardOperator} from './board-identity.mjs?v=0.16.0';
 
 const text = (value, max = 90) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 
@@ -49,7 +49,8 @@ export function stationWords(value) {
   .replace(/\b(bahnhof|bahnhst|bahnhaltestelle)\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-export function matchesBoardFilters(row, {line, destinations, operators}, station) {
+export function matchesBoardFilters(row, {line, destinations, operators, headsign}, station) {
+ if (headsign && stationWords(headsign) !== stationWords(row.towards)) return false;
  if (operators?.length) {
   const key = boardOperatorKey(boardOperator(row, station));
   if (!key || !operators.some(name => boardOperatorKey(name) === key)) return false;
@@ -78,6 +79,7 @@ export function intercityBoardUrl(station, filters = boardFilters(), view = '') 
  const query = new URLSearchParams({station});
  for (const line of boardLineFilters(filters.line)) query.append('linie', line);
  if (view) query.set('ansicht', view);
+ if (filters.headsign) query.set('richtung', filters.headsign);
  for (const destination of filters.destinations) query.append('ziel', destination);
  for (const operator of filters.operators || []) query.append('betreiber', operator);
  for (const railClass of filters.railClasses || []) query.append('zugart', railClass);

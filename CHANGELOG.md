@@ -1,3 +1,9 @@
+## PWA 0.16.0 · Favoriten für Stadtverkehr, Bahn und Fernbus · 27.11.2026
+
+- Die Favoritensuche findet Stadtverkehrshalte, Bahnhöfe und Fernbushalte des gewählten Stadtprofils. Ganze Stationen und einzelne Verbindungen können gespeichert werden.
+- Eindeutig zugeordnete Halte wie Siemensstraße S zeigen Bus und Bahn in einem Stationsfavoriten.
+- Wenn eine Linie oder Richtung in der Liste fehlt, erklärt der Dialog, wie du sie ergänzen kannst.
+
 ## PWA 0.15.1 · Blätterbare Bahnvorschau · 27.11.2026
 
 - Die Bahnzeilen haben einen Innenabstand. Pfeile wechseln zwischen je drei Abfahrten.

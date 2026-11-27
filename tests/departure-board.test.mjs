@@ -6,6 +6,7 @@ import {createBoardCalls, sharedLineCalls} from '../pwa/src/board-calls.mjs';
 import {createTripDetails} from '../pwa/src/board-cards.mjs';
 import {createIntercityBoard} from '../pwa/src/intercity-board.mjs';
 import {walkingHint, walkingReferenceRings} from '../pwa/src/custom-board-map.mjs';
+import {favoriteKey} from '../pwa/src/core.mjs';
 
 const now = Date.parse('2026-11-23T12:00:00+01:00');
 const stop = {id: 'wl:60205201', provider: 'wl', rbl: ['5909', '5933']};
@@ -40,6 +41,8 @@ test('the rendered board includes a station clock, a compact countdown, and the 
  doc.documentElement = {};
  const row = {...departure(1), actual: new Date(Date.now() + 30_000).toISOString(),
   calls:['Erster Halt', 'Zweiter <Halt>', 'Dritter Halt', 'Vierter Halt']};
+ const rail = {id:'rail:at:49:123',kind:'rail',name:'Baden Bahnhof'};
+ const railRow = {departure:{mode:'rail',route:'S2',towards:'Wien',actual:row.actual},when:Date.parse(row.actual),label:'FAHRPLAN'};
  const elements = new Map();
  const dialog = Object.assign(new EventTarget(), {
   open: false, ownerDocument: doc, dataset: {},
@@ -52,6 +55,7 @@ test('the rendered board includes a station clock, a compact countdown, and the 
   }
  });
  const board = createDepartureBoard({dialog, getEntries: () => [selection], getCity: () => 'wien', getDepartures: () => [row],
+  getFavoriteTransit: () => new Map([[favoriteKey(selection.favorite), {station:rail,rows:[railRow]}]]),
   getReserve: () => 1, getError: () => '', quality: item => item.label, badge: route => '<b>'+route+'</b>', onVisibility() {}});
  board.show();
  const clock = elements.get('#boardClock');
@@ -65,6 +69,7 @@ test('the rendered board includes a station clock, a compact countdown, and the 
  assert.match(markup, /Nächste Halte.*Erster Halt.*Zweiter &lt;Halt&gt;.*Dritter Halt/);
  assert.doesNotMatch(markup, /Vierter Halt/);
  assert.match(markup, /Datenquelle Wiener Linien/);
+ assert.match(markup, /Baden Bahnhof.*class="board-service">S2<\/strong>/);
 });
 
 test('the local departure board targets only the requested station without changing stored favorites', () => {

@@ -77,12 +77,18 @@ async function withinLiveBudget(load) {
 }
 
 function serviceChoices(rows, now, line) {
- const lines = new Set(), destinations = new Map();
+ const lines = new Set(), destinations = new Map(), connections = new Map();
  for (const row of rows) {
   if (Date.parse(row.scheduled) < now - 30_000) continue;
   const route = boardChoiceLine(row);
   if (route) lines.add(route);
   if (line && !matchesBoardFilters(row, {line, destinations: []})) continue;
+  if (route && row.towards) {
+   const mode = tripIdentity(row).mode, key = JSON.stringify([route, stationWords(row.towards), mode]);
+   const existing = connections.get(key);
+   const at = Date.parse(row.scheduled);
+   if (!existing || existing.at > at) connections.set(key, {route,towards:row.towards,mode,at});
+  }
   for (const [i, name] of [row.towards, ...(row.calls || [])].entries()) {
    const key = stationWords(name);
    if (!key) continue;
@@ -94,6 +100,7 @@ function serviceChoices(rows, now, line) {
  }
  const collator = new Intl.Collator('de-AT', {numeric: true});
  return {lines: [...lines].sort(collator.compare).slice(0, 150),
+  connections:[...connections.values()].sort((a,b)=>a.at-b.at).slice(0,160).map(({route,towards,mode})=>({route,towards,mode})),
   destinations: [...destinations.values()].sort((a, b) =>
    Number(b.headsign) - Number(a.headsign) || b.count - a.count || collator.compare(a.name,b.name)).slice(0, 200).map(row => row.name)};
 }
@@ -116,18 +123,21 @@ export async function intercityApi(request, env, {fetcher = globalThis.fetch, no
  const url = new URL(request.url);
  const ids = url.searchParams.getAll('station'), destinations = url.searchParams.getAll('ziel');
  const operators = url.searchParams.getAll('betreiber');
+ const headsigns = url.searchParams.getAll('richtung');
  const lines = url.searchParams.getAll('linie'), views = url.searchParams.getAll('ansicht');
  const railClasses = url.searchParams.getAll('zugart');
  const view = views[0] || '';
  if (ids.length !== 1 || destinations.length > 5 || destinations.some(name => name.length > 90) ||
+  headsigns.length > 1 || headsigns.some(name => name.length > 100 || !stationWords(name)) ||
   operators.length > MAX_BOARD_OPERATORS || operators.some(name => !name.trim() || name.length > 90 || !boardOperator({operator:name})) ||
   lines.length > MAX_BOARD_LINES || lines.some(line => line.length > MAX_BOARD_LINE_LENGTH) || views.length > 1 ||
   !['', 'fahrplan', 'auswahl'].includes(view) ||
   railClasses.length > 2 || railClasses.some(mode => !['sbahn','regional'].includes(mode)) ||
-  [...url.searchParams.keys()].some(key => !['station', 'ziel', 'linie', 'betreiber', 'ansicht', 'zugart'].includes(key))) {
+  [...url.searchParams.keys()].some(key => !['station', 'ziel', 'richtung', 'linie', 'betreiber', 'ansicht', 'zugart'].includes(key))) {
   return answer({error: 'Ungültige Station oder Filter.'}, 400);
  }
  const filters = boardFilters(lines, destinations, operators);
+ if (headsigns.length) filters.headsign = headsigns[0];
  const station = env.INTERCITY_CATALOG?.stations.find(item => item.id === ids[0]);
  if (!station) return answer({error: 'Unbekannte Station.'}, 404);
  if (railClasses.length && (station.kind !== 'rail' || view === 'auswahl')) return answer({error: 'Ungültige Zugart.'}, 400);

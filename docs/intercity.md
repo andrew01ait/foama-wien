@@ -2,6 +2,8 @@
 
 Der Haupttab **Tafeln** öffnet die Abfahrtstafel der PWA mit den Ansichten Favoriten, Bahn, Fernbus und Eigene Tafeln. **Als Tafel anzeigen** führt aus den Favoriten direkt zur Favoritentafel. Die Stadt kommt aus **Einstellungen → Stadtprofil**. Unter **Tafel einstellen** kannst du die Stationsliste beim Tippen durchsuchen und Abfahrten filtern. Die Abfahrten der gewählten Station bleiben beim Tippen sichtbar. Die Karte, die Favoriten und die normale Umgebungssuche bieten die Innsbrucker Haltestellen über das Stadtprofil an.
 
+Unter **Favoriten → Favorit hinzufügen** kannst du in allen fünf Städten eine Stadtverkehrshaltestelle, einen Bahnhof oder einen Fernbushalt speichern. Wenn beide Kataloge denselben Halt eindeutig zuordnen, zeigt der Stationsfavorit den Stadtverkehr und die Bahnabfahrten gemeinsam. Einzelne Linien mit Ziel lassen sich ebenfalls speichern. Die manuelle Eingabe ergänzt fehlende Linien oder Ziele. Bahn- und Fernbusfavoriten verwenden dieselben Fahrplan- und Echtzeitquellen wie ihre Tafeln.
+
 | Daten | Fahrplan | Prognosen |
 | --- | --- | --- |
 | Bahn in Wien, Graz, Linz, Salzburg und Innsbruck | Laufend veröffentlichte Eisenbahnfahrpläne der Mobilitätsverbünde Österreich OG über Transitous, einschließlich ÖBB, WESTbahn und weiterer Bahnen. Fehlende Gleisangaben ergänzt der ÖBB-Sollfahrplan direkt. | Trainboard, soweit die Bahnhofskennung und Fahrt bestätigt sind |

@@ -1,9 +1,10 @@
 import {favoriteKey, favoriteMatches, reachability} from './core.mjs?v=0.12.18';
-import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.15.1';
-import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.15.1';
-import {createCustomBoard} from './custom-board.mjs?v=0.15.1';
+import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.16.0';
+import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.16.0';
+import {createCustomBoard} from './custom-board.mjs?v=0.16.0';
 import {createBoardCalls} from './board-calls.mjs?v=0.13.6';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
+import {isIntercityFavoriteStop} from './favorite-transit.mjs?v=0.16.0';
 
 const MAX_FAVORITES = 3;
 const MAX_DEPARTURES = 4;
@@ -48,7 +49,7 @@ function readPreferences(storageKey, entries, store) {
 
 export function createDepartureBoard({dialog, getEntries, getCity, getDepartures, getReserve, getError,
  badge, quality, onVisibility, onTargets, loadUrban, loadConnections, getSettings, timetable,
- getLocalStation = () => null, onBoardSelection = () => {}, store = globalThis.localStorage}) {
+ getLocalStation = () => null, getFavoriteTransit = () => new Map(), onBoardSelection = () => {}, store = globalThis.localStorage}) {
  const details = dialog.querySelector('#boardSettings');
  const settingsContext = dialog.querySelector('#boardSettingsContext');
  const favoriteSettings = dialog.querySelector('#boardFavoriteSettings');
@@ -138,16 +139,26 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
    return;
   }
   const departures = getDepartures();
-  renderCards(choices.map(entry => {
+  const intercityFavorites = getFavoriteTransit(choices,now);
+  renderCards(choices.flatMap(entry => {
    const walk = timing(entry.stop);
+   const network = intercityFavorites.get(favoriteKey(entry.favorite));
+   const keep = row => {
+    if (!config.reachableOnly) return true;
+    if (row.departure.cancelled || walk.walking === null) return false;
+    return ['good','tight'].includes(reachability(row.departure.actual,walk.walking,walk.reserve,now).status);
+   };
+   const title = favoriteTitle(entry);
+   const beyondLocal = network ? [{...network, rows:network.rows.filter(keep).slice(0,MAX_DEPARTURES), now, hint:title,
+    empty:config.reachableOnly && walk.walking === null ? 'Gehzeit in den Tafel-Einstellungen eintragen.' : network.empty}] : [];
+   if (isIntercityFavoriteStop(entry.stop)) return beyondLocal;
    const rows = departuresForBoard(entry, departures, {...walk, reachableOnly: config.reachableOnly, quality, now});
    const sourceTime = Math.max(...rows.map(({departure}) => Date.parse(departure.fetchedAt)).filter(Number.isFinite));
-   const title = favoriteTitle(entry);
    const status = config.reachableOnly && walk.walking === null ? 'Gehzeit in den Tafel-Einstellungen eintragen.'
     : getError(entry.stop) ? 'Aktuelle Abfahrten sind gerade nicht verfügbar.'
     : config.reachableOnly ? 'Derzeit keine erreichbare Abfahrt verfügbar.' : 'Derzeit keine Abfahrt verfügbar.';
-   return {station:entry.stop, rows, hint:title, empty:status, now,
-    foot:Number.isFinite(sourceTime) ? 'Datenstand '+clock.format(sourceTime) : ''};
+   return [{station:entry.stop, rows, hint:title, empty:status, now,
+    foot:Number.isFinite(sourceTime) ? 'Datenstand '+clock.format(sourceTime) : ''},...beyondLocal];
   }));
  }
 
