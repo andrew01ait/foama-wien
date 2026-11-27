@@ -67,6 +67,7 @@ test('rail preview paging stays with its station and rows link to the exact rail
  assert.deepEqual(second.preview.rows.map(row=>row.departure.route),['S4','S5','S6']);
  const markup = nearbyRailMarkup(siemens,{...second,badge:route=>route});
  assert.match(markup,/4–6 von 7/);
+ assert.match(markup,/<div class="nearby-rail-actions"><div class="nearby-rail-pager"[\s\S]*?<\/div><a[^>]+>Bahnhofstafel öffnen/);
  assert.match(markup,/<a class="nearby-rail-row" href="[^"]+verkehr=bahn&amp;station=rail%3Aat%3A49%3A1248"/);
  rail.movePage(siemens.id,1);
  const [last] = rail.renderData(input,now);

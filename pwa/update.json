@@ -1,9 +1,9 @@
 {
-  "version": "0.16.0",
+  "version": "0.16.1",
   "wearVersionCode": 34,
   "wearApkUrl": "/apk/foama-wien-wear-0.9.3.apk",
   "wearApkSha256": "8d3909114c211aac72beac73f91d1ec47c13fda5afd7c96864f084216519e116",
-  "changelog": "Haltestellen, Bahnhöfe und Fernbushalte als Favoriten speichern.",
+  "changelog": "Kompakte Symbole auf der Startseite und eine kürzere Bedienzeile für Bahnabfahrten.",
   "wearVersion": "0.9.3",
   "wearPackage": "at.andrew.foamawien",
   "wearApkBytes": 7196177,
@@ -15,8 +15,7 @@
     "Favoriten Richtung Baden Josefsplatz erkennen auch die abgekürzte Zielanzeige."
   ],
   "releaseNotes": [
-    "Speichere Stadtverkehr, Bahn und Fernbus in Wien, Graz, Linz, Salzburg und Innsbruck. Wähle die ganze Station oder eine Linie mit Ziel.",
-    "Bei zugeordneten Stationen wie Siemensstraße S zeigt ein Stationsfavorit Stadtverkehr und Bahn gemeinsam.",
-    "Die Option „Andere Linie oder Richtung eingeben“ erklärt, wie du eine fehlende Verbindung ergänzt."
+    "„Tafeln“ hat ein Symbol. WC und Trinkwasser sind über zwei Piktogramme neben „Karte“ erreichbar.",
+    "„Bahnhofstafel öffnen“ steht neben den Blätterpfeilen, wenn die Karte breit genug ist."
   ]
 }

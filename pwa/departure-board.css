@@ -77,7 +77,7 @@
 .nearby-rail-destination { font-size: .88rem; overflow-wrap: anywhere; }
 .nearby-rail-time { display: flex; align-items: baseline; gap: .35rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .nearby-rail-time small { color: var(--muted); font-size: .72rem; }
-.nearby-rail-actions { display: flex; align-items: center; justify-content: space-between; gap: .25rem .5rem; flex-wrap: wrap; }
+.nearby-rail-actions { display: flex; align-items: center; gap: .25rem .75rem; flex-wrap: wrap; }
 .nearby-rail-actions > a { display: inline-flex; min-height: 44px; align-items: center; gap: .3rem; text-decoration: none; }
 .nearby-rail-pager { display: flex; align-items: center; gap: .25rem; color: var(--muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
 .nearby-rail-pager button { width: 44px; height: 44px; padding: 0; border: 1px solid var(--stroke);

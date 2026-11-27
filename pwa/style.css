@@ -178,8 +178,9 @@
 #applyNearbyPin{width:100%;min-height:44px}
 .location-actions{display:flex;align-items:stretch;gap:.35rem;flex-shrink:0}
 .location-actions > .small-btn{min-height:44px}
-.location-heading .public-places-trigger{font-size:.8rem;max-width:9.5rem;line-height:1.2}
-@media(max-width:390px){.location-heading .public-places-trigger{max-width:6.5rem;padding-inline:.45rem}.location-status{overflow-wrap:anywhere}}
+.location-actions > .public-places-trigger{min-width:44px;gap:.35rem;padding-inline:.55rem}
+.public-places-trigger svg{flex:none}
+@media(max-width:390px){.location-status{overflow-wrap:anywhere}}
 .public-place-options{min-width:0;margin:0;border:0}
 .public-place-options legend{padding:0;font-weight:750}
 .public-places-dialog{width:min(94vw,34rem);max-height:90dvh}
@@ -332,14 +333,29 @@ button.station-line-button.line-unconfirmed>.route-pill,.connection-destination.
 .fav-card,.fav-main,.favorite-heading,.brand>div{min-width:0}
 .brand h1{overflow-wrap:anywhere}.brand p{min-width:0;line-height:1.4}
 .view-heading{flex-wrap:wrap;gap:6px 12px}.view-heading>div{min-width:0}.view-heading h2{overflow-wrap:anywhere}
-@media(max-width:420px){.tabs{grid-template-columns:1.13fr 1.23fr .93fr .71fr;gap:2px}.tabs .tab{padding-inline:3px;font-size:12px;line-height:1.3}.tabs .count{margin-inline-start:0;padding-inline:3px;font-size:10px}#tabJourney{gap:4px;padding-inline:3px}}
+@media(max-width:420px){
+ .tabs{grid-template-columns:minmax(max-content,1.13fr) minmax(max-content,1.23fr) minmax(max-content,.88fr) minmax(max-content,.76fr);gap:2px}
+ .tabs .tab{padding-inline:3px;font-size:12px;line-height:1.3}
+ .tabs .count{margin-inline-start:0;padding-inline:3px;font-size:10px}
+ .tabs .tab-icon{width:15px;height:15px;flex-basis:15px}
+ #tabJourney{gap:4px;padding-inline:3px}
+}
 
 /* Small, per-vehicle facts; no disruption or warning treatment. */
 .vehicle-access{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;width:14px;height:14px;margin-left:4px;color:var(--muted);flex:0 0 14px}.vehicle-access svg{display:block;width:14px;height:14px}.quality{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1px}.quality .vehicle-access{margin-left:2px}.times>small .vehicle-access{width:12px;height:12px;margin-left:2px}.times>small .vehicle-access svg{width:12px;height:12px}.departure-correction{display:block;margin-top:2px;color:var(--muted);font-size:10.5px;font-weight:500;line-height:1.35;white-space:normal}.line-right>.departure-correction{text-align:right}.favorite-line-destination>.departure-correction{text-align:left}.station-preview-main>.departure-correction{font-weight:500}.connection-countdown>.departure-correction{font-size:12px}.connection-following .departure-correction{font-size:10.5px}
 
 /* Same one-row navigation for buttons and links, including small phones. */
 .tabs .tab{display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;min-height:44px}.tabs .count{flex-shrink:0}
-@media(max-width:340px){.tabs .tab-icon{display:none}.tabs .tab{font-size:11px;gap:3px;padding-inline:2px}.tabs .count{font-size:9px;padding-inline:2px}}
+@media(max-width:400px){
+ .tabs .tab{font-size:11px}
+ .tabs .tab,#tabJourney{gap:3px;padding-inline:2px}
+ .tabs .count{font-size:9px;padding-inline:2px}
+ .tabs .tab-icon{width:14px;height:14px;flex-basis:14px}
+}
+@media(max-width:340px){
+ .tabs{padding:3px 2px}
+ .tabs .tab-icon:not(.board-tab-icon){display:none}
+}
 
 .push-debug{margin-top:12px;border-top:1px solid var(--stroke);padding-top:6px}.push-debug>summary{min-height:44px;display:list-item;align-content:center;font-weight:700;cursor:pointer}.push-debug .push-actions{gap:8px}.push-debug>p{font-size:12px;line-height:1.5}
 

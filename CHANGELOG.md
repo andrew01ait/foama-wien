@@ -1,3 +1,8 @@
+## PWA 0.16.1 · Symbole in der Hauptansicht · 27.11.2026
+
+- Die Hauptnavigation zeigt ein Abfahrtstafel-Symbol neben „Tafeln“. Der Einstieg für WC und Trinkwasser zeigt die Symbole der in den Einstellungen aktivierten Kategorien.
+- Auf breiten Karten steht „Bahnhofstafel öffnen“ direkt neben den Blätterpfeilen. Auf schmalen Karten kann der Link umbrechen.
+
 ## PWA 0.16.0 · Favoriten für Stadtverkehr, Bahn und Fernbus · 27.11.2026
 
 - Die Favoritensuche findet Stadtverkehrshalte, Bahnhöfe und Fernbushalte des gewählten Stadtprofils. Ganze Stationen und einzelne Verbindungen können gespeichert werden.

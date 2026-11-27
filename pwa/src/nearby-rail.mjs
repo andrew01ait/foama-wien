@@ -1,8 +1,8 @@
 import {haversineMeters, withinRadius} from './core.mjs?v=0.12.18';
-import {stationWords} from './board-filters.mjs?v=0.16.0';
-import {boardRouteName, tripIdentity} from './board-identity.mjs?v=0.16.0';
-import {clock, escape, intercityRows} from './board-cards.mjs?v=0.16.0';
-import {BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.16.0';
+import {stationWords} from './board-filters.mjs?v=0.16.1';
+import {boardRouteName, tripIdentity} from './board-identity.mjs?v=0.16.1';
+import {clock, escape, intercityRows} from './board-cards.mjs?v=0.16.1';
+import {BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.16.1';
 
 const regionalModes = ['sbahn', 'regional'];
 const maxRequests = 3;
@@ -62,7 +62,7 @@ export function nearbyRailMarkup(station, {railClasses, failed, walk, badge, sta
  return `<section class="nearby-rail${standalone ? ' nearby-rail-standalone stop-card' : ''}" aria-label="Bahnabfahrten ${escape(station.name)}">
   ${standalone ? `<h3>${escape(station.name)}</h3><p>${escape(walk)}</p>` : ''}
   ${railClasses.length ? '<h4>Bahn</h4>' : ''}${summary}
-  <div class="nearby-rail-actions"><a class="small-btn" ${boardLink} data-nearby-focus="${stationId}|board">Bahnhofstafel öffnen <span aria-hidden="true">↗</span></a>${pager}</div>
+  <div class="nearby-rail-actions">${pager}<a class="small-btn" ${boardLink} data-nearby-focus="${stationId}|board">Bahnhofstafel öffnen <span aria-hidden="true">↗</span></a></div>
  </section>`;
 }
 
