@@ -58,7 +58,7 @@ test('diagnostics controls export valid JSON after hosting success and network f
     const text=await (await fetch(downloads[0].url)).text();
     const report=JSON.parse(text);
     assert.equal(report.format,'foama-wien-api-diagnose-v1');
-    assert.equal(report.version,'0.14.0');
+    assert.equal(report.version,'0.14.1');
     assert.equal(report.events[0].category,'hosting-ok');
     assert.equal(report.events[0].httpStatus,200);
     assert.equal(report.events[1].category,'browser-network');
@@ -68,6 +68,28 @@ test('diagnostics controls export valid JSON after hosting success and network f
     assert.ok(!text.includes('PRIVATE_'),'export must exclude unrelated local data');
     URL.revokeObjectURL(downloads[0].url);
   }finally{for(const timer of timers)clearTimeout(timer);}
+});
+
+test('the app and offline shell use the current release of every departure board module',async()=>{
+  const boardModules=['departure-board','intercity-board','custom-board','custom-board-editor','custom-board-model',
+    'board-station-picker','board-operator-picker','board-filters'].map(name=>`src/${name}.mjs`);
+  const releaseAssets=new Set(['src/app.mjs','config.json','departure-board.css',...boardModules]);
+  const version=JSON.parse(await source('config.json')).version;
+  const root='https://app.example/';
+  const modules=['index.html','sw.js','src/app.mjs',...boardModules];
+  const files=await Promise.all(modules.map(path=>source(path)));
+  const precached=new Set(), references=[];
+  for(const [index, path] of modules.entries()){
+    for(const match of files[index].matchAll(/['"](\.\/[^'"\s?]+\?v=[^'"\s]+)['"]/g)){
+      const url=new URL(match[1],new URL(path,root)), asset=url.pathname.slice(1);
+      if(!releaseAssets.has(asset))continue;
+      assert.equal(url.searchParams.get('v'),version,`${path} must load the current ${asset}`);
+      if(path==='sw.js')precached.add(url.href);
+      else references.push(url.href);
+    }
+  }
+  for(const asset of releaseAssets)assert.ok([...precached].some(url=>new URL(url).pathname===`/${asset}`),asset);
+  for(const url of references)assert.ok(precached.has(url),`${url} must also work offline`);
 });
 
 test('service worker installs the complete shell and serves app and diagnostics offline',async()=>{
@@ -106,7 +128,7 @@ test('service worker installs the complete shell and serves app and diagnostics 
   let activation;handlers.message({data:{type:'FOAMA_ACTIVATE_UPDATE'},waitUntil:promise=>activation=promise});await activation;
   assert.equal(skipped,true,'the update action explicitly activates the waiting worker');
   assert.equal(stores.has('foama-old-shell'),false);
-  for(const path of ['/','/diagnose.html','/staedte.html','/willkommen.html','/impressum.html','/licenses.html','/wear.html','/src/site-theme.js?v=0.12.18','/site-pages.css?v=0.12.18','/fahrplan.html','/linienkarte.html','/src/line-map-page.mjs?v=0.12.18','/src/timetable-pdf.mjs?v=0.12.18','/src/journey-overview.mjs?v=0.12.18','/src/install.mjs','/manifest.webmanifest','/departure-display.css?v=0.12.18','/departure-board.css?v=0.14.0','/src/departure-board.mjs?v=0.14.0','/src/intercity-board.mjs?v=0.13.8','/src/board-calls.mjs?v=0.13.6','/src/custom-board-map.mjs?v=0.13.8','/src/walking-map.mjs?v=0.13.6','/src/board-filters.mjs?v=0.13.8','/data/cities/innsbruck.json?v=0.13.0','/vendor/doto/doto-latin.woff2','/vendor/doto/doto-latin-ext.woff2']){
+  for(const path of ['/','/diagnose.html','/staedte.html','/willkommen.html','/impressum.html','/licenses.html','/wear.html','/src/site-theme.js?v=0.12.18','/site-pages.css?v=0.12.18','/fahrplan.html','/linienkarte.html','/src/line-map-page.mjs?v=0.12.18','/src/timetable-pdf.mjs?v=0.12.18','/src/journey-overview.mjs?v=0.12.18','/src/install.mjs','/manifest.webmanifest','/departure-display.css?v=0.12.18','/departure-board.css?v=0.14.1','/src/departure-board.mjs?v=0.14.1','/src/intercity-board.mjs?v=0.14.1','/src/board-calls.mjs?v=0.13.6','/src/custom-board-map.mjs?v=0.13.8','/src/walking-map.mjs?v=0.13.6','/src/board-filters.mjs?v=0.14.1','/data/cities/innsbruck.json?v=0.13.0','/vendor/doto/doto-latin.woff2','/vendor/doto/doto-latin-ext.woff2']){
     let pending;handlers.fetch({request:new Request(origin+path),respondWith:promise=>pending=promise});
     const response=await pending;assert.equal(response.status,200);assert.ok((await response.text()).length>0);
   }

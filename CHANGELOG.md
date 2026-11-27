@@ -1,3 +1,7 @@
+## PWA 0.14.1 · Start der Abfahrtstafeln · 27.11.2026
+
+Die App und der Offline-Cache laden zusammengehörige Tafelmodule unter derselben Version.
+
 ## PWA 0.14.0 · Stadtprofil, Mehrfachfilter und Live-Abfahrten · 27.11.2026
 
 - Favoriten-, Bahn-, Fernbus- und eigene Tafeln verwenden das in den PWA-Einstellungen gewählte Stadtprofil.

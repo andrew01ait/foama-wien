@@ -1,11 +1,11 @@
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
 import {haversineMeters} from './core.mjs?v=0.12.18';
 import {createJourneyMap} from './journey-map.mjs?v=0.13.5';
-import {boardFilters, boardLineFilters, matchesBoardFilters, MAX_BOARD_LINES, stationWords} from './board-filters.mjs?v=0.14.0';
+import {boardFilters, boardLineFilters, matchesBoardFilters, MAX_BOARD_LINES, stationWords} from './board-filters.mjs?v=0.14.1';
 import {escape} from './board-cards.mjs?v=0.13.9';
 import {boardSymbol} from './board-identity.mjs?v=0.13.8';
-import {createFilterPicker, createOperatorPicker} from './board-operator-picker.mjs?v=0.14.0';
-import {fetchBoardChoices, loadIntercityCatalogue} from './intercity-board.mjs?v=0.13.8';
+import {createFilterPicker, createOperatorPicker} from './board-operator-picker.mjs?v=0.14.1';
+import {fetchBoardChoices, loadIntercityCatalogue} from './intercity-board.mjs?v=0.14.1';
 
 const kindNames = {local:'Stadtverkehr', rail:'Bahn', coach:'Fernbus'};
 const colors = {local:'#187769', rail:'#aa2d3f', coach:'#236fac'};

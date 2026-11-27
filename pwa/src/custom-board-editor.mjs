@@ -4,9 +4,9 @@ import {createJourneyClient} from './journey-client.mjs?v=0.13.0';
 import {createJourneyMap} from './journey-map.mjs?v=0.13.5';
 import {escape} from './board-cards.mjs?v=0.13.9';
 import {boardSymbol} from './board-identity.mjs?v=0.13.8';
-import {boardPoint, MAX_STATIONS, sanitizeCustomBoard} from './custom-board-model.mjs?v=0.13.8';
-import {addFilterSummary} from './intercity-board.mjs?v=0.13.8';
-import {createBoardStationPicker} from './board-station-picker.mjs?v=0.13.8';
+import {boardPoint, MAX_STATIONS, sanitizeCustomBoard} from './custom-board-model.mjs?v=0.14.1';
+import {addFilterSummary} from './intercity-board.mjs?v=0.14.1';
+import {createBoardStationPicker} from './board-station-picker.mjs?v=0.14.1';
 
 export function createCustomBoardEditor({document, getCity, loadUrban, loadConnections, onSave, onDelete}) {
  const $ = id => document.getElementById(id);

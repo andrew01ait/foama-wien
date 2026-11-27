@@ -1,7 +1,7 @@
 import {favoriteKey, favoriteMatches, reachability} from './core.mjs?v=0.12.18';
-import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.13.8';
+import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.14.1';
 import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.13.9';
-import {createCustomBoard} from './custom-board.mjs?v=0.13.8';
+import {createCustomBoard} from './custom-board.mjs?v=0.14.1';
 import {createBoardCalls} from './board-calls.mjs?v=0.13.6';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
 
