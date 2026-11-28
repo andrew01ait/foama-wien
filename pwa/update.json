@@ -1,9 +1,9 @@
 {
-  "version": "0.17.1",
+  "version": "0.17.2",
   "wearVersionCode": 34,
   "wearApkUrl": "/apk/foama-wien-wear-0.9.3.apk",
   "wearApkSha256": "8d3909114c211aac72beac73f91d1ec47c13fda5afd7c96864f084216519e116",
-  "changelog": "Kompaktere Überschriften für A nach B und Abfahrtstafel.",
+  "changelog": "Wiener Anzeige für kompakte Stationskarten.",
   "wearVersion": "0.9.3",
   "wearPackage": "at.andrew.foamawien",
   "wearApkBytes": 7196177,
@@ -15,6 +15,6 @@
     "Favoriten Richtung Baden Josefsplatz erkennen auch die abgekürzte Zielanzeige."
   ],
   "releaseNotes": [
-    "Die kurzen Einleitungstexte unter „Von A nach B“ und „Abfahrtstafel“ entfallen."
+    "Die Wiener Anzeige gilt auch für kompakte Stationskarten und ihre Fahrtdetails."
   ]
 }

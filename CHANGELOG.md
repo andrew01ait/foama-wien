@@ -1,3 +1,7 @@
+## PWA 0.17.2 · Wiener Anzeige in kompakten Stationskarten · 28.11.2026
+
+Kompakte Stationskarten, ihre Abfahrtslisten und Fahrtdetails übernehmen die gewählte Wiener Anzeige mit Punktschrift und dunklem Hintergrund.
+
 ## PWA 0.17.1 · Kompaktere Hauptansichten · 28.11.2026
 
 Die kurzen Einleitungstexte unter „Von A nach B“ und „Abfahrtstafel“ entfallen.

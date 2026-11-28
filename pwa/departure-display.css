@@ -35,7 +35,8 @@
 
 :root[data-departure-display="matrix"] :is(.departure-display-preview,
   .station-departures:has(.station-next-connection), .line-row, .favorite-station-line,
-  .connection-countdown, .connection-following li, .route-station-row) {
+  .connection-countdown, .connection-following li, .route-station-row,
+  .compact-trip, .compact-journey) {
   color: var(--display-light);
   background: var(--display-background);
   border-color: var(--display-border);
@@ -65,18 +66,18 @@
   font-size: 1.35rem;
 }
 
-:root[data-departure-display="matrix"] .station-departures:has(.station-next-connection):hover {
+:root[data-departure-display="matrix"] :is(.station-departures:has(.station-next-connection), .compact-trip):hover {
   background: var(--display-hover);
 }
 
 :root[data-departure-display="matrix"] :is(.line-row, .favorite-station-line,
-  .connection-following li, .route-station-row) {
+  .connection-following li, .route-station-row, .compact-trip, .compact-journey) {
   padding-inline: .55rem;
   border-radius: .4rem;
 }
 
 :root[data-departure-display="matrix"] :is(.station-next-connection, .line-row,
-  .favorite-station-line, .route-station-row) .route-pill {
+  .favorite-station-line, .route-station-row, .compact-trip, .compact-journey) .route-pill {
   color: var(--display-light);
   background: transparent;
   font: 850 1rem/1.15 var(--display-type);
@@ -84,7 +85,7 @@
 
 :root[data-departure-display="matrix"] :is(.station-next-connection > span:last-child,
   .line-row .line-towards, .favorite-station-line .line-towards,
-  .route-station-row > div:first-child > strong) {
+  .route-station-row > div:first-child > strong, .compact-trip-words > strong) {
   color: var(--display-light);
   font-family: var(--display-type);
   font-size: .925rem;
@@ -94,7 +95,8 @@
 
 :root[data-departure-display="matrix"] :is(.station-preview-time > strong,
   .times > strong, .times > small, .connection-time, .connection-following li > strong,
-  .route-station-times > strong) {
+  .route-station-times > strong, .compact-minutes, .compact-journey > h3,
+  .compact-journey > time) {
   color: var(--display-light);
   font-family: var(--display-type);
   font-weight: 900;
