@@ -7,3 +7,8 @@
 .commuter-stations{padding-left:20px;font-size:14px;line-height:1.45}
 .commuter-stations li+li{margin-top:5px}
 .commuter-stations:empty{display:none}
+.commuter-upload{min-width:0;margin:12px 0 0;padding:12px;border:1px solid var(--stroke);border-radius:12px}
+.commuter-upload legend{padding:0 5px;font-weight:700}
+.commuter-include{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:6px}
+.commuter-include input{width:19px;height:19px;accent-color:var(--mint)}
+.commuter-include[hidden]{display:none}

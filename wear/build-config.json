@@ -1,13 +1,14 @@
 {
   "applicationId": "at.andrew.foamawien",
-  "versionName": "0.11.0",
-  "versionCode": 36,
+  "versionName": "0.12.0",
+  "versionCode": 37,
   "minSdk": 30,
   "targetSdk": 34,
   "compileSdk": 34,
   "releaseNotes": [
-    "Pendler-Tafel unter Favoriten. Per QR aus der PWA übernehmen und Abfahrten mehrerer Halte in einer Liste sehen.",
-    "Fahrtdetails zeigen die Minuten groß, die Uhrzeit darunter und Live oder Fahrplan deutlich hervorgehoben.",
-    "Abfahrten in Klassisch, Tafel oder Ringe anzeigen. Die Ringe vergleichen bis zu drei kommende Abfahrten."
+    "In der Ringansicht liegt die nächste Abfahrt innen. Tippe auf die Ringe für den Vollbildmonitor.",
+    "Das Zahnrad sitzt oben. Klassisch, Tafel und Ringe lassen sich direkt in den Einstellungen wechseln.",
+    "Stationen, Routen und eine Pendler-Tafel per QR gemeinsam oder einzeln aus der PWA importieren.",
+    "Einheitliche Favoritenansichten. Gespeicherte Wege findest du unter Favoriten → Routen."
   ]
 }

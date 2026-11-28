@@ -91,9 +91,9 @@ public class CommuterBoardTest {
             tap(app,"Pendler");
             tap(app,"Per QR importieren");
             until(() -> label(decor(app),"Mit der Handy-Kamera scannen")!=null);
-            assertTrue(app.transfer.commuter);
+            assertEquals(TransferManager.ImportMode.COMMUTER,app.transfer.mode);
             tap(app,"Übernahme prüfen");
-            until(() -> app.commuterPreview!=null);
+            until(() -> app.transferPreview!=null&&app.transferPreview.commuter!=null);
             assertNotNull(label(decor(app),"Für das Büro"));
             assertNotNull(label(decor(app),"1 Eintrag übersprungen"));
             assertNull(app.repo.commuterBoard);
@@ -136,11 +136,11 @@ public class CommuterBoardTest {
             tap(app,"Kagraner Platz");
             quality=decor(app).findViewWithTag("departure-quality");
             assertEquals("FAHRPLAN",quality.getText().toString());
-            app.navigateBack();tap(app,"Einstellungen");tap(app,"Abfahrtsanzeige");tap(app,"Tafel");
+            app.navigateBack();tap(app,"Einstellungen");assertNotNull(label(decor(app),"Abfahrtsanzeige"));tap(app,"Tafel");
             assertEquals("board",app.repo.prefs.getString(DepartureStyle.KEY,""));
-            tap(app,"Ringe");
+            tap(app,"Einstellungen");tap(app,"Ringe");
             assertEquals("rings",app.repo.prefs.getString(DepartureStyle.KEY,""));
-            app.navigateBack();app.navigateBack();
+            assertEquals("home",app.screen);
             layout(decor(app),227);
             ViewGroup rings=decor(app).findViewWithTag("departure-rings");
             assertNotNull(rings);
@@ -149,9 +149,29 @@ public class CommuterBoardTest {
             assertNull(decor(app).findViewWithTag("commuter-departures"));
             assertEquals(48f,DepartureRingsView.sweep(4),.01f);
             assertEquals(360f,DepartureRingsView.sweep(59),.01f);
+            assertEquals(30f,DepartureRingsView.ringRadius(50f,10f,3,0),.01f);
+            assertEquals(50f,DepartureRingsView.ringRadius(50f,10f,3,2),.01f);
             ScrollView scroll=(ScrollView)((ViewGroup)app.findViewById(android.R.id.content)).getChildAt(0);
             scroll.scrollTo(0,Math.round(130*app.getResources().getDisplayMetrics().density));
             screenshot(decor(app),227,".local/wear-0110-rings.png");
+            int position=scroll.getScrollY();
+            assertTrue(decor(app).findViewWithTag("departure-rings-open").performClick());
+            android.app.Dialog dialog=org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            assertTrue(dialog instanceof DepartureRingDialog);
+            assertTrue(dialog.isShowing());
+            assertEquals(ViewGroup.LayoutParams.MATCH_PARENT,dialog.getWindow().getAttributes().width);
+            assertEquals(ViewGroup.LayoutParams.MATCH_PARENT,dialog.getWindow().getAttributes().height);
+            View full=dialog.getWindow().getDecorView().findViewWithTag("departure-rings-fullscreen");
+            String summary=full.getContentDescription().toString();
+            assertTrue(summary.indexOf("Linie U4")<summary.indexOf("Linie 31A"));
+            assertTrue(summary.indexOf("Linie 31A")<summary.indexOf("Linie U2"));
+            layout(full,227);
+            screenshot(full,227,".local/wear-0120-full-rings.png");
+            assertTrue(full.performClick());
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertFalse(dialog.isShowing());
+            assertEquals("home",app.screen);
+            assertEquals(position,scroll.getScrollY());
             tap(app,"Kagraner Platz");
             layout(decor(app),227);
             assertEquals("8′",((TextView)decor(app).findViewWithTag("departure-countdown")).getText().toString());
@@ -190,7 +210,7 @@ public class CommuterBoardTest {
         while (!view.isClickable() && view.getParent() instanceof View) view=(View)view.getParent();
         return view;
     }
-    private static void tap(MainActivity app,String name) {assertTrue(name,touch(label(decor(app),name)).performClick());}
+    private static void tap(MainActivity app,String name) {assertTrue(name,touch(name.equals("Einstellungen")?WatchTestEnvironment.settingsEntry(app):label(decor(app),name)).performClick());}
     private static void layout(View view,int size) {
         int px=Math.round(size*view.getResources().getDisplayMetrics().density);
         int exact=View.MeasureSpec.makeMeasureSpec(px,View.MeasureSpec.EXACTLY);

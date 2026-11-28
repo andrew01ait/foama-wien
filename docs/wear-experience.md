@@ -1,5 +1,9 @@
 # Uhr-App · Abfahrten zuerst
 
+## Ringmonitor und Navigation ab Wear 0.12.0
+
+Oben neben „Nähe“ und „Favoriten“ sitzt das Zahnrad. Auf der ersten Einstellungsseite kannst du direkt zwischen Klassisch, Tafel und Ringe wechseln. Tippe auf die Abfahrtsringe, um sie im Vollbild zu sehen. Der innerste Ring gehört zur nächsten Abfahrt. Ein weiterer Tipp oder die Zurück-Geste führt zur Abfahrtsansicht. [Uhr-Release 0.12.0](wear-os-release-0.12.0.md)
+
 ## Pendler-Tafel und Abfahrtsanzeige ab Wear 0.11.0
 
 „Favoriten → Pendler“ zeigt kommende Abfahrten mehrerer ausgewählter Halte in einer gemeinsamen Liste. Die eigene Tafel lässt sich aus der PWA per QR übernehmen. Unter „Einstellungen → Abfahrtsanzeige“ stehen „Klassisch“, „Tafel“ und „Ringe“ zur Wahl. Ein Tipp auf eine Fahrt zeigt Minuten, Uhrzeit und den Datenstatus. [Anleitung für Wear 0.11.0](wear-os-release-0.11.0.md)
@@ -13,7 +17,7 @@
 Bei einer ungenauen Position steht in der Nähe-Ansicht „Standort ungefähr“. Sobald die Position zuverlässig ist, verschwindet die Zeile. Favoriten und gespeicherte Wege erhalten keinen Standortbanner. Details zur Ortung und die erneute Suche sind unter Einstellungen → Standort & Nähe erreichbar.
 
 
-Die Hauptziele bleiben Nähe, Favoriten und A nach B. Abfahrtszeit, nächste Verbindung, Gehzeit und Erreichbarkeit haben Vorrang. Karten und Fahrzeuge sind bewusst optionale Detailansichten. Keine neuen dauerhaften Jobs, keine Ortung oder Abfahrtsabfragen bei ausgeschaltetem Bildschirm.
+Die Hauptziele sind Nähe und Favoriten. Das Zahnrad öffnet die Einstellungen. Abfahrtszeit, nächste Verbindung, Gehzeit und Erreichbarkeit haben Vorrang. Karten und Fahrzeuge sind bewusst optionale Detailansichten. Keine neuen dauerhaften Jobs, keine Ortung oder Abfahrtsabfragen bei ausgeschaltetem Bildschirm.
 
 | Einstieg | Verhalten |
 | --- | --- |
@@ -31,7 +35,7 @@ Die Hauptziele bleiben Nähe, Favoriten und A nach B. Abfahrtszeit, nächste Ver
 | Stationskarte | Nähe → Karte neben den Verkehrsmitteln; alternativ Station öffnen → nach unten zu Station auf Karte. |
 | Wiener Linienverlauf | Stationspunkt antippen → Stationsname am unteren Kartenrand → Linie … zeigen. |
 | Fahrzeuge im Anflug | Eine konkrete Wiener U-Bahn-, Tram- oder Busverbindung öffnen → nach unten zu Fahrzeuge im Anflug. |
-| Aktueller Routenabschnitt | A nach B → gespeicherte Route oder Favoriten → Routen → Route. Weiter zum Umstieg zeigt den nächsten Einstieg. |
+| Aktueller Routenabschnitt | Favoriten → Routen → Route. Weiter zum Umstieg zeigt den nächsten Einstieg. |
 | Schnellzugriff | In der Kachelverwaltung der Uhr foama hinzufügen. Die beiden Aktionen öffnen Favoriten bzw. In der Nähe. |
 | Layout und Leseposition | Automatisch je Display und Systemschrift; kein zusätzlicher Schalter. |
 

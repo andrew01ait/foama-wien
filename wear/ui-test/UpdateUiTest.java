@@ -38,7 +38,7 @@ public class UpdateUiTest {
     }
     @After public void cleanup(){controller.pause().stop().destroy();if(apk!=null)apk.release.countDown();}
     private TextView find(View v,String label){if(v instanceof TextView&&((TextView)v).getText().toString().equals(label))return (TextView)v;if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){TextView found=find(((ViewGroup)v).getChildAt(i),label);if(found!=null)return found;}return null;}
-    private void click(String label){View v=find(app.getWindow().getDecorView(),label);assertNotNull(label,v);while(!v.isClickable()&&v.getParent() instanceof View)v=(View)v.getParent();assertTrue(v.performClick());}
+    private void click(String label){View v="Einstellungen".equals(label)?WatchTestEnvironment.settingsEntry(app):find(app.getWindow().getDecorView(),label);assertNotNull(label,v);while(!v.isClickable()&&v.getParent() instanceof View)v=(View)v.getParent();assertTrue(v.performClick());}
     private Object field(String name)throws Exception{java.lang.reflect.Field f=MainActivity.class.getDeclaredField(name);f.setAccessible(true);return f.get(app);}
     private void completeIo()throws Exception{((Future<?>)field("updateRequest")).get(5,TimeUnit.SECONDS);idle();}
     private void idle(){Shadows.shadowOf(Looper.getMainLooper()).idle();}

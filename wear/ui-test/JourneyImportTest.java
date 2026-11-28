@@ -8,16 +8,16 @@ public class JourneyImportTest {
  @Before public void clean(){RuntimeEnvironment.getApplication().getSharedPreferences("foama",0).edit().clear().commit();}
  private JSONObject value()throws Exception{return new JSONObject(new String(Files.readAllBytes(Paths.get("tests/fixtures/transfer-routes-webcrypto.json")),StandardCharsets.UTF_8)).getJSONObject("value");}
  private TextView find(View v,String label){if(v instanceof TextView&&((TextView)v).getText().toString().equals(label))return (TextView)v;if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){TextView t=find(((ViewGroup)v).getChildAt(i),label);if(t!=null)return t;}return null;}
- private void click(MainActivity app,String label){View v=find(app.getWindow().getDecorView(),label);assertNotNull(label,v);while(!v.isClickable()&&v.getParent() instanceof View)v=(View)v.getParent();assertTrue(v.performClick());}
+ private void click(MainActivity app,String label){View v="Einstellungen".equals(label)?WatchTestEnvironment.settingsEntry(app):find(app.getWindow().getDecorView(),label);assertNotNull(label,v);while(!v.isClickable()&&v.getParent() instanceof View)v=(View)v.getParent();assertTrue(v.performClick());}
  private void completeIo(MainActivity app,String field)throws Exception{java.lang.reflect.Field f=MainActivity.class.getDeclaredField(field);f.setAccessible(true);((Future<?>)f.get(app)).get(5,TimeUnit.SECONDS);org.robolectric.Shadows.shadowOf(Looper.getMainLooper()).idle();}
  @Test public void routesAreDiscoverableWithNoFavoritesAndBothImportChoicesAreAvailable(){
-  ActivityController<MainActivity> c=Robolectric.buildActivity(MainActivity.class).create().start();MainActivity app=c.get();try{click(app,"A nach B");assertEquals("routes",app.screen);assertNotNull(find(app.getWindow().getDecorView(),"Deine gespeicherten Fahrten"));assertNotNull(find(app.getWindow().getDecorView(),"Aus PWA übernehmen"));click(app,"Datei importieren");Intent intent=org.robolectric.Shadows.shadowOf(app).getNextStartedActivityForResult().intent;assertEquals(Intent.ACTION_OPEN_DOCUMENT,intent.getAction());assertEquals("application/json",intent.getType());assertTrue(intent.hasCategory(Intent.CATEGORY_OPENABLE));assertTrue(app.repo.journeys.all().length()==0);app.navigateBack();assertEquals("routes",app.screen);app.navigateBack();assertEquals("home",app.screen);assertFalse(app.isFinishing());}finally{c.stop().destroy();}
+  ActivityController<MainActivity> c=Robolectric.buildActivity(MainActivity.class).create().start();MainActivity app=c.get();try{click(app,"Favoriten");click(app,"Routen");assertEquals("home",app.screen);assertEquals("fav",app.view);assertNotNull(find(app.getWindow().getDecorView(),"Noch keine Routen"));assertNotNull(find(app.getWindow().getDecorView(),"Aus PWA übernehmen"));click(app,"Datei importieren");Intent intent=org.robolectric.Shadows.shadowOf(app).getNextStartedActivityForResult().intent;assertEquals(Intent.ACTION_OPEN_DOCUMENT,intent.getAction());assertEquals("application/json",intent.getType());assertTrue(intent.hasCategory(Intent.CATEGORY_OPENABLE));assertTrue(app.repo.journeys.all().length()==0);app.navigateBack();assertEquals("home",app.screen);assertEquals("fav",app.view);assertNotNull(find(app.getWindow().getDecorView(),"Meine Routen"));assertFalse(app.isFinishing());}finally{c.stop().destroy();}
  }
  @Test public void importedRoutesArePreviewedBeforeSavingAndRemainAvailableWithCurrentTimesAfterRestart()throws Exception{
   ActivityController<MainActivity> c=Robolectric.buildActivity(MainActivity.class).create().start();MainActivity app=c.get();try{
    app.repo.nextFetchElapsed=Long.MAX_VALUE;app.openRoutes();c.resume();app.chooseFavoriteFile();Uri uri=Uri.parse("content://files/foama-favorites.json");org.robolectric.Shadows.shadowOf(app.getContentResolver()).registerInputStream(uri,new ByteArrayInputStream(value().toString().getBytes(StandardCharsets.UTF_8)));
-   app.onActivityResult(MainActivity.IMPORT_FILE,Activity.RESULT_OK,new Intent().setData(uri));completeIo(app,"fileRequest");assertEquals(0,app.repo.journeys.all().length());assertEquals(0,app.repo.favorites.size());assertTrue((app.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)!=0);click(app,"Favoriten übernehmen");assertEquals("routes",app.screen);assertEquals(1,app.repo.journeys.all().length());assertTrue((app.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)==0);
-   JSONObject route=app.repo.journeys.all().getJSONObject(0);app.openJourney(route.getString("id"));app.navigateBack();assertEquals("routes",app.screen);assertFalse(app.isFinishing());assertEquals(1,new Repo(app).journeys.all().length());c.pause();
+   app.onActivityResult(MainActivity.IMPORT_FILE,Activity.RESULT_OK,new Intent().setData(uri));completeIo(app,"fileRequest");assertEquals(0,app.repo.journeys.all().length());assertEquals(0,app.repo.favorites.size());assertTrue((app.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)!=0);click(app,"Favoriten übernehmen");assertEquals("home",app.screen);assertEquals("fav",app.view);assertEquals(1,app.repo.journeys.all().length());assertTrue((app.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)==0);
+   JSONObject route=app.repo.journeys.all().getJSONObject(0);app.openJourney(route.getString("id"));app.navigateBack();assertEquals("home",app.screen);assertEquals("fav",app.view);assertFalse(app.isFinishing());assertEquals(1,new Repo(app).journeys.all().length());c.pause();
   }finally{c.stop().destroy();}
  }
  @Test public void boundedFileReaderClosesStreamsAndRejectsMalformedOrOversizedFilesBeforeAnyMutation()throws Exception{
@@ -31,17 +31,70 @@ public class JourneyImportTest {
  }
  @Test public void settingsFileImportPreviewsBothFavoriteTypesAndReturnsToTheImportMenu()throws Exception{
   ActivityController<MainActivity> c=Robolectric.buildActivity(MainActivity.class).create().start();MainActivity app=c.get();try{
-   app.repo.nextFetchElapsed=Long.MAX_VALUE;app.repo.toggleFavorite(app.repo.stops.get(0),"KEEP","Kept");c.resume();click(app,"Einstellungen");click(app,"Favoriten");click(app,"Aus PWA importieren");assertNotNull(find(app.getWindow().getDecorView(),"Alle Favoriten"));assertNotNull(find(app.getWindow().getDecorView(),"Per QR übernehmen"));click(app,"Datei importieren");app.navigateBack();assertNotNull(find(app.getWindow().getDecorView(),"Alle Favoriten"));click(app,"Datei importieren");
+   app.repo.nextFetchElapsed=Long.MAX_VALUE;app.repo.toggleFavorite(app.repo.stops.get(0),"KEEP","Kept");c.resume();click(app,"Einstellungen");click(app,"Favoriten");click(app,"Aus PWA importieren");assertNotNull(find(app.getWindow().getDecorView(),"Aus PWA importieren"));assertNotNull(find(app.getWindow().getDecorView(),"Alles importieren"));click(app,"Datei importieren");app.navigateBack();assertNotNull(find(app.getWindow().getDecorView(),"Aus PWA importieren"));click(app,"Datei importieren");
    Uri uri=Uri.parse("content://files/foama-favorites.json");org.robolectric.Shadows.shadowOf(app.getContentResolver()).registerInputStream(uri,new ByteArrayInputStream(value().toString().getBytes(StandardCharsets.UTF_8)));app.onActivityResult(MainActivity.IMPORT_FILE,Activity.RESULT_OK,new Intent().setData(uri));completeIo(app,"fileRequest");
-   assertNotNull(find(app.getWindow().getDecorView(),"Haltestellen & Linien"));assertNotNull(find(app.getWindow().getDecorView(),"A nach B"));assertEquals(1,app.repo.favorites.size());assertEquals(0,app.repo.journeys.all().length());click(app,"Favoriten übernehmen");assertEquals("more",app.screen);assertNotNull(find(app.getWindow().getDecorView(),"Alle Favoriten"));assertNotNull(find(app.getWindow().getDecorView(),"1 Station/Linie und 1 Route übernommen."));assertEquals(2,app.repo.favorites.size());assertEquals("KEEP",app.repo.favorites.get(0).route);assertEquals(1,app.repo.journeys.all().length());
+   assertNotNull(find(app.getWindow().getDecorView(),"Haltestellen & Linien"));assertNotNull(find(app.getWindow().getDecorView(),"Routen"));assertEquals(1,app.repo.favorites.size());assertEquals(0,app.repo.journeys.all().length());click(app,"Favoriten übernehmen");assertEquals("more",app.screen);assertNotNull(find(app.getWindow().getDecorView(),"Aus PWA importieren"));assertNotNull(find(app.getWindow().getDecorView(),"1 Station/Linie und 1 Route übernommen."));assertEquals(2,app.repo.favorites.size());assertEquals("KEEP",app.repo.favorites.get(0).route);assertEquals(1,app.repo.journeys.all().length());
    Repo restarted=new Repo(app);assertEquals(2,restarted.favorites.size());assertEquals(1,restarted.journeys.all().length());app.navigateBack();assertNotNull(find(app.getWindow().getDecorView(),"Aus PWA importieren"));assertFalse(app.isFinishing());c.pause();
   }finally{c.stop().destroy();}
  }
- @Test public void settingsQrImportOpensConfirmedFavoritesAndCancellationStillKeepsItsParent()throws Exception{
-  ActivityController<MainActivity> c=Robolectric.buildActivity(MainActivity.class).create().start();MainActivity app=c.get();try{
-   app.repo.nextFetchElapsed=Long.MAX_VALUE;app.repo.toggleFavorite(app.repo.stops.get(0),"KEEP","Kept");c.resume();app.transferConnectionFactory=url->new Fake(url,"{\"expiresAt\":"+(System.currentTimeMillis()+600000)+",\"status\":\"waiting\"}");click(app,"Einstellungen");click(app,"Favoriten");click(app,"Aus PWA importieren");click(app,"Per QR übernehmen");completeIo(app,"transferRequest");assertEquals("transfer",app.screen);assertEquals("to-watch",app.transfer.direction);
-   app.transferPreview=TransferManager.preview(value(),app.repo);app.renderContent();assertEquals(1,app.repo.favorites.size());assertEquals(0,app.repo.journeys.all().length());click(app,"Favoriten übernehmen");completeIo(app,"transferRequest");assertEquals(2,app.repo.favorites.size());assertEquals(1,app.repo.journeys.all().length());assertEquals("home",app.screen);assertEquals("fav",app.view);assertEquals("routes",app.repo.prefs.getString("favoriteView",""));assertNotNull(find(app.getWindow().getDecorView(),"Meine Routen"));click(app,"Einstellungen");click(app,"Favoriten");click(app,"Aus PWA importieren");assertNotNull(find(app.getWindow().getDecorView(),"Alle Favoriten"));click(app,"Per QR übernehmen");completeIo(app,"transferRequest");c.pause();assertNull(app.transfer);assertEquals("more",app.screen);java.lang.reflect.Field section=MainActivity.class.getDeclaredField("settingsSection");section.setAccessible(true);assertEquals("import",section.get(app));assertFalse((app.getWindow().getAttributes().flags&WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)!=0);
-  }finally{c.stop().destroy();}
+ @Test public void combinedQrConfirmsAllThreeCollectionsTogether()throws Exception{
+  ActivityController<MainActivity> c=Robolectric.buildActivity(MainActivity.class).create().start();
+  MainActivity app=c.get();
+  try {
+   app.repo.nextFetchElapsed=Long.MAX_VALUE;
+   app.repo.toggleFavorite(app.repo.stops.get(0),"KEEP","Kept");
+   JSONObject board=new JSONObject().put("id","buero").put("name","Für das Büro")
+       .put("stations",new JSONArray().put(new JSONObject().put("id","wl:60201248")
+           .put("kind","local").put("city","wien").put("line","31A")));
+   JSONObject packet=value().put("format",TransferManager.ALL_FORMAT).put("board",board);
+   c.resume();
+   app.transferConnectionFactory=url -> new TransferManagerTest.Connection(url,"") {
+    public InputStream getInputStream(){
+     try {
+      if(getRequestMethod().equals("POST")) {
+       assertTrue(sent.toString("UTF-8").contains("watch-import-all-v1"));
+       return new ByteArrayInputStream(("{\"expiresAt\":"+(System.currentTimeMillis()+600000)+"}").getBytes(StandardCharsets.UTF_8));
+      }
+      JSONObject response=getRequestMethod().equals("GET")?app.transfer.encrypt(packet).put("status","ready"):new JSONObject();
+      return new ByteArrayInputStream(response.toString().getBytes(StandardCharsets.UTF_8));
+     } catch(Exception error){throw new AssertionError(error);}
+    }
+   };
+   click(app,"Einstellungen");click(app,"Aus PWA importieren");click(app,"Alles importieren");
+   completeIo(app,"transferRequest");
+   click(app,"Übernahme prüfen");completeIo(app,"transferRequest");
+   assertEquals(1,app.repo.favorites.size());assertEquals(0,app.repo.journeys.all().length());assertNull(app.repo.commuterBoard);
+   assertNotNull(find(app.getWindow().getDecorView(),"Für das Büro"));
+   click(app,"Alles übernehmen");completeIo(app,"transferRequest");
+   assertEquals("home",app.screen);assertEquals("fav",app.view);
+   assertEquals("commuter",app.repo.prefs.getString("favoriteView",""));
+   Repo reopened=new Repo(app);
+   assertEquals(2,reopened.favorites.size());assertEquals("KEEP",reopened.favorites.get(0).route);
+   assertEquals(1,reopened.journeys.all().length());assertEquals("Für das Büro",reopened.commuterBoard.name);
+   c.pause();
+  } finally {c.stop().destroy();}
+ }
+ @Test public void settingsOfferASeparateQrForEachCollection()throws Exception{
+  ActivityController<MainActivity> c=Robolectric.buildActivity(MainActivity.class).create().start();
+  MainActivity app=c.get();
+  try {
+   app.repo.nextFetchElapsed=Long.MAX_VALUE;c.resume();
+   app.transferConnectionFactory=url->new Fake(url,"{\"expiresAt\":"+(System.currentTimeMillis()+600000)+",\"status\":\"waiting\"}");
+   click(app,"Einstellungen");click(app,"Aus PWA importieren");
+   String[] labels={"Stationen & Linien","Routen","Pendler-Tafel"};
+   TransferManager.ImportMode[] modes={TransferManager.ImportMode.STATIONS,TransferManager.ImportMode.ROUTES,TransferManager.ImportMode.COMMUTER};
+   for(int i=0;i<labels.length;i++){
+    click(app,labels[i]);completeIo(app,"transferRequest");
+    assertEquals(modes[i],app.transfer.mode);
+    if(i<2) {
+     try {app.transfer.previewUpload(value(),app.repo);fail("Einzelimport enthält weitere Typen");}
+     catch(IllegalArgumentException expected) {}
+    }
+    app.navigateBack();assertEquals("more",app.screen);assertNotNull(find(app.getWindow().getDecorView(),"Alles importieren"));
+   }
+   assertTrue(app.repo.favorites.isEmpty());assertEquals(0,app.repo.journeys.all().length());assertNull(app.repo.commuterBoard);
+   c.pause();
+  } finally {c.stop().destroy();}
  }
  private static class Fake extends HttpURLConnection {final String body;Fake(URL url,String body){super(url);this.body=body;}public int getResponseCode(){return 200;}public InputStream getInputStream(){return new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8));}public OutputStream getOutputStream(){return new ByteArrayOutputStream();}public void connect(){}public void disconnect(){}public boolean usingProxy(){return false;}}
  @Test public void activityChecksFirstAndDownloadRequiresSecondExplicitConfirmation()throws Exception{

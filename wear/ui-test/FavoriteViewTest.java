@@ -29,7 +29,7 @@ public class FavoriteViewTest {
         assertTrue(text("Routen").isSelected());assertNotNull(text("Arbeitsweg"));assertNull(find(app.getWindow().getDecorView(),station().name));
         Repo.Stop first=app.repo.findStop(JourneyStore.boardings(route).get(0).getJSONObject("from").getString("stopId"));assertEquals(Collections.singletonList(first),targets());
         java.lang.reflect.Field field=MainActivity.class.getDeclaredField("requests");field.setAccessible(true);RequestScope old=(RequestScope)field.get(app);app.repo.nextFetchElapsed=Long.MAX_VALUE;
-        click("Stationen");assertTrue(old.isCancelled());assertTrue(text("Stationen").isSelected());assertNotNull(text("Haltestellen & Linien"));assertNotNull(text(station().name));assertNull(find(app.getWindow().getDecorView(),"Arbeitsweg"));assertEquals(Collections.singletonList(station()),targets());assertEquals(Long.MAX_VALUE,app.repo.nextFetchElapsed);
+        click("Stationen");assertTrue(old.isCancelled());assertTrue(text("Stationen").isSelected());assertNotNull(text("Meine Stationen"));assertNotNull(text(station().name));assertNull(find(app.getWindow().getDecorView(),"Arbeitsweg"));assertEquals(Collections.singletonList(station()),targets());assertEquals(Long.MAX_VALUE,app.repo.nextFetchElapsed);
         app.openConnection(station(),"U1","Leopoldau");app.navigateBack();assertTrue(text("Stationen").isSelected());assertEquals(1,app.repo.favorites.size());assertEquals(1,app.repo.journeys.all().length());
     }
     @Test public void chosenSectionSurvivesRefreshTabChangeAndActivityRestart()throws Exception{
@@ -38,7 +38,7 @@ public class FavoriteViewTest {
         click("Routen");click("Arbeitsweg");app.navigateBack();assertTrue(text("Routen").isSelected());assertNotNull(text("Arbeitsweg"));
     }
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) public void bothEmptySectionsRemainReachableAndButtonsFitSmallRoundWatchWithLargeText()throws Exception{
-        app.changeView("fav");assertNotNull(text("Deine wichtigsten Wege"));click("Routen");assertNotNull(text("Noch keine Routen"));click("Stationen");assertNotNull(text("Haltestellen & Linien"));
+        app.changeView("fav");assertNotNull(text("Deine wichtigsten Wege"));click("Routen");assertNotNull(text("Noch keine Routen"));click("Stationen");assertNotNull(text("Meine Stationen"));
         app.repo.journeys.merge(new JSONArray().put(route()));app.repo.toggleFavorite(station(),"U1","Leopoldau");
         for(int size:new int[]{227,192}){RuntimeEnvironment.setQualifiers("w"+size+"dp-h"+size+"dp-round-xhdpi");android.content.res.Configuration config=new android.content.res.Configuration(app.getResources().getConfiguration());config.fontScale=size==192?1.3f:1f;app.getResources().updateConfiguration(config,app.getResources().getDisplayMetrics());
             String stations=size==192?"Halte":"Stationen";

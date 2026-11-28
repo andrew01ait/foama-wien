@@ -246,10 +246,28 @@ final class Repo {
     void loadFavorites(){try{mergeFavorites(new JSONArray(prefs.getString("favorites","[]")),true);}catch(Exception ignored){}}
     void saveFavorites(){JSONArray rows=new JSONArray();for(Favorite f:favorites)rows.put(f.toJson());prefs.edit().putString("favorites",rows.toString()).apply();if(onFavoritesChanged!=null)onFavoritesChanged.run();}
     void mergeTransfer(TransferManager.Preview preview)throws Exception {
-        JSONArray routes=journeys.merged(preview.journeys),rows=new JSONArray();for(Favorite f:favorites)rows.put(f.toJson());
-        for(int i=0;i<preview.favorites.length();i++){JSONObject row=preview.favorites.getJSONObject(i);Stop stop=findStop(row.optString("stopId"));if(stop!=null&&!hasFavorite(stop,row.optString("route"),row.optString("towards"),row.optString("mode")))rows.put(row);}
-        if(!prefs.edit().putString("favorites",rows.toString()).putString(JourneyStore.KEY,routes.toString()).commit())throw new IllegalStateException("Favoriten konnten nicht gespeichert werden");
-        favorites.clear();loadFavorites();if(onFavoritesChanged!=null)onFavoritesChanged.run();
+        boolean stations=preview.favorites.length()>0, routes=preview.journeys.length()>0;
+        CommuterBoard board=preview.commuter==null?null:preview.commuter.board;
+        if (!stations&&!routes&&board==null) return;
+
+        SharedPreferences.Editor edit=prefs.edit();
+        if (stations) {
+            JSONArray rows=new JSONArray();
+            for(Favorite f:favorites)rows.put(f.toJson());
+            for(int i=0;i<preview.favorites.length();i++){
+                JSONObject row=preview.favorites.getJSONObject(i);
+                Stop stop=findStop(row.optString("stopId"));
+                if(stop!=null&&!hasFavorite(stop,row.optString("route"),row.optString("towards"),row.optString("mode")))rows.put(row);
+            }
+            edit.putString("favorites",rows.toString());
+        }
+        if(routes)edit.putString(JourneyStore.KEY,journeys.merged(preview.journeys).toString());
+        if(board!=null)edit.putString(CommuterBoard.KEY,board.toJson().toString());
+        if(!edit.commit())throw new IllegalStateException("Import konnte nicht gespeichert werden");
+
+        if(board!=null)commuterBoard=board;
+        if(stations)loadFavorites();
+        else if(routes&&onFavoritesChanged!=null)onFavoritesChanged.run();
     }
     void mergeFavorites(JSONArray rows,boolean replace){
         if(replace)favorites.clear();for(int i=0;i<Math.min(500,rows.length());i++){

@@ -1,3 +1,11 @@
+## Wear 0.12.0 / Code 37 · Ringmonitor und Favoriten · 28.11.2026
+
+Die nächste Abfahrt liegt im innersten Ring. Tippe auf die Ringe für den Vollbildmonitor. Das Zahnrad steht oben neben „Nähe“ und „Favoriten“. Die erste Einstellungsseite zeigt die drei Anzeigestile und den QR-Import. „Routen“, „Stationen“ und „Pendler“ verwenden dieselbe Überschrift. Gespeicherte Wege stehen unter „Favoriten → Routen“. [Uhr-Release 0.12.0](docs/wear-os-release-0.12.0.md)
+
+## PWA 0.17.4 · Gemeinsamer Uhr-Import · 28.11.2026
+
+Ein QR-Code bündelt Stationen und Linien, Routen und eine eigene Tafel. Die drei Datentypen lassen sich auch einzeln übertragen.
+
 ## Wear 0.11.0 / Code 36 · Pendler-Tafel und Abfahrtsanzeige · 28.11.2026
 
 Die Pendler-Tafel unter Favoriten sammelt die Abfahrten mehrerer Halte nach Zeit. In den Fahrtdetails stehen die Minuten groß über der Uhrzeit. „Live“, „Fahrplan“ und „Fällt aus“ sind deutlich gekennzeichnet. Unter „Abfahrtsanzeige“ stehen „Klassisch“, „Tafel“ und „Ringe“ zur Wahl. [Uhr-Release 0.11.0](docs/wear-os-release-0.11.0.md)

@@ -11,6 +11,10 @@ import java.util.List;
 
 /** Explicit network/schedule fixtures keep legacy single-source tests independent of bundled data. */
 final class WatchTestEnvironment {
+    static android.view.View settingsEntry(MainActivity app){
+        return app.getWindow().getDecorView().findViewWithTag("settings-entry");
+    }
+
     static void online(){
         Context context=RuntimeEnvironment.getApplication();
         ConnectivityManager manager=(ConnectivityManager)context.getSystemService(Context.CONNECTIVITY_SERVICE);

@@ -1,3 +1,9 @@
+## Gemeinsamer Import ab PWA 0.17.4 und Wear 0.12.0
+
+Oben auf der Uhr das Zahnrad öffnen und „Aus PWA importieren“ wählen. „Alles importieren“ bietet auf dem Handy Stationen und Linien, gespeicherte Routen und eine ausgewählte eigene Tafel an. Alternativ öffnet die Uhr einen QR-Code für einen einzelnen Datentyp. Nach der Auswahl auf dem Handy folgt die Vorschau und Bestätigung auf der Uhr.
+
+Die neuen Fähigkeiten `watch-import-all-v1`, `watch-import-stations-v1` und `watch-import-routes-v1` steuern den Handydialog. Der gemeinsame Import verwendet das Format `foama-watch-import-v1` mit `favorites`, `journeys` und optional `board`. Die Uhr speichert die bestätigten Änderungen gemeinsam. Der Tafeleintrag ersetzt die aktive Pendler-Tafel nach Bestätigung. Verschlüsselung, Gültigkeit und Kompatibilität mit älteren QR-Codes gelten wie bisher.
+
 ## Pendler-Tafel ab PWA 0.17.3 und Wear 0.11.0
 
 Öffne auf der Uhr „Favoriten → Pendler → Per QR importieren“. Scanne den Code auf dem Handy, auf dem deine eigenen Tafeln gespeichert sind. Wähle eine Tafel, sende sie und bestätige sie auf der Uhr. Dort gibt es eine aktive Pendler-Tafel, die du mit einem neuen Import ersetzen kannst.

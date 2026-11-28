@@ -1,20 +1,21 @@
 {
-  "version": "0.17.3",
-  "wearVersionCode": 36,
-  "wearApkUrl": "/apk/foama-wien-wear-0.11.0.apk",
-  "wearApkSha256": "083a7563fcf36636c6e94b89277f360f9ab54ccadbae285847f1520e989d19ef",
-  "changelog": "Eigene Tafeln per QR als Pendler-Tafel auf die Uhr übertragen.",
-  "wearVersion": "0.11.0",
+  "version": "0.17.4",
+  "wearVersionCode": 37,
+  "wearApkUrl": "/apk/foama-wien-wear-0.12.0.apk",
+  "wearApkSha256": "aba06cfca92b7ac81bcc2535bc06d7621dc353ae40704ec86122cad40a02371d",
+  "changelog": "Stationen, Routen und Pendler-Tafel gemeinsam per QR auf die Uhr übertragen.",
+  "wearVersion": "0.12.0",
   "wearPackage": "at.andrew.foamawien",
-  "wearApkBytes": 7820805,
+  "wearApkBytes": 7824901,
   "wearMinSdk": 30,
-  "wearChangelog": "Pendler-Tafel unter Favoriten. Per QR aus der PWA übernehmen und Abfahrten mehrerer Halte in einer Liste sehen. Fahrtdetails zeigen die Minuten groß, die Uhrzeit darunter und Live oder Fahrplan deutlich hervorgehoben. Abfahrten in Klassisch, Tafel oder Ringe anzeigen. Die Ringe vergleichen bis zu drei kommende Abfahrten.",
+  "wearChangelog": "In der Ringansicht liegt die nächste Abfahrt innen. Tippe auf die Ringe für den Vollbildmonitor. Das Zahnrad sitzt oben. Klassisch, Tafel und Ringe lassen sich direkt in den Einstellungen wechseln. Stationen, Routen und eine Pendler-Tafel per QR gemeinsam oder einzeln aus der PWA importieren. Einheitliche Favoritenansichten. Gespeicherte Wege findest du unter Favoriten → Routen.",
   "wearReleaseNotes": [
-    "Pendler-Tafel unter Favoriten. Per QR aus der PWA übernehmen und Abfahrten mehrerer Halte in einer Liste sehen.",
-    "Fahrtdetails zeigen die Minuten groß, die Uhrzeit darunter und Live oder Fahrplan deutlich hervorgehoben.",
-    "Abfahrten in Klassisch, Tafel oder Ringe anzeigen. Die Ringe vergleichen bis zu drei kommende Abfahrten."
+    "In der Ringansicht liegt die nächste Abfahrt innen. Tippe auf die Ringe für den Vollbildmonitor.",
+    "Das Zahnrad sitzt oben. Klassisch, Tafel und Ringe lassen sich direkt in den Einstellungen wechseln.",
+    "Stationen, Routen und eine Pendler-Tafel per QR gemeinsam oder einzeln aus der PWA importieren.",
+    "Einheitliche Favoritenansichten. Gespeicherte Wege findest du unter Favoriten → Routen."
   ],
   "releaseNotes": [
-    "Eine eigene Tafel mit mehreren Halten auswählen und als Sammelliste per QR an die Uhr senden."
+    "Ein QR-Code für Stations- und Linienfavoriten, gespeicherte Routen und eine eigene Tafel. Einzelimporte bleiben verfügbar."
   ]
 }

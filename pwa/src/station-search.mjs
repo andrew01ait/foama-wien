@@ -1,4 +1,4 @@
-import {boardOperator} from './board-identity.mjs?v=0.17.3';
+import {boardOperator} from './board-identity.mjs?v=0.17.4';
 
 export function normalizedStationName(value){
   return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').toLocaleLowerCase('de-AT').replace(/[^a-z0-9]+/g,' ').trim();
