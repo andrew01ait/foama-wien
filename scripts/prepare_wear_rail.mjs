@@ -1,7 +1,7 @@
 import {mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync} from 'node:fs';
 import {gunzipSync, gzipSync} from 'node:zlib';
 import {linkedRailStations} from '../pwa/src/nearby-rail.mjs';
-import {boardRouteName, tripIdentity} from '../pwa/src/board-identity.mjs';
+import {boardOperator, boardRouteName, tripIdentity} from '../pwa/src/board-identity.mjs';
 
 const data = new URL('../pwa/data/', import.meta.url);
 const assets = new URL('../wear/app/src/main/assets/', import.meta.url);
@@ -28,11 +28,11 @@ for (const city of cities) {
    ...(links.has(id) ? {urban:links.get(id)} : {})});
   const periods = slices.filter(part => part.stations[id]).map(({days, calendar, strings, stations, paths}) => {
    const rows = [];
-   for (const [service, seconds, line, destination, track,,,, type,, path, lineName] of stations[id]) {
-    const trip = {mode:strings[type],route:strings[line],lineName:strings[lineName]};
+   for (const [service, seconds, line, destination, track,,,, type, agency, path, lineName] of stations[id]) {
+    const trip = {mode:strings[type],route:strings[line],lineName:strings[lineName],operator:strings[agency]};
     const {mode} = tripIdentity(trip);
     if (railModes.includes(mode)) rows.push([calendar[service], seconds, boardRouteName(trip), strings[destination],
-     strings[track], strings[paths?.[path]?.[0]] || '', mode, trip.route]);
+     strings[track], (paths?.[path] || []).map(index => strings[index]), mode, trip.route, boardOperator(trip)]);
    }
    return {days, rows};
   }).filter(part => part.rows.length);

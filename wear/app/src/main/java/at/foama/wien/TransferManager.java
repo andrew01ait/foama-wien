@@ -9,17 +9,25 @@ import android.util.Base64;
 
 /** All capabilities and encryption keys are ephemeral and owned by the visible transfer screen. */
 final class TransferManager {
-    final String session,origin,direction;final byte[] secret=new byte[32];
+    final String session,origin,direction;final boolean commuter;final byte[] secret=new byte[32];
     private final byte[] reader=new byte[24],writer=new byte[24];
     long expiresAt;boolean closed;
     TransferManager(String origin){this(origin,"to-watch");}
-    TransferManager(String origin,String direction){this.origin=origin.replaceAll("/$","");this.direction=direction;SecureRandom random=new SecureRandom();byte[] id=new byte[24];random.nextBytes(id);session=enc(id);random.nextBytes(secret);random.nextBytes(reader);random.nextBytes(writer);}
+    TransferManager(String origin,String direction){this(origin,direction,false);}
+    TransferManager(String origin,String direction,boolean commuter){this.commuter=commuter;this.origin=origin.replaceAll("/$","");this.direction=direction;SecureRandom random=new SecureRandom();byte[] id=new byte[24];random.nextBytes(id);session=enc(id);random.nextBytes(secret);random.nextBytes(reader);random.nextBytes(writer);}
     static String enc(byte[] b){return Base64.encodeToString(b,Base64.URL_SAFE|Base64.NO_PADDING|Base64.NO_WRAP);}
     static byte[] dec(String s){if(!s.matches("[A-Za-z0-9_-]+"))throw new IllegalArgumentException("Ungültige Verschlüsselung");return Base64.decode(s,Base64.URL_SAFE|Base64.NO_PADDING|Base64.NO_WRAP);}
     static String hash(String value)throws Exception{StringBuilder s=new StringBuilder();for(byte b:MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)))s.append(String.format(java.util.Locale.ROOT,"%02x",b&255));return s.toString();}
     String qrUrl(){if(closed)throw new IllegalStateException("Transfer beendet");return origin+"/transfer.html#session="+session+"&key="+enc(secret)+"&auth="+enc(direction.equals("to-watch")?writer:reader)+"&action="+(direction.equals("to-watch")?"upload":"download");}
     String endpoint(){return origin+"/api/transfer/"+session;}
-    void create(RequestScope scope)throws Exception{JSONObject data=new JSONObject();data.put("token",session).put("readHash",hash(enc(reader))).put("writeHash",hash(enc(writer))).put("direction",direction).put("capabilities",new JSONArray().put("journey-favorites-v1").put("journey-alternatives-v1").put("city-profiles-v1"));JSONObject result=new JSONObject(Repo.jsonHttp(origin+"/api/transfer/session","POST",data,scope));expiresAt=result.getLong("expiresAt");}
+    void create(RequestScope scope)throws Exception {
+        JSONArray capabilities = commuter ? new JSONArray().put(CommuterBoard.CAPABILITY)
+            : new JSONArray().put("journey-favorites-v1").put("journey-alternatives-v1").put("city-profiles-v1");
+        JSONObject data = new JSONObject().put("token",session).put("readHash",hash(enc(reader)))
+            .put("writeHash",hash(enc(writer))).put("direction",direction).put("capabilities",capabilities);
+        JSONObject result = new JSONObject(Repo.jsonHttp(origin+"/api/transfer/session","POST",data,scope));
+        expiresAt=result.getLong("expiresAt");
+    }
     JSONObject poll(RequestScope scope)throws Exception{return new JSONObject(Repo.jsonHttp(endpoint(),"GET",null,scope,enc(direction.equals("to-watch")?reader:writer)));}
     void send(JSONArray favorites,RequestScope scope)throws Exception{JSONObject data=new JSONObject().put("format","foama-favorites-v1").put("favorites",favorites);Repo.jsonHttp(endpoint(),"PUT",encrypt(data),scope,enc(writer));}
     void send(JSONArray favorites,JSONArray journeys,RequestScope scope)throws Exception{if(journeys.length()==0){send(favorites,scope);return;}JSONArray safe=new JSONArray();for(int i=0;i<journeys.length();i++)safe.put(JourneyStore.sanitize(journeys.getJSONObject(i)));JSONObject data=new JSONObject().put("format","foama-favorites-v2").put("favorites",favorites).put("journeys",safe);Repo.jsonHttp(endpoint(),"PUT",encrypt(data),scope,enc(writer));}

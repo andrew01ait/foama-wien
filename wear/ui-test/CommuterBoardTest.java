@@ -1,0 +1,209 @@
+package at.foama.wien;
+
+import android.graphics.*;
+import android.os.Looper;
+import android.view.*;
+import android.widget.*;
+import org.json.*;
+import org.junit.*;
+import org.junit.runner.RunWith;
+import org.robolectric.*;
+import org.robolectric.annotation.*;
+import org.robolectric.android.controller.ActivityController;
+import java.io.*;
+import java.time.Instant;
+import java.util.*;
+import java.util.function.BooleanSupplier;
+import static org.junit.Assert.*;
+
+@RunWith(RobolectricTestRunner.class) @Config(sdk=34,qualifiers="w227dp-h227dp-round-xhdpi") @LooperMode(LooperMode.Mode.PAUSED)
+public class CommuterBoardTest {
+    private static final String BUS="wl:60201248", METRO="wl:60200657", RAIL="rail:at:49:1248";
+    private Repo repo;
+
+    @Before public void setup() {
+        RuntimeEnvironment.getApplication().getSharedPreferences("foama",0).edit().clear().commit();
+        WatchTestEnvironment.offline();
+        repo=new Repo(RuntimeEnvironment.getApplication());
+        WatchTestEnvironment.withoutTimetable(repo);
+    }
+
+    @Test public void buildsOneOrderedListWithStationFilteringAndKeepsExistingFavoritesOnReplacement() throws Exception {
+        Repo.Departure later=departure(repo,BUS,"31A","Kagraner Platz","bus",7,"Fahrplan");
+        Repo.Departure earlier=departure(repo,METRO,"U4","Heiligenstadt","metro",3,"Live");
+        departure(repo,BUS,"31A","Großjedlersdorf","bus",2,"Live");
+        departure(repo,BUS,"30A","Kagraner Platz","bus",1,"Live");
+        JSONObject coach=entry("coach:unknown","coach","N1");
+        JSONObject bus=entry(BUS,"local","31A").put("destinations",new JSONArray().put("Kagraner Platz"));
+        JSONObject secondBus=entry(BUS,"local","31A").put("operators",new JSONArray().put("Wiener Linien"))
+            .put("destinations",new JSONArray().put("Kagraner Platz"));
+        CommuterBoard.Preview preview=CommuterBoard.preview(payload("Mein Arbeitsweg",bus,entry(METRO,"local","U4"),coach,secondBus),repo);
+        assertEquals(1,preview.skipped);
+        assertEquals(Arrays.asList(earlier,later),preview.board.departures(repo));
+        assertNull(repo.commuterBoard);
+        repo.toggleFavorite(repo.findStop(BUS),"31A","Kagraner Platz","bus");
+        repo.saveCommuterBoard(preview.board);
+        Repo restored=new Repo(RuntimeEnvironment.getApplication());
+        assertEquals("Mein Arbeitsweg",restored.commuterBoard.name);
+        assertEquals(1,restored.favorites.size());
+        assertNull(CommuterBoard.preview(payload("Fernbus",coach),restored).board);
+        assertEquals("Mein Arbeitsweg",restored.commuterBoard.name);
+    }
+
+    @Test public void filtersRailByAnIntermediateStopAndOperatorUsingTheOfflineSchedule() throws Exception {
+        Repo.Stop rail=repo.findStop(RAIL);
+        long now=Instant.parse("2026-11-28T07:20:00Z").toEpochMilli();
+        CommuterBoard board=CommuterBoard.preview(payload("S-Bahn",
+            entry(RAIL,"rail","S1").put("destinations",new JSONArray().put("Wien Floridsdorf"))
+                .put("operators",new JSONArray().put("ÖBB"))),repo).board;
+        List<Repo.Departure> rows=repo.railBoards.departures(rail,now,false);
+        assertTrue(rows.stream().anyMatch(d -> board.entries.get(0).matches(d) && !d.towards.contains("Floridsdorf")));
+        assertTrue(rows.stream().anyMatch(d -> d.route.equals("S1") && !board.entries.get(0).matches(d)));
+        String url=new RailBoards.Query(board.entries.get(0)).url("https://foama.example");
+        assertTrue(url.contains("linie=S1"));assertTrue(url.contains("ziel=Wien+Floridsdorf"));assertTrue(url.contains("betreiber=%C3%96BB"));
+    }
+
+    @Test public void qrFromThePendlerTabPreviewsAnEncryptedTableAndCommitsOnlyWhenConfirmed() throws Exception {
+        ActivityController<MainActivity> controller=Robolectric.buildActivity(MainActivity.class).create().start().resume();
+        MainActivity app=controller.get();
+        JSONObject payload=payload("Für das Büro",entry(BUS,"local","31A"),entry(RAIL,"rail","S1"),entry("coach:unknown","coach","N1"));
+        List<String> methods=Collections.synchronizedList(new ArrayList<>());
+        app.transferConnectionFactory=url -> new TransferManagerTest.Connection(url,"") {
+            @Override public InputStream getInputStream() {
+                try {
+                    String method=getRequestMethod();
+                    methods.add(method);
+                    JSONObject response=new JSONObject();
+                    if (method.equals("POST")) {
+                        response.put("expiresAt",System.currentTimeMillis()+600_000);
+                        String data=sent.toString("UTF-8");
+                        assertTrue(data.contains(CommuterBoard.CAPABILITY));
+                        assertFalse(data.contains("journey-favorites-v1"));
+                    } else if (method.equals("GET")) response=app.transfer.encrypt(payload).put("status","ready");
+                    return new ByteArrayInputStream(response.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                } catch (JSONException | java.io.IOException e) { throw new AssertionError(e); }
+                catch (Exception e) { throw new AssertionError(e); }
+            }
+        };
+        try {
+            app.repo.toggleFavorite(app.repo.findStop(METRO),"","");
+            app.changeView("fav");
+            tap(app,"Pendler");
+            tap(app,"Per QR importieren");
+            until(() -> label(decor(app),"Mit der Handy-Kamera scannen")!=null);
+            assertTrue(app.transfer.commuter);
+            tap(app,"Übernahme prüfen");
+            until(() -> app.commuterPreview!=null);
+            assertNotNull(label(decor(app),"Für das Büro"));
+            assertNotNull(label(decor(app),"1 Eintrag übersprungen"));
+            assertNull(app.repo.commuterBoard);
+            tap(app,"Tafel übernehmen");
+            until(() -> app.screen.equals("home") && "commuter".equals(app.repo.prefs.getString("favoriteView","")));
+            assertEquals("Für das Büro",app.repo.commuterBoard.name);
+            assertEquals(2,app.repo.commuterBoard.stops().size());
+            assertEquals(1,app.repo.favorites.size());
+            assertEquals(Arrays.asList("POST","GET","DELETE"),methods);
+            assertNotNull(label(decor(app),"Per QR neu importieren"));
+        } finally {controller.pause().stop().destroy();}
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) public void watchShowsMinutesAboveClockAndSourceAndSelectableRings() throws Exception {
+        ActivityController<MainActivity> controller=Robolectric.buildActivity(MainActivity.class).create().start();
+        MainActivity app=controller.get();
+        try {
+            WatchTestEnvironment.withoutTimetable(app.repo);
+            departure(app.repo,METRO,"U4","Heiligenstadt","metro",4,"Live");
+            departure(app.repo,BUS,"31A","Kagraner Platz","bus",8,"Fahrplan");
+            departure(app.repo,METRO,"U2","Seestadt","metro",18,"Live");
+            app.repo.saveCommuterBoard(CommuterBoard.preview(payload("Arbeitsweg",entry(BUS,"local","31A"),entry(METRO,"local","U4, U2")),app.repo).board);
+            app.changeView("fav");tap(app,"Pendler");
+            ViewGroup list=decor(app).findViewWithTag("commuter-departures");
+            assertNotNull(list);
+            assertTrue(list.indexOfChild(touch(label(list,"Heiligenstadt"))) < list.indexOfChild(touch(label(list,"Kagraner Platz"))));
+            tap(app,"Heiligenstadt");
+            layout(decor(app),227);
+            TextView minutes=decor(app).findViewWithTag("departure-countdown"),clock=decor(app).findViewWithTag("departure-clock");
+            TextView quality=decor(app).findViewWithTag("departure-quality");
+            assertEquals("4′",minutes.getText().toString());
+            assertTrue(clock.getText().toString().matches("\\d\\d:\\d\\d"));
+            assertTrue(minutes.getTextSize()>clock.getTextSize()*3);
+            assertEquals("LIVE",quality.getText().toString());
+            assertTrue(WatchTestEnvironment.textBounds(decor(app),minutes).bottom<WatchTestEnvironment.textBounds(decor(app),clock).top);
+            assertTrue(WatchTestEnvironment.textBounds(decor(app),clock).bottom<WatchTestEnvironment.textBounds(decor(app),quality).top);
+            assertTrue(WatchTestEnvironment.textBounds(decor(app),quality).bottom<decor(app).getHeight());
+            screenshot(decor(app),227,".local/wear-0110-details.png");
+            app.navigateBack();
+            tap(app,"Kagraner Platz");
+            quality=decor(app).findViewWithTag("departure-quality");
+            assertEquals("FAHRPLAN",quality.getText().toString());
+            app.navigateBack();tap(app,"Einstellungen");tap(app,"Abfahrtsanzeige");tap(app,"Tafel");
+            assertEquals("board",app.repo.prefs.getString(DepartureStyle.KEY,""));
+            tap(app,"Ringe");
+            assertEquals("rings",app.repo.prefs.getString(DepartureStyle.KEY,""));
+            app.navigateBack();app.navigateBack();
+            layout(decor(app),227);
+            ViewGroup rings=decor(app).findViewWithTag("departure-rings");
+            assertNotNull(rings);
+            assertNotNull(label(rings,"Vollkreis = 30 Min."));
+            assertNotNull(label(rings,"Seestadt"));
+            assertNull(decor(app).findViewWithTag("commuter-departures"));
+            assertEquals(48f,DepartureRingsView.sweep(4),.01f);
+            assertEquals(360f,DepartureRingsView.sweep(59),.01f);
+            ScrollView scroll=(ScrollView)((ViewGroup)app.findViewById(android.R.id.content)).getChildAt(0);
+            scroll.scrollTo(0,Math.round(130*app.getResources().getDisplayMetrics().density));
+            screenshot(decor(app),227,".local/wear-0110-rings.png");
+            tap(app,"Kagraner Platz");
+            layout(decor(app),227);
+            assertEquals("8′",((TextView)decor(app).findViewWithTag("departure-countdown")).getText().toString());
+        } finally {controller.stop().destroy();}
+    }
+
+    private static void until(BooleanSupplier condition) throws InterruptedException {
+        for (int i=0;i<200&&!condition.getAsBoolean();i++) {Thread.sleep(10);Shadows.shadowOf(Looper.getMainLooper()).idle();}
+        assertTrue(condition.getAsBoolean());
+    }
+    private static JSONObject entry(String id,String kind,String lines) throws JSONException {
+        return new JSONObject().put("id",id).put("kind",kind).put("city","wien").put("line",lines);
+    }
+    private static JSONObject payload(String name,JSONObject... entries) throws JSONException {
+        return new JSONObject().put("format",CommuterBoard.FORMAT)
+            .put("board",new JSONObject().put("id","arbeitsweg").put("name",name).put("stations",new JSONArray(Arrays.asList(entries))));
+    }
+    private static Repo.Departure departure(Repo repo,String stop,String line,String direction,String mode,int minutes,String quality) {
+        Repo.Departure d=new Repo.Departure();
+        d.fetchedAt=System.currentTimeMillis();d.when=d.fetchedAt+minutes*60_000;d.scheduled=d.when;
+        d.stopKey=stop;d.route=line;d.towards=direction;d.mode=mode;d.quality=quality;
+        repo.departures.add(d);
+        return d;
+    }
+    private static ViewGroup decor(MainActivity app) {return (ViewGroup)app.getWindow().getDecorView();}
+    private static TextView label(View parent,String label) {
+        if (parent instanceof TextView && ((TextView)parent).getText().toString().equals(label)) return (TextView)parent;
+        if (parent instanceof ViewGroup) for (int i=0;i<((ViewGroup)parent).getChildCount();i++) {
+            TextView found=label(((ViewGroup)parent).getChildAt(i),label);
+            if (found!=null) return found;
+        }
+        return null;
+    }
+    private static View touch(View view) {
+        assertNotNull(view);
+        while (!view.isClickable() && view.getParent() instanceof View) view=(View)view.getParent();
+        return view;
+    }
+    private static void tap(MainActivity app,String name) {assertTrue(name,touch(label(decor(app),name)).performClick());}
+    private static void layout(View view,int size) {
+        int px=Math.round(size*view.getResources().getDisplayMetrics().density);
+        int exact=View.MeasureSpec.makeMeasureSpec(px,View.MeasureSpec.EXACTLY);
+        view.requestLayout();view.measure(exact,exact);view.layout(0,0,px,px);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+    private static void screenshot(View view,int size,String file) throws Exception {
+        int px=Math.round(size*view.getResources().getDisplayMetrics().density);
+        Bitmap bitmap=Bitmap.createBitmap(px,px,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(bitmap);
+        Path mask=new Path();mask.addCircle(px/2f,px/2f,px/2f,Path.Direction.CW);
+        canvas.clipPath(mask);view.draw(canvas);
+        try (FileOutputStream out=new FileOutputStream(file)) {bitmap.compress(Bitmap.CompressFormat.PNG,100,out);}
+        bitmap.recycle();
+    }
+}

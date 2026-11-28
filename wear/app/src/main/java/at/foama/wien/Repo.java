@@ -19,6 +19,7 @@ final class Repo {
     final CityProfiles cities;
     final OfflineTimetable timetable;
     final RailBoards railBoards;
+    CommuterBoard commuterBoard;
     boolean manualLocation=false;
     volatile String regionalError="";
     int regionalCycle=0;
@@ -38,7 +39,7 @@ final class Repo {
     JSONObject railFeed=new JSONObject();
     JSONObject lineEvidence=new JSONObject();
     Runnable onFavoritesChanged;
-    Repo(Context context){ctx=context;prefs=ctx.getSharedPreferences("foama",Context.MODE_PRIVATE);journeys=new JourneyStore(prefs);cities=new CityProfiles(prefs.getString("cityPreference","auto"));railBoards=new RailBoards(ctx.getAssets());loadAssets();timetable=new OfflineTimetable(ctx,prefs);ensureCityPosition();try{lineEvidence=new JSONObject(prefs.getString("stationLineEvidence","{}"));}catch(Exception ignored){}for(Stop stop:stops)applyLineEvidence(stop,System.currentTimeMillis());loadFavorites();loadCache();}
+    Repo(Context context){ctx=context;prefs=ctx.getSharedPreferences("foama",Context.MODE_PRIVATE);journeys=new JourneyStore(prefs);cities=new CityProfiles(prefs.getString("cityPreference","auto"));railBoards=new RailBoards(ctx.getAssets());loadAssets();timetable=new OfflineTimetable(ctx,prefs);ensureCityPosition();try{lineEvidence=new JSONObject(prefs.getString("stationLineEvidence","{}"));}catch(Exception ignored){}for(Stop stop:stops)applyLineEvidence(stop,System.currentTimeMillis());loadFavorites();loadCache();loadCommuterBoard();}
     static final class Stop {
         String id="",name="",provider="wl",city="wien",ifopt="";double lat,lon,meters;
         final ArrayList<String> rbl=new ArrayList<>(),platformIds=new ArrayList<>();
@@ -49,7 +50,8 @@ final class Repo {
     }
     static final class Departure {
         String stopKey="",rbl="",route="",towards="",mode="bus",quality="Fahrplan",platform="";
-        String nextStop="",trainService="";
+        String nextStop="",trainService="",operator="";
+        List<String> calls=Collections.emptyList();
         long when,fetchedAt,scheduled;boolean notice,offline,cancelled;
         String key(){return stopKey+"|"+rbl+"|"+mode+"|"+route+"|"+towards+"|"+when;}
     }
@@ -231,6 +233,16 @@ final class Repo {
         }
         return WearPolicy.visibleBudget(groups,visible,cycle++,favoriteView?Collections.emptyMap():priorities);
     }
+    private void loadCommuterBoard() {
+        try {
+            commuterBoard = CommuterBoard.parse(new JSONObject(prefs.getString(CommuterBoard.KEY,"{}")),this).board;
+        } catch (JSONException | IllegalArgumentException ignored) { /* Missing or unreadable saved board. */ }
+    }
+    void saveCommuterBoard(CommuterBoard board) throws JSONException {
+        if (!prefs.edit().putString(CommuterBoard.KEY,board.toJson().toString()).commit())
+            throw new IllegalStateException("Tafel konnte nicht gespeichert werden");
+        commuterBoard = board;
+    }
     void loadFavorites(){try{mergeFavorites(new JSONArray(prefs.getString("favorites","[]")),true);}catch(Exception ignored){}}
     void saveFavorites(){JSONArray rows=new JSONArray();for(Favorite f:favorites)rows.put(f.toJson());prefs.edit().putString("favorites",rows.toString()).apply();if(onFavoritesChanged!=null)onFavoritesChanged.run();}
     void mergeTransfer(TransferManager.Preview preview)throws Exception {
@@ -322,7 +334,11 @@ final class Repo {
             JSONObject row=rows.optJSONObject(i);if(row==null||row.optBoolean("cancelled")||row.optBoolean("tripCancelled"))continue;Stop stop=known.get(row.optString("stopId"));if(stop==null||!confirmed.contains(stop.id)||!row.optString("provider").equals("transitous"))continue;
             String mode=row.optString("mode"),route=row.optString("route"),towards=row.optString("towards");if(!Arrays.asList(WearPolicy.MODES).contains(mode)||route.isEmpty()||route.length()>30||towards.isEmpty()||towards.length()>160)continue;
             long planned=parseDate(row.optString("scheduled")),real=parseDate(row.optString("realtime")),fetched=parseDate(row.optString("fetchedAt"));boolean live=row.optString("quality").equals("live")&&real>0&&(!stop.city.equals("salzburg")||mode.equals("bus")&&WearPolicy.fresh(now,fetched,false));
-            long at=live?real:planned;if(!WearPolicy.usableDeparture(now,at,fetched))continue;Departure d=new Departure();d.stopKey=stop.id;d.route=route;d.towards=towards;d.mode=mode;d.when=at;d.scheduled=planned;d.fetchedAt=fetched;d.quality=live?"Live":"Fahrplan";d.platform=JourneyStore.text(row.opt("platform"),30);additions.add(d);
+            long at=live?real:planned;if(!WearPolicy.usableDeparture(now,at,fetched))continue;Departure d=new Departure();d.stopKey=stop.id;d.route=route;d.towards=towards;d.mode=mode;d.when=at;d.scheduled=planned;d.fetchedAt=fetched;d.quality=live?"Live":"Fahrplan";d.platform=JourneyStore.text(row.opt("platform"),30);
+            d.operator=JourneyStore.text(row.opt("operator"),100);
+            if (d.operator.isEmpty() && row.optString("source").equals("linz-efa")) d.operator="LINZ AG";
+            d.calls=strings(row.optJSONArray("calls"));d.calls.addAll(strings(row.optJSONArray("via")));
+            additions.add(d);
         }
         synchronized(departures){departures.removeIf(d->confirmed.contains(d.stopKey)||!WearPolicy.usableDeparture(now,d.when,d.fetchedAt));departures.addAll(additions);LinkedHashMap<String,Departure> unique=new LinkedHashMap<>();for(Departure d:departures)unique.put(d.key(),d);departures.clear();departures.addAll(unique.values());departures.sort(Comparator.comparingLong(d->d.when));while(departures.size()>MAX_CACHE_ROWS)departures.remove(departures.size()-1);}
         for(Stop stop:requested){List<String> routes=new ArrayList<>();Map<String,String> modes=new HashMap<>();for(Departure d:additions)if(d.stopKey.equals(stop.id)){if(!routes.contains(d.route))routes.add(d.route);modes.put(d.route,d.mode);}if(confirmed.contains(stop.id)){stop.routes=routes;stop.routeModes=modes;}}
@@ -472,6 +488,7 @@ final class Repo {
         d.stopKey = live.stopKey;d.mode = live.mode;d.route = live.route;d.towards = live.towards;d.platform = live.platform;
         d.when = live.scheduled > 0 ? live.scheduled : -1;
         d.scheduled = live.scheduled;d.fetchedAt = live.fetchedAt;d.offline = true;
+        d.operator=live.operator;d.calls=live.calls;
         return d;
     }
     private static String directionKey(String towards){
@@ -496,7 +513,7 @@ final class Repo {
                 departures.removeIf(d->!WearPolicy.usableDeparture(now,d.when,d.fetchedAt));departures.sort(Comparator.comparingLong(d->d.when));
                 while(departures.size()>MAX_CACHE_ROWS)departures.remove(departures.size()-1);
                 for(Departure d:departures){
-                    JSONObject x=new JSONObject();x.put("stopKey",d.stopKey);x.put("rbl",d.rbl);x.put("route",d.route);x.put("towards",d.towards);x.put("mode",d.mode);x.put("quality",d.quality);x.put("when",d.when);x.put("scheduled",d.scheduled);x.put("platform",d.platform);x.put("fetchedAt",d.fetchedAt);x.put("notice",d.notice);
+                    JSONObject x=new JSONObject();x.put("stopKey",d.stopKey);x.put("rbl",d.rbl);x.put("route",d.route);x.put("towards",d.towards);x.put("mode",d.mode);x.put("quality",d.quality);x.put("when",d.when);x.put("scheduled",d.scheduled);x.put("platform",d.platform);x.put("operator",d.operator);x.put("calls",new JSONArray(d.calls));x.put("fetchedAt",d.fetchedAt);x.put("notice",d.notice);
                     int size=x.toString().getBytes(StandardCharsets.UTF_8).length+(rows.length()==0?0:1);if(bytes+size>MAX_CACHE_BYTES)continue;rows.put(x);bytes+=size;
                 }
             }
@@ -510,7 +527,7 @@ final class Repo {
             for(int i=0;i<Math.min(MAX_CACHE_ROWS,rows.length());i++){
                 JSONObject x=rows.optJSONObject(i);if(x==null||!WearPolicy.usableDeparture(now,x.optLong("when"),x.optLong("fetchedAt")))continue;
                 Stop stop=findStop(x.optString("stopKey"));if(stop==null)continue;
-                Departure d=new Departure();d.stopKey=stop.id;d.rbl=x.optString("rbl");d.mode=x.optString("mode");d.route=catalogueRoute(stop,x.optString("route"),d.mode);d.towards=x.optString("towards");d.quality=x.optString("quality");d.when=x.optLong("when");d.scheduled=x.optLong("scheduled");d.platform=x.optString("platform");d.fetchedAt=x.optLong("fetchedAt");d.notice=x.optBoolean("notice");if(restored.add(d.key()))departures.add(d);
+                Departure d=new Departure();d.stopKey=stop.id;d.rbl=x.optString("rbl");d.mode=x.optString("mode");d.route=catalogueRoute(stop,x.optString("route"),d.mode);d.towards=x.optString("towards");d.quality=x.optString("quality");d.when=x.optLong("when");d.scheduled=x.optLong("scheduled");d.platform=x.optString("platform");d.operator=x.optString("operator");d.calls=strings(x.optJSONArray("calls"));d.fetchedAt=x.optLong("fetchedAt");d.notice=x.optBoolean("notice");if(restored.add(d.key()))departures.add(d);
             }
         }catch(Exception ignored){}
         saveCache(); // Remove expired/invalid persisted rows on opening, including offline starts.

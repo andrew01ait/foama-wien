@@ -1,20 +1,20 @@
 {
-  "version": "0.17.2",
-  "wearVersionCode": 35,
-  "wearApkUrl": "/apk/foama-wien-wear-0.10.0.apk",
-  "wearApkSha256": "7d9528f310752a50f54916d38dde394f502356c43eece42c1871e2d7f589bce9",
-  "changelog": "Wiener Anzeige für kompakte Stationskarten.",
-  "wearVersion": "0.10.0",
+  "version": "0.17.3",
+  "wearVersionCode": 36,
+  "wearApkUrl": "/apk/foama-wien-wear-0.11.0.apk",
+  "wearApkSha256": "083a7563fcf36636c6e94b89277f360f9ab54ccadbae285847f1520e989d19ef",
+  "changelog": "Eigene Tafeln per QR als Pendler-Tafel auf die Uhr übertragen.",
+  "wearVersion": "0.11.0",
   "wearPackage": "at.andrew.foamawien",
-  "wearApkBytes": 7714309,
+  "wearApkBytes": 7820805,
   "wearMinSdk": 30,
-  "wearChangelog": "Kompakte Stationskarten in Nähe und Favoriten zeigen bis zu zwei Abfahrten mit gut lesbaren Minuten. S-Bahn und Regionalzüge ergänzen den Stadtverkehr. Tippe auf eine Fahrt für Uhrzeit, Gleis und nächste Haltestelle, soweit verfügbar. Salzburger OBus-Abfahrten zeigen eine aktuelle Prognose, wenn die Datenquelle sie bestätigt.",
+  "wearChangelog": "Pendler-Tafel unter Favoriten. Per QR aus der PWA übernehmen und Abfahrten mehrerer Halte in einer Liste sehen. Fahrtdetails zeigen die Minuten groß, die Uhrzeit darunter und Live oder Fahrplan deutlich hervorgehoben. Abfahrten in Klassisch, Tafel oder Ringe anzeigen. Die Ringe vergleichen bis zu drei kommende Abfahrten.",
   "wearReleaseNotes": [
-    "Kompakte Stationskarten in Nähe und Favoriten zeigen bis zu zwei Abfahrten mit gut lesbaren Minuten.",
-    "S-Bahn und Regionalzüge ergänzen den Stadtverkehr. Tippe auf eine Fahrt für Uhrzeit, Gleis und nächste Haltestelle, soweit verfügbar.",
-    "Salzburger OBus-Abfahrten zeigen eine aktuelle Prognose, wenn die Datenquelle sie bestätigt."
+    "Pendler-Tafel unter Favoriten. Per QR aus der PWA übernehmen und Abfahrten mehrerer Halte in einer Liste sehen.",
+    "Fahrtdetails zeigen die Minuten groß, die Uhrzeit darunter und Live oder Fahrplan deutlich hervorgehoben.",
+    "Abfahrten in Klassisch, Tafel oder Ringe anzeigen. Die Ringe vergleichen bis zu drei kommende Abfahrten."
   ],
   "releaseNotes": [
-    "Die Wiener Anzeige gilt auch für kompakte Stationskarten und ihre Fahrtdetails."
+    "Eine eigene Tafel mit mehreren Halten auswählen und als Sammelliste per QR an die Uhr senden."
   ]
 }

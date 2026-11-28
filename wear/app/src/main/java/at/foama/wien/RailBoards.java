@@ -58,23 +58,39 @@ final class RailBoards {
 
     static final class Query {
         final Repo.Stop station;
-        final String route, towards;
-        Query(Repo.Stop station, String route, String towards) { this.station = station; this.route = route; this.towards = towards; }
-        String key() { return station.id+"|"+route+"|"+towards; }
+        final List<String> lines, destinations, operators;
+        final String towards;
+        Query(Repo.Stop station, String route, String towards) {
+            this(station,route.isEmpty()?Collections.emptyList():Collections.singletonList(route),
+                Collections.emptyList(),Collections.emptyList(),towards);
+        }
+        Query(CommuterBoard.Entry entry) { this(entry.stop,entry.lines,entry.destinations,entry.operators,""); }
+        private Query(Repo.Stop station, List<String> lines, List<String> destinations, List<String> operators, String towards) {
+            this.station=station;this.lines=lines;this.destinations=destinations;this.operators=operators;this.towards=towards;
+        }
+        String key() {
+            return station.id+"|"+new JSONArray(lines)+"|"+new JSONArray(destinations)+"|"+new JSONArray(operators)+"|"+towards;
+        }
         String url(String base) throws IOException {
-            String url = base+"/api/intercity/board?station="+URLEncoder.encode(station.id,"UTF-8")+"&zugart=sbahn&zugart=regional";
-            if (!route.isEmpty() && route.length() <= 40) url += "&linie="+URLEncoder.encode(route,"UTF-8");
-            if (!towards.isEmpty() && towards.length() <= 100) url += "&richtung="+URLEncoder.encode(towards,"UTF-8");
-            return url;
+            StringBuilder url = new StringBuilder(base+"/api/intercity/board?station="+URLEncoder.encode(station.id,"UTF-8")+"&zugart=sbahn&zugart=regional");
+            for (String line : lines) if (line.length()<=40) url.append("&linie=").append(URLEncoder.encode(line,"UTF-8"));
+            for (String name : destinations) url.append("&ziel=").append(URLEncoder.encode(name,"UTF-8"));
+            for (String name : operators) url.append("&betreiber=").append(URLEncoder.encode(name,"UTF-8"));
+            if (!towards.isEmpty() && towards.length()<=100) url.append("&richtung=").append(URLEncoder.encode(towards,"UTF-8"));
+            return url.toString();
         }
     }
 
-    private final Map<String,Long> attempts = new HashMap<>();
+    private final Map<String,Long> attempts = new LinkedHashMap<>();
     private long lastAttempt = -1;
     Query nextQuery(List<Query> visible, long elapsed, boolean saving) {
         if (lastAttempt >= 0 && elapsed - lastAttempt < (saving ? 120_000 : 60_000)) return null;
-        Query next = visible.stream().min(Comparator.comparingLong(q -> attempts.getOrDefault(q.station.id,-1L))).orElse(null);
-        if (next != null) { lastAttempt = elapsed; attempts.put(next.station.id, elapsed); }
+        Query next = visible.stream().min(Comparator.comparingLong(q -> attempts.getOrDefault(q.key(),-1L))).orElse(null);
+        if (next != null) {
+            lastAttempt = elapsed;
+            attempts.remove(next.key());attempts.put(next.key(),elapsed);
+            if (attempts.size()>96) attempts.remove(attempts.keySet().iterator().next());
+        }
         return next;
     }
 
@@ -105,6 +121,9 @@ final class RailBoards {
             if (calls != null) next = calls.optString(0);
             Repo.Departure departure = row(query.station.id,mode,route,towards,row.optString("platform"),next,scheduled,
                 row.optString("scheduledRoute",row.optString("route")));
+            departure.operator=row.optString("operator");
+            departure.calls=Repo.strings(calls);
+            departure.calls.addAll(Repo.strings(row.optJSONArray("via")));
             boolean cancelled = row.optBoolean("cancelled");
             if (fetched > 0 && (real > 0 || cancelled)) {
                 departure.fetchedAt = fetched;
@@ -168,8 +187,11 @@ final class RailBoards {
                     if (at < minute-WINDOW || at > minute+WINDOW+60_000) continue;
                     String mask = trip.optString(0);
                     if (mask.length() <= day/4 || (Character.digit(mask.charAt(day/4),16)&(1<<(day%4))) == 0) continue;
-                    result.add(row(station.id,trip.optString(6),trip.optString(2),trip.optString(3),
-                        trip.optString(4),trip.optString(5),at,trip.optString(7)));
+                    List<String> calls = Repo.strings(trip.optJSONArray(5));
+                    Repo.Departure departure = row(station.id,trip.optString(6),trip.optString(2),trip.optString(3),
+                        trip.optString(4),calls.isEmpty()?"":calls.get(0),at,trip.optString(7));
+                    departure.calls=calls;departure.operator=trip.optString(8);
+                    result.add(departure);
                 }
             }
         }
@@ -214,6 +236,8 @@ final class RailBoards {
                 Repo.Departure update = row(d.stopKey,d.mode,original.route,original.towards,
                     d.platform.isEmpty()?original.platform:d.platform,d.nextStop.isEmpty()?original.nextStop:d.nextStop,
                     original.scheduled,original.trainService);
+                update.calls=d.calls.isEmpty()?original.calls:d.calls;
+                update.operator=d.operator.isEmpty()?original.operator:d.operator;
                 update.when=d.when;update.fetchedAt=d.fetchedAt;update.quality=d.quality;update.cancelled=d.cancelled;update.offline=false;
                 plan.put(matches.get(0),update);
             } else if (matches.isEmpty()) plan.put(planKey(d),d);

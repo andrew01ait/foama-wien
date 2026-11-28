@@ -1,12 +1,13 @@
+import {commuterPayload,COMMUTER_CAPABILITY} from '../pwa/src/commuter-transfer.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {transferRelay,transferHash} from '../cloudflare/src/transfer-relay.mjs';
 import {localD1} from '../site/local-d1.mjs';
 import {b64urlEncode,encryptTransfer,decryptTransfer,transferFavorites,mergeTransferFavorites,transferLink} from '../pwa/src/transfer.mjs';
 const token=()=>b64urlEncode(crypto.getRandomValues(new Uint8Array(24)));
-async function setup(direction='to-watch'){
+async function setup(direction='to-watch',capabilities){
  const db=localD1(),id=token(),read=token(),write=token(),now=Date.now();
  const call=(method,secret,body,time=now,path=id)=>transferRelay(new Request('https://example.test/api/transfer/'+path,{method,headers:{...(secret?{'X-Transfer-Secret':secret}:{}),...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined}),{DB:db},time);
- const create={token:id,readHash:await transferHash(read),writeHash:await transferHash(write),direction};assert.equal((await call('POST',null,create,now,'session')).status,201);
+ const create={token:id,readHash:await transferHash(read),writeHash:await transferHash(write),direction,...(capabilities?{capabilities}:{})};assert.equal((await call('POST',null,create,now,'session')).status,201);
  return {db,id,read,write,call,now,create};
 }
 test('encrypted relay has isolated read/write capabilities, one upload and immediate ciphertext deletion on receipt',async()=>{
@@ -47,4 +48,24 @@ test('route capability is explicit for a new watch while legacy sessions continu
  const response=await transferRelay(new Request('https://example.test/api/transfer/'+id,{headers:{'X-Transfer-Secret':write}}),{DB:db},now);assert.deepEqual((await response.json()).capabilities,['journey-favorites-v1','journey-alternatives-v1']);
  await db.prepare('UPDATE foama_transfers SET capabilities=?').bind('journey-favorites-v1').run();const legacy=await transferRelay(new Request('https://example.test/api/transfer/'+id,{headers:{'X-Transfer-Secret':write}}),{DB:db},now);assert.deepEqual((await legacy.json()).capabilities,['journey-favorites-v1']);
  }finally{db.close();}
+});
+
+test('a commuter QR session advertises the separate mode and confirms the encrypted PWA table',async()=>{
+ const s=await setup('to-watch',[COMMUTER_CAPABILITY]);
+ try {
+  const key=b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
+  const value=commuterPayload({id:'arbeit',name:'Morgens',stations:[
+   {id:'wl:60201248',kind:'local',city:'wien',name:'Siemensstraße S',line:'31A'},
+   {id:'rail:at:49:1248',kind:'rail',city:'wien',name:'Wien Siemensstraße',line:'S1'},
+  ]});
+  const phone=await (await s.call('GET',s.write)).json();
+  assert.deepEqual(phone.capabilities,[COMMUTER_CAPABILITY]);
+  assert.equal((await s.call('PUT',s.write,await encryptTransfer(value,key))).status,200);
+  const ready=await (await s.call('GET',s.read)).json();
+  assert.deepEqual(await decryptTransfer(ready,key),value);
+  assert.equal((await s.call('DELETE',s.read)).status,200);
+  const done=await (await s.call('GET',s.write)).json();
+  assert.equal(done.status,'done');
+  assert.equal(done.ciphertext,undefined);
+ } finally {s.db.close();}
 });

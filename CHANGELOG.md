@@ -1,3 +1,11 @@
+## Wear 0.11.0 / Code 36 · Pendler-Tafel und Abfahrtsanzeige · 28.11.2026
+
+Die Pendler-Tafel unter Favoriten sammelt die Abfahrten mehrerer Halte nach Zeit. In den Fahrtdetails stehen die Minuten groß über der Uhrzeit. „Live“, „Fahrplan“ und „Fällt aus“ sind deutlich gekennzeichnet. Unter „Abfahrtsanzeige“ stehen „Klassisch“, „Tafel“ und „Ringe“ zur Wahl. [Uhr-Release 0.11.0](docs/wear-os-release-0.11.0.md)
+
+## PWA 0.17.3 · Pendler-Tafel für die Uhr · 28.11.2026
+
+Über den QR-Code auf der Uhr lässt sich eine gespeicherte „Eigene Tafel“ auswählen. Übertragen werden Name, Halte und ihre Filter.
+
 ## Wear 0.10.0 / Code 35 · Kompakte Stationskarten · 28.11.2026
 
 „Nähe“ und „Favoriten → Stationen“ zeigen bis zu zwei Abfahrten je Karte. Wo der Stadtverkehr und die Bahn eindeutig zur selben Station gehören, stehen sie gemeinsam auf einer Karte. Der Stationsname öffnet die Abfahrtsliste. Ein Tipp auf die Fahrt zeigt bei verfügbaren Daten Uhrzeit, Gleis, Verspätung, nächsten Halt und den Richtungsfavoriten.

@@ -1,13 +1,13 @@
 {
   "applicationId": "at.andrew.foamawien",
-  "versionName": "0.10.0",
-  "versionCode": 35,
+  "versionName": "0.11.0",
+  "versionCode": 36,
   "minSdk": 30,
   "targetSdk": 34,
   "compileSdk": 34,
   "releaseNotes": [
-    "Kompakte Stationskarten in Nähe und Favoriten zeigen bis zu zwei Abfahrten mit gut lesbaren Minuten.",
-    "S-Bahn und Regionalzüge ergänzen den Stadtverkehr. Tippe auf eine Fahrt für Uhrzeit, Gleis und nächste Haltestelle, soweit verfügbar.",
-    "Salzburger OBus-Abfahrten zeigen eine aktuelle Prognose, wenn die Datenquelle sie bestätigt."
+    "Pendler-Tafel unter Favoriten. Per QR aus der PWA übernehmen und Abfahrten mehrerer Halte in einer Liste sehen.",
+    "Fahrtdetails zeigen die Minuten groß, die Uhrzeit darunter und Live oder Fahrplan deutlich hervorgehoben.",
+    "Abfahrten in Klassisch, Tafel oder Ringe anzeigen. Die Ringe vergleichen bis zu drei kommende Abfahrten."
   ]
 }

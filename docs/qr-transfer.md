@@ -1,3 +1,9 @@
+## Pendler-Tafel ab PWA 0.17.3 und Wear 0.11.0
+
+Öffne auf der Uhr „Favoriten → Pendler → Per QR importieren“. Scanne den Code auf dem Handy, auf dem deine eigenen Tafeln gespeichert sind. Wähle eine Tafel, sende sie und bestätige sie auf der Uhr. Dort gibt es eine aktive Pendler-Tafel, die du mit einem neuen Import ersetzen kannst.
+
+Die Übertragung verwendet denselben zeitbegrenzten AES-GCM-Transfer wie die Favoriten. Die Fähigkeit `commuter-board-v1` öffnet die Tafelauswahl. Das Format `foama-commuter-board-v1` enthält den Tafelnamen, bis zu sechs Halte und deren Filter. Die Basisadresse und ihr Kartenpunkt bleiben in der PWA. Die Uhr prüft die Halte anhand ihres Datenkatalogs und nennt in der Vorschau, wie viele Einträge sie überspringt. [Tafeln und Anzeigestile auf der Uhr](wear-os-release-0.11.0.md)
+
 ## Routenfamilien ab PWA 0.4.2 / Wear 0.4.2
 
 Optionales alternatives:[{legs:…}] unter einem v2-Routenfavoriten, maximal 15 Alternativen plus Hauptroute. Alle stammen aus bewusster ursprünglicher Planung; keine alten Fahrzeiten/Trip-IDs, kein GPS-Fix in irgendeiner Variante. SchlüsseljourneyFavorites unverändert. Neue capability journey-alternatives-v1; bestehende bare/main-only Fähigkeiten weiter kompatibel. PWA sagt vor dem Senden an ältere Uhren, dass nur die Hauptroute übernommen wird. Für die komplette Familie Uhr-App 0.4.1 und neuen QR verwenden.

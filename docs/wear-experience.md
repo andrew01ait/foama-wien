@@ -1,5 +1,9 @@
 # Uhr-App · Abfahrten zuerst
 
+## Pendler-Tafel und Abfahrtsanzeige ab Wear 0.11.0
+
+„Favoriten → Pendler“ zeigt kommende Abfahrten mehrerer ausgewählter Halte in einer gemeinsamen Liste. Die eigene Tafel lässt sich aus der PWA per QR übernehmen. Unter „Einstellungen → Abfahrtsanzeige“ stehen „Klassisch“, „Tafel“ und „Ringe“ zur Wahl. Ein Tipp auf eine Fahrt zeigt Minuten, Uhrzeit und den Datenstatus. [Anleitung für Wear 0.11.0](wear-os-release-0.11.0.md)
+
 ## Stationskarten ab Wear 0.10.0
 
 „Nähe“ und „Favoriten → Stationen“ zeigen bis zu zwei Abfahrten je Halt. Tippe auf den Stationsnamen für die Abfahrtsliste oder auf eine Fahrt für Uhrzeit, Gleis und nächsten Halt. S-Bahn und Regionalzug erscheinen dort gemeinsam mit dem Stadtverkehr, wo der Katalog den Halt eindeutig zuordnet. [Änderungen in 0.10.0](wear-os-release-0.10.0.md)
