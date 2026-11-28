@@ -198,7 +198,7 @@ final class OfflineTimetable {
                     long base=date.atTime(12,0).atZone(ZONE).minusHours(12).toInstant().toEpochMilli();int taken=0;
                     for(int j=0;j<seconds.length();j++){
                         int second=seconds.optInt(j,-1);if(second<0||second>=172800)continue;long at=base+second*1000L;if(at<now)continue;if(at>horizon)break;
-                        Repo.Departure departure=new Repo.Departure();departure.stopKey=stopId;departure.route=row.optString(0);departure.towards=row.optString(1);departure.mode=row.optString(2);departure.when=at;departure.offline=true;departure.quality="Fahrplan";
+                        Repo.Departure departure=new Repo.Departure();departure.stopKey=stopId;departure.route=row.optString(0);departure.towards=row.optString(1);departure.mode=row.optString(2);departure.when=at;departure.scheduled=at;departure.offline=true;departure.quality="Fahrplan";
                         if(!departure.route.isEmpty()&&!departure.towards.isEmpty()&&seen.add(departure.key()))result.add(departure);if(++taken>=2)break;
                     }
                 }

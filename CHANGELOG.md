@@ -1,3 +1,9 @@
+## Wear 0.10.0 / Code 35 · Kompakte Stationskarten · 28.11.2026
+
+„Nähe“ und „Favoriten → Stationen“ zeigen bis zu zwei Abfahrten je Karte. Wo der Stadtverkehr und die Bahn eindeutig zur selben Station gehören, stehen sie gemeinsam auf einer Karte. Der Stationsname öffnet die Abfahrtsliste. Ein Tipp auf die Fahrt zeigt bei verfügbaren Daten Uhrzeit, Gleis, Verspätung, nächsten Halt und den Richtungsfavoriten.
+
+Für Wien, Graz, Linz und Salzburg sind S-Bahn- und Regionalfahrpläne gebündelt. Liveprognosen erscheinen nach Datenlage. In Salzburg können bestätigte OBus-Abfahrten aktuelle Zeiten anzeigen. [Uhr-Release 0.10.0](docs/wear-os-release-0.10.0.md)
+
 ## PWA 0.17.2 · Wiener Anzeige in kompakten Stationskarten · 28.11.2026
 
 Kompakte Stationskarten, ihre Abfahrtslisten und Fahrtdetails übernehmen die gewählte Wiener Anzeige mit Punktschrift und dunklem Hintergrund.

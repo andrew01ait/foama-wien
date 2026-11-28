@@ -1,13 +1,14 @@
 plugins { id 'com.android.application' }
 android {
     namespace 'at.foama.wien'
+    def wearConfig = new groovy.json.JsonSlurper().parse(rootProject.file("build-config.json"))
     compileSdk 34
     defaultConfig {
         applicationId 'at.andrew.foamawien'
         minSdk 30
         targetSdk 34
-        versionCode 33
-        versionName '0.9.2'
+        versionCode wearConfig.versionCode
+        versionName wearConfig.versionName
         def baseUrl = (project.findProperty("foamaPwaBase") ?: System.getenv("FOAMA_PWA_BASE") ?: "https://foama-wien.endruuu.chatgpt.site").toString()
         buildConfigField 'String', 'FOAMA_BASE_URL', '"' + baseUrl + '"'
     }

@@ -147,7 +147,7 @@ public class OfflineTimetableTest {
     private String texts(View view){String result=view instanceof TextView?((TextView)view).getText().toString():"";if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)result+="\n"+texts(((ViewGroup)view).getChildAt(i));return result;}
     @Test public void nearbyStationsAndPlannedDeparturesRenderWithoutAnyNetworkOrPriorFetch(){
         ActivityController<MainActivity> controller=Robolectric.buildActivity(MainActivity.class).create().start();MainActivity app=controller.get();
-        try{Repo.Stop stop=app.repo.findStop(STOP);Location fix=new Location("gps");fix.setLatitude(stop.lat);fix.setLongitude(stop.lon);fix.setAccuracy(8);fix.setTime(System.currentTimeMillis());app.repo.acceptLocation(fix);app.renderContent();String text=texts(app.getWindow().getDecorView());assertTrue(text.contains("Paukerwerkstraße"));assertTrue(text.contains("FAHRPLAN"));assertTrue(text.contains("offline"));assertFalse(text.contains("LIVE"));assertTrue(app.repo.departures.isEmpty());}
+        try{Repo.Stop stop=app.repo.findStop(STOP);Location fix=new Location("gps");fix.setLatitude(stop.lat);fix.setLongitude(stop.lon);fix.setAccuracy(8);fix.setTime(System.currentTimeMillis());app.repo.acceptLocation(fix);app.renderContent();String text=texts(app.getWindow().getDecorView());assertTrue(text.contains("Paukerwerkstraße"));assertTrue(text.contains("Fahrplan"));assertTrue(text.contains("offline"));assertFalse(text.contains("LIVE"));assertTrue(app.repo.departures.isEmpty());}
         finally{controller.stop().destroy();}
     }
     private void layout(View view){view.forceLayout();if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)layout(((ViewGroup)view).getChildAt(i));}
@@ -159,8 +159,8 @@ public class OfflineTimetableTest {
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) public void offlineFirstDepartureAndSourceFitSmallRoundWatch()throws Exception {
         ActivityController<MainActivity> controller=Robolectric.buildActivity(MainActivity.class).create().start();MainActivity app=controller.get();
         try{Repo.Stop stop=app.repo.findStop(STOP);Location fix=new Location("gps");fix.setLatitude(stop.lat);fix.setLongitude(stop.lon);fix.setAccuracy(8);fix.setTime(System.currentTimeMillis());app.repo.acceptLocation(fix);app.renderContent();image(app,"wear-offline-near-192.png");
-            TextView time=firstTime(app.getWindow().getDecorView());assertNotNull(time);android.graphics.Rect bounds=new android.graphics.Rect(0,0,time.getWidth(),time.getHeight());((ViewGroup)app.getWindow().getDecorView()).offsetDescendantRectToMyCoords(time,bounds);assertTrue("Offline minutes remain on first screen",bounds.bottom/app.getResources().getDisplayMetrics().density<=180);
-            assertTrue(texts(app.getWindow().getDecorView()).contains("FAHRPLAN"));
+            TextView time=firstTime(app.getWindow().getDecorView());assertNotNull(time);android.graphics.Rect bounds=WatchTestEnvironment.textBounds((ViewGroup)app.getWindow().getDecorView(),time);assertTrue("Offline minutes remain on first screen: "+bounds,bounds.bottom/app.getResources().getDisplayMetrics().density<=180);
+            assertTrue(texts(app.getWindow().getDecorView()).contains("Fahrplan"));
         }finally{controller.stop().destroy();}
     }
 }

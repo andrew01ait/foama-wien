@@ -18,6 +18,7 @@ final class Repo {
     final JourneyStore journeys;
     final CityProfiles cities;
     final OfflineTimetable timetable;
+    final RailBoards railBoards;
     boolean manualLocation=false;
     volatile String regionalError="";
     int regionalCycle=0;
@@ -37,7 +38,7 @@ final class Repo {
     JSONObject railFeed=new JSONObject();
     JSONObject lineEvidence=new JSONObject();
     Runnable onFavoritesChanged;
-    Repo(Context context){ctx=context;prefs=ctx.getSharedPreferences("foama",Context.MODE_PRIVATE);journeys=new JourneyStore(prefs);cities=new CityProfiles(prefs.getString("cityPreference","auto"));loadAssets();timetable=new OfflineTimetable(ctx,prefs);ensureCityPosition();try{lineEvidence=new JSONObject(prefs.getString("stationLineEvidence","{}"));}catch(Exception ignored){}for(Stop stop:stops)applyLineEvidence(stop,System.currentTimeMillis());loadFavorites();loadCache();}
+    Repo(Context context){ctx=context;prefs=ctx.getSharedPreferences("foama",Context.MODE_PRIVATE);journeys=new JourneyStore(prefs);cities=new CityProfiles(prefs.getString("cityPreference","auto"));railBoards=new RailBoards(ctx.getAssets());loadAssets();timetable=new OfflineTimetable(ctx,prefs);ensureCityPosition();try{lineEvidence=new JSONObject(prefs.getString("stationLineEvidence","{}"));}catch(Exception ignored){}for(Stop stop:stops)applyLineEvidence(stop,System.currentTimeMillis());loadFavorites();loadCache();}
     static final class Stop {
         String id="",name="",provider="wl",city="wien",ifopt="";double lat,lon,meters;
         final ArrayList<String> rbl=new ArrayList<>(),platformIds=new ArrayList<>();
@@ -48,7 +49,8 @@ final class Repo {
     }
     static final class Departure {
         String stopKey="",rbl="",route="",towards="",mode="bus",quality="Fahrplan",platform="";
-        long when,fetchedAt;boolean notice,offline;
+        String nextStop="",trainService="";
+        long when,fetchedAt,scheduled;boolean notice,offline,cancelled;
         String key(){return stopKey+"|"+rbl+"|"+mode+"|"+route+"|"+towards+"|"+when;}
     }
     static final class Favorite {
@@ -63,17 +65,29 @@ final class Repo {
             JSONObject data=new JSONObject(readAsset(file));if(file.equals("rail.json"))railFeed=data;
             JSONArray rows=data.optJSONArray("stops");if(rows!=null)for(int i=0;i<rows.length();i++)addStop(rows.getJSONObject(i));
         }catch(Exception ignored){/* Empty catalogue is visible in the UI. */}
+        try {
+            JSONArray rail = new JSONObject(readAsset("station-rail.json")).getJSONArray("stops");
+            for (int i=0;i<rail.length();i++) {
+                JSONObject row = rail.getJSONObject(i);
+                Stop station = findStop(row.getString("id"));
+                if (station == null) station = addStop(row);
+                if (RailBoards.isRail(station)) railBoards.link(findStop(row.optString("urban")),station);
+            }
+        } catch (Exception ignored) { /* City services still work without the railway catalogue. */ }
     }
     String readAsset(String filename)throws IOException{try(InputStream in=ctx.getAssets().open(filename)){return new String(readBytes(in),StandardCharsets.UTF_8);}}
     static ArrayList<String> strings(JSONArray rows){ArrayList<String> out=new ArrayList<>();if(rows!=null)for(int i=0;i<rows.length();i++)out.add(rows.optString(i));return out;}
-    void addStop(JSONObject row){
+    Stop addStop(JSONObject row){
         Stop s=new Stop();s.id=row.optString("id");s.name=row.optString("name");s.provider=row.optString("provider","wl");s.lat=row.optDouble("lat");s.lon=row.optDouble("lon");s.city=row.optString("city",CityProfiles.stopCity(s.id));s.ifopt=row.optString("ifopt");
         s.rbl.addAll(strings(row.optJSONArray("rbl")));s.platformIds.addAll(strings(row.optJSONArray("platformIds")));s.modes.addAll(strings(row.optJSONArray("modes")));
         JSONArray lines=row.optJSONArray("lines");if(lines!=null)for(int i=0;i<lines.length();i++){JSONObject l=lines.optJSONObject(i);if(l!=null){String route=l.optString("route");s.routes.add(route);s.routeModes.put(route,l.optString("mode"));}}
         s.routes.sort(Comparator.comparingInt(route->WearPolicy.modePriority(s.routeModes.get(route))));
         s.catalogueRouteModes.putAll(s.routeModes);
         JSONArray platforms=row.optJSONArray("platforms");if(platforms!=null)for(int i=0;i<platforms.length();i++){JSONObject p=platforms.optJSONObject(i);if(p!=null)s.platformModes.put(p.optString("id"),strings(p.optJSONArray("modes")));}
-        if(!s.id.isEmpty()&&Double.isFinite(s.lat)&&Double.isFinite(s.lon))stops.add(s);
+        if(!s.id.isEmpty()&&Double.isFinite(s.lat)&&Double.isFinite(s.lon)) {
+            stops.add(s);return s;
+        }
+        return null;
     }
     Stop findStop(String id){for(Stop s:stops)if(s.id.equals(id))return s;return null;}
     JSONArray cityJourneys(){
@@ -124,25 +138,88 @@ final class Repo {
     boolean modeAllowed(String mode){return prefs.getBoolean("mode_"+mode,Arrays.asList("metro","tram","bus","sbahn").contains(mode));}
     boolean matchesModes(Stop stop){for(String mode:stop.modes)if(modeAllowed(mode))return true;return false;}
     int modePriority(Collection<String> modes,boolean all){int rank=WearPolicy.MODES.length;if(modes!=null)for(String mode:modes)if(all||modeAllowed(mode))rank=Math.min(rank,WearPolicy.modePriority(mode));return rank;}
-    ArrayList<Stop> nearby(){
-        ArrayList<Stop> list=new ArrayList<>();if(!hasUsableLocation())return list;
-        int radius=prefs.getInt("radius",300);
-        for(Stop s:stops)if(s.city.equals(cities.current())&&matchesModes(s)){
-            double distance=airDistance(s);if(distance<=radius){s.meters=distance*1.3;list.add(s);}
+    boolean stationMatchesModes(Stop stop) {
+        Stop rail = railBoards.railAt(stop);
+        return matchesModes(stop) || rail != null && matchesModes(rail);
+    }
+    ArrayList<Stop> nearby() {
+        if (!hasUsableLocation()) return new ArrayList<>();
+        int radius = prefs.getInt("radius",300);
+        Map<Stop,Integer> ranks = new LinkedHashMap<>();
+        for (Stop stop : stops) {
+            if (!stop.city.equals(cities.current()) || !matchesModes(stop) || airDistance(stop) > radius) continue;
+            Stop representative = railBoards.representative(stop);
+            representative.meters = airDistance(representative)*1.3;
+            ranks.merge(representative,modePriority(stop.modes,false),Math::min);
         }
-        list.sort(Comparator.comparingInt((Stop s)->modePriority(s.modes,false)).thenComparingDouble(s->s.meters));return list;
+        ArrayList<Stop> list = new ArrayList<>(ranks.keySet());
+        list.sort(Comparator.comparingInt((Stop stop) -> ranks.get(stop)).thenComparingDouble(stop -> stop.meters));
+        return list;
+    }
+
+    List<Stop> stationSources(Stop stop) {
+        Stop urban = railBoards.representative(stop), rail = railBoards.railAt(stop);
+        return rail == null || rail == urban ? Collections.singletonList(stop) : Arrays.asList(urban,rail);
+    }
+
+    List<Departure> stationDepartures(Stop station, boolean allModes, List<Favorite> favorites) {
+        Map<String,Departure> rows = new LinkedHashMap<>();
+        for (Stop stop : stationSources(station)) {
+            if (favorites == null) {
+                addRows(rows,connections(stop,"","",allModes));
+                continue;
+            }
+            for (Favorite favorite : favorites) {
+                boolean legacyRail = RailBoards.isRail(stop) && favorite.stopId.equals(station.id)
+                    && RailBoards.localTrain(favorite.mode.isEmpty() ? railMode(favorite.route) : favorite.mode);
+                if (favorite.route.isEmpty() || favorite.stopId.equals(stop.id) || legacyRail)
+                    addRows(rows,connections(stop,favorite.route,favorite.towards,true,favorite.mode));
+            }
+        }
+        List<Departure> result = new ArrayList<>(rows.values());
+        result.sort(Comparator.comparingLong(d -> d.when));
+        return result;
+    }
+
+    private static void addRows(Map<String,Departure> rows, List<List<Departure>> groups) {
+        for (List<Departure> group : groups) for (Departure d : group) rows.put(d.key(),d);
+    }
+
+    List<Departure> previewDepartures(List<Departure> rows) {
+        if (rows.size() <= 2) return rows;
+        Departure first = rows.get(0);
+        boolean train = RailBoards.localTrain(first.mode);
+        for (Departure other : rows) if (RailBoards.localTrain(other.mode) != train) return Arrays.asList(first,other);
+        return rows.subList(0,2);
     }
     List<Favorite> orderedFavorites(){
-        ArrayList<Favorite> out=new ArrayList<>();for(Favorite f:favorites)if(CityProfiles.stopCity(f.stopId).equals(cities.current()))out.add(f);
+        ArrayList<Favorite> out = new ArrayList<>();
+        for (Favorite f : favorites) {
+            Stop stop = findStop(f.stopId);
+            if (stop != null && stop.city.equals(cities.current())) out.add(f);
+        }
         if(currentLocation!=null&&prefs.getBoolean("sortDistance",false))out.sort(Comparator.comparingDouble(f->{Stop s=findStop(f.stopId);return s==null?Double.POSITIVE_INFINITY:airDistance(s);}));
         return out;
     }
     LinkedHashMap<String,List<Favorite>> favoriteGroups(){
         LinkedHashMap<String,List<Favorite>> groups=new LinkedHashMap<>();
-        for(Favorite favorite:orderedFavorites())groups.computeIfAbsent(favorite.stopId,key->new ArrayList<>()).add(favorite);
+        for (Favorite favorite : orderedFavorites()) {
+            Stop station = railBoards.representative(findStop(favorite.stopId));
+            groups.computeIfAbsent(station.id,key -> new ArrayList<>()).add(favorite);
+        }
         return groups;
     }
-    List<Stop> favoriteStops(){LinkedHashMap<String,Stop> out=new LinkedHashMap<>();for(Favorite f:orderedFavorites()){Stop s=findStop(f.stopId);if(s!=null)out.put(s.id,s);}return new ArrayList<>(out.values());}
+    List<Stop> favoriteStops() {
+        Map<String,Stop> targets = new LinkedHashMap<>();
+        for (Favorite f : orderedFavorites()) {
+            Stop stop = findStop(f.stopId);
+            Stop rail = railBoards.railAt(stop);
+            boolean localRail = rail != null && RailBoards.localTrain(f.mode.isEmpty() ? railMode(f.route) : f.mode);
+            List<Stop> sources = f.route.isEmpty() ? stationSources(stop) : Collections.singletonList(localRail?rail:stop);
+            for (Stop source : sources) targets.put(source.id,source);
+        }
+        return new ArrayList<>(targets.values());
+    }
     List<String> requestIds(List<Stop> selected,boolean favoriteView){
         return requestIds(selected,favoriteView,Collections.emptySet());
     }
@@ -172,8 +249,12 @@ final class Repo {
     boolean hasFavorite(Stop s,String route,String towards){return hasFavorite(s,route,towards,"");}
     private boolean matchesFavorite(Favorite favorite, Stop stop, String route, String towards, String mode) {
         String canonical = catalogueRoute(stop, route, mode);
-        return favorite.stopId.equals(stop.id) && favorite.route.equals(canonical)
-            && (stop.provider.equals("wl") && canonical.equals("LB") ? sameDirection(favorite.towards, towards) : favorite.towards.equals(towards))
+        boolean rail = RailBoards.isRail(stop);
+        boolean sameStop = favorite.stopId.equals(stop.id) || rail && !canonical.isEmpty()
+            && railBoards.representative(stop).id.equals(favorite.stopId)
+            && RailBoards.localTrain(favorite.mode.isEmpty() ? railMode(favorite.route) : favorite.mode);
+        return sameStop && (rail ? RailBoards.sameLine(favorite.route,canonical) : favorite.route.equals(canonical))
+            && (rail || stop.provider.equals("wl") && canonical.equals("LB") ? sameDirection(favorite.towards, towards) : favorite.towards.equals(towards))
             && (mode.isEmpty() || favorite.mode.isEmpty() || mode.equals(favorite.mode));
     }
     boolean hasFavorite(Stop s,String route,String towards,String mode){for(Favorite f:favorites)if(matchesFavorite(f,s,route,towards,mode))return true;return false;}
@@ -240,8 +321,8 @@ final class Repo {
         ArrayList<Departure> additions=new ArrayList<>();for(int i=0;i<rows.length();i++){
             JSONObject row=rows.optJSONObject(i);if(row==null||row.optBoolean("cancelled")||row.optBoolean("tripCancelled"))continue;Stop stop=known.get(row.optString("stopId"));if(stop==null||!confirmed.contains(stop.id)||!row.optString("provider").equals("transitous"))continue;
             String mode=row.optString("mode"),route=row.optString("route"),towards=row.optString("towards");if(!Arrays.asList(WearPolicy.MODES).contains(mode)||route.isEmpty()||route.length()>30||towards.isEmpty()||towards.length()>160)continue;
-            long planned=parseDate(row.optString("scheduled")),real=parseDate(row.optString("realtime")),fetched=parseDate(row.optString("fetchedAt"));boolean live=!stop.city.equals("salzburg")&&row.optString("quality").equals("live")&&real>0;
-            long at=live?real:planned;if(!WearPolicy.usableDeparture(now,at,fetched))continue;Departure d=new Departure();d.stopKey=stop.id;d.route=route;d.towards=towards;d.mode=mode;d.when=at;d.fetchedAt=fetched;d.quality=live?"Live":"Fahrplan";d.platform=JourneyStore.text(row.opt("platform"),30);additions.add(d);
+            long planned=parseDate(row.optString("scheduled")),real=parseDate(row.optString("realtime")),fetched=parseDate(row.optString("fetchedAt"));boolean live=row.optString("quality").equals("live")&&real>0&&(!stop.city.equals("salzburg")||mode.equals("bus")&&WearPolicy.fresh(now,fetched,false));
+            long at=live?real:planned;if(!WearPolicy.usableDeparture(now,at,fetched))continue;Departure d=new Departure();d.stopKey=stop.id;d.route=route;d.towards=towards;d.mode=mode;d.when=at;d.scheduled=planned;d.fetchedAt=fetched;d.quality=live?"Live":"Fahrplan";d.platform=JourneyStore.text(row.opt("platform"),30);additions.add(d);
         }
         synchronized(departures){departures.removeIf(d->confirmed.contains(d.stopKey)||!WearPolicy.usableDeparture(now,d.when,d.fetchedAt));departures.addAll(additions);LinkedHashMap<String,Departure> unique=new LinkedHashMap<>();for(Departure d:departures)unique.put(d.key(),d);departures.clear();departures.addAll(unique.values());departures.sort(Comparator.comparingLong(d->d.when));while(departures.size()>MAX_CACHE_ROWS)departures.remove(departures.size()-1);}
         for(Stop stop:requested){List<String> routes=new ArrayList<>();Map<String,String> modes=new HashMap<>();for(Departure d:additions)if(d.stopKey.equals(stop.id)){if(!routes.contains(d.route))routes.add(d.route);modes.put(d.route,d.mode);}if(confirmed.contains(stop.id)){stop.routes=routes;stop.routeModes=modes;}}
@@ -256,7 +337,7 @@ final class Repo {
         if(!"https".equals(requested.getScheme())||!origin.getHost().equals(requested.getHost())||origin.getPort()!=requested.getPort()||requested.getUserInfo()!=null||!(requested.getPath().startsWith("/api/")||requested.getPath().equals("/update.json")))throw new IOException("Ungültiges API-Ziel");
         HttpURLConnection con=scope.open(new URL(url));
         try{
-            con.setInstanceFollowRedirects(false);con.setRequestMethod(method);con.setConnectTimeout(12000);con.setReadTimeout(12000);con.setRequestProperty("Accept","application/json");con.setRequestProperty("User-Agent","foama-wien-wear/"+BuildConfig.VERSION_NAME);if(transferSecret!=null)con.setRequestProperty("X-Transfer-Secret",transferSecret);scope.check();
+            con.setInstanceFollowRedirects(false);con.setRequestMethod(method);con.setConnectTimeout(12000);con.setReadTimeout(requested.getPath().equals("/api/intercity/board") ? 15000 : 12000);con.setRequestProperty("Accept","application/json");con.setRequestProperty("User-Agent","foama-wien-wear/"+BuildConfig.VERSION_NAME);if(transferSecret!=null)con.setRequestProperty("X-Transfer-Secret",transferSecret);scope.check();
             if(payload!=null){con.setDoOutput(true);con.setRequestProperty("Content-Type","application/json");try(OutputStream out=con.getOutputStream()){out.write(payload.toString().getBytes(StandardCharsets.UTF_8));}}
             int code=con.getResponseCode();scope.check();if(code<200||code>=300)throw new IOException("HTTP "+code);
             String result=new String(readBytes(con.getInputStream()),StandardCharsets.UTF_8);scope.check();return result;
@@ -308,7 +389,7 @@ final class Repo {
                     JSONObject entry=times.getJSONObject(k),t=entry.optJSONObject("departureTime"),v=entry.optJSONObject("vehicle");if(t==null)continue;
                     String real=t.optString("timeReal"),plan=t.optString("timePlanned");long when=parseDate(real.isEmpty()?plan:real);if(!WearPolicy.usableDeparture(now,when,source))continue;
                     Departure d=new Departure();d.stopKey=s.id;d.rbl=rbl;d.route=v==null?l.optString("name"):v.optString("name",l.optString("name"));d.towards=v==null?l.optString("towards"):v.optString("towards",l.optString("towards"));
-                    d.mode=inferMode(v==null?l.optString("type"):v.optString("type",l.optString("type")),d.route);d.route=catalogueRoute(s,d.route,d.mode);d.quality=real.isEmpty()?"Fahrplan":"Live";d.when=when;d.fetchedAt=source;d.platform=l.optString("platform");d.notice=notice;additions.add(d);
+                    d.mode=inferMode(v==null?l.optString("type"):v.optString("type",l.optString("type")),d.route);d.route=catalogueRoute(s,d.route,d.mode);d.quality=real.isEmpty()?"Fahrplan":"Live";d.scheduled=parseDate(plan);d.when=when;d.fetchedAt=source;d.platform=l.optString("platform");d.notice=notice;additions.add(d);
                 }
             }
         }
@@ -350,12 +431,32 @@ final class Repo {
     }
     void mergeRail(List<Stop> selected){ArrayList<Departure> rail=new ArrayList<>();appendRail(selected,rail);synchronized(departures){departures.removeIf(d->{Stop stop=findStop(d.stopKey);return stop!=null&&stop.provider.equals("rail");});departures.addAll(rail);}}
     static long parseDate(String value){if(value==null)return -1;try{return java.time.OffsetDateTime.parse(value.replaceAll("([+-]\\d\\d)(\\d\\d)$","$1:$2")).toInstant().toEpochMilli();}catch(Exception e){return -1;}}
+    static String railMode(String line) {
+        if (line.matches("(?i)^S\\s*\\d.*")) return "sbahn";
+        if (line.matches("(?i)^(R|REX|CJX|RE|RB)\\s*\\d.*")) return "regional";
+        return "";
+    }
     static String inferMode(String type,String route){String t=type.toLowerCase(Locale.ROOT);if(t.contains("metro")||route.matches("U[0-9]+"))return "metro";if(t.contains("trains")||route.matches("S[0-9]+.*"))return "sbahn";if(t.contains("tram"))return "tram";if(t.contains("train"))return route.matches("(R[0-9]*|REX.*|CJX.*)")?"regional":"long";return "bus";}
     List<List<Departure>> connections(Stop s,String route,String towards,boolean favoriteView){return connections(s,route,towards,favoriteView,"");}
     List<List<Departure>> connections(Stop s,String route,String towards,boolean favoriteView,String mode){
         route=catalogueRoute(s,route,mode);
         LinkedHashMap<String,List<Departure>> groups=new LinkedHashMap<>();long now=System.currentTimeMillis();
-        synchronized(departures){for(Departure d:departures)if(d.stopKey.equals(s.id)&&(mode.isEmpty()||mode.equals(d.mode))&&WearPolicy.usableDeparture(now,d.when,d.fetchedAt)&&(route.isEmpty()||route.equals(d.route))&&(towards.isEmpty()||sameDirection(towards,d.towards))&&(favoriteView||modeAllowed(d.mode)))groups.computeIfAbsent(connectionKey(d),key->new ArrayList<>()).add(d);}
+        if (RailBoards.isRail(s)) {
+            for (Departure d : railBoards.departures(s,now,OfflineTimetable.online(ctx))) {
+                if ((!mode.isEmpty() && !mode.equals(d.mode)) || (!route.isEmpty() && !RailBoards.sameLine(route,d.route)) ||
+                        (!towards.isEmpty() && !sameDirection(towards,d.towards)) || (!favoriteView && !modeAllowed(d.mode))) continue;
+                groups.computeIfAbsent(connectionKey(d),key -> new ArrayList<>()).add(d);
+            }
+        } else synchronized (departures) {
+            for (Departure d : departures) {
+                if (!d.stopKey.equals(s.id) || !mode.isEmpty() && !mode.equals(d.mode) || !route.isEmpty() && !route.equals(d.route)
+                    || !towards.isEmpty() && !sameDirection(towards,d.towards) || !favoriteView && !modeAllowed(d.mode)) continue;
+                Departure current = d;
+                if (s.city.equals("salzburg") && d.quality.equals("Live") && (!OfflineTimetable.online(ctx) || !fresh(d)))
+                    current = scheduledRegional(d);
+                if (WearPolicy.usableDeparture(now,current.when,current.fetchedAt)) groups.computeIfAbsent(connectionKey(current),key -> new ArrayList<>()).add(current);
+            }
+        }
         HashSet<String> scheduled=new HashSet<>();
         if(s.provider.equals("wl"))for(Departure d:timetable.departures(s.id,now)){
             if(!(mode.isEmpty()||mode.equals(d.mode))||!(route.isEmpty()||route.equals(d.route))||!(towards.isEmpty()||sameDirection(towards,d.towards))||!(favoriteView||modeAllowed(d.mode)))continue;
@@ -366,6 +467,13 @@ final class Repo {
         }
         ArrayList<List<Departure>> out=new ArrayList<>(groups.values());for(List<Departure> g:out)g.sort(Comparator.comparingLong(d->d.when));out.sort(Comparator.comparingInt((List<Departure> g)->WearPolicy.modePriority(g.get(0).mode)).thenComparingLong(g->g.get(0).when));return out;
     }
+    private static Departure scheduledRegional(Departure live) {
+        Departure d = new Departure();
+        d.stopKey = live.stopKey;d.mode = live.mode;d.route = live.route;d.towards = live.towards;d.platform = live.platform;
+        d.when = live.scheduled > 0 ? live.scheduled : -1;
+        d.scheduled = live.scheduled;d.fetchedAt = live.fetchedAt;d.offline = true;
+        return d;
+    }
     private static String directionKey(String towards){
         String value=towards.replaceFirst("(?i)^(?:Wien|Graz|Salzburg|Linz(?:/Donau)?)\\s+","").trim().toLowerCase(Locale.GERMAN);
         value=value.replaceFirst("^parlament, u volkstheater(?=$|\\s+\\((?:über|üb\\.?|via)\\s)","parlament/volkstheater");
@@ -374,8 +482,8 @@ final class Repo {
     static boolean sameDirection(String first,String second){return directionKey(first).equals(directionKey(second));}
     private static String connectionKey(Departure d){return d.mode+"|"+d.route+"|"+directionKey(d.towards);}
     int countdown(Departure d){return WearPolicy.minutes(d.when,System.currentTimeMillis());}
-    boolean fresh(Departure d){if(d.offline)return false;Stop stop=findStop(d.stopKey);return WearPolicy.fresh(System.currentTimeMillis(),d.fetchedAt,!(stop!=null&&stop.provider.equals("transitous")?regionalError:lastError).isEmpty());}
-    String quality(Departure d){return d.offline?"FAHRPLAN":fresh(d)?d.quality.toUpperCase(Locale.ROOT):"ÄLTER";}
+    boolean fresh(Departure d){if(d.offline)return false;Stop stop=findStop(d.stopKey);if(RailBoards.isRail(stop))return RailBoards.fresh(d,System.currentTimeMillis());return WearPolicy.fresh(System.currentTimeMillis(),d.fetchedAt,!(stop!=null&&stop.provider.equals("transitous")?regionalError:lastError).isEmpty());}
+    String quality(Departure d){return d.cancelled?"Fällt aus":d.offline?"FAHRPLAN":fresh(d)?d.quality.toUpperCase(Locale.ROOT):"ÄLTER";}
     String feasibility(Stop s,Departure d){
         if(!reliableLocation()||!fresh(d)||airDistance(s)>2000)return "○ Ungewiss";
         double reserve=(d.when-System.currentTimeMillis())/60000.0-walkMinutes(s)-prefs.getInt("buffer",1);
@@ -388,7 +496,7 @@ final class Repo {
                 departures.removeIf(d->!WearPolicy.usableDeparture(now,d.when,d.fetchedAt));departures.sort(Comparator.comparingLong(d->d.when));
                 while(departures.size()>MAX_CACHE_ROWS)departures.remove(departures.size()-1);
                 for(Departure d:departures){
-                    JSONObject x=new JSONObject();x.put("stopKey",d.stopKey);x.put("rbl",d.rbl);x.put("route",d.route);x.put("towards",d.towards);x.put("mode",d.mode);x.put("quality",d.quality);x.put("when",d.when);x.put("fetchedAt",d.fetchedAt);x.put("notice",d.notice);
+                    JSONObject x=new JSONObject();x.put("stopKey",d.stopKey);x.put("rbl",d.rbl);x.put("route",d.route);x.put("towards",d.towards);x.put("mode",d.mode);x.put("quality",d.quality);x.put("when",d.when);x.put("scheduled",d.scheduled);x.put("platform",d.platform);x.put("fetchedAt",d.fetchedAt);x.put("notice",d.notice);
                     int size=x.toString().getBytes(StandardCharsets.UTF_8).length+(rows.length()==0?0:1);if(bytes+size>MAX_CACHE_BYTES)continue;rows.put(x);bytes+=size;
                 }
             }
@@ -402,7 +510,7 @@ final class Repo {
             for(int i=0;i<Math.min(MAX_CACHE_ROWS,rows.length());i++){
                 JSONObject x=rows.optJSONObject(i);if(x==null||!WearPolicy.usableDeparture(now,x.optLong("when"),x.optLong("fetchedAt")))continue;
                 Stop stop=findStop(x.optString("stopKey"));if(stop==null)continue;
-                Departure d=new Departure();d.stopKey=stop.id;d.rbl=x.optString("rbl");d.mode=x.optString("mode");d.route=catalogueRoute(stop,x.optString("route"),d.mode);d.towards=x.optString("towards");d.quality=x.optString("quality");d.when=x.optLong("when");d.fetchedAt=x.optLong("fetchedAt");d.notice=x.optBoolean("notice");if(restored.add(d.key()))departures.add(d);
+                Departure d=new Departure();d.stopKey=stop.id;d.rbl=x.optString("rbl");d.mode=x.optString("mode");d.route=catalogueRoute(stop,x.optString("route"),d.mode);d.towards=x.optString("towards");d.quality=x.optString("quality");d.when=x.optLong("when");d.scheduled=x.optLong("scheduled");d.platform=x.optString("platform");d.fetchedAt=x.optLong("fetchedAt");d.notice=x.optBoolean("notice");if(restored.add(d.key()))departures.add(d);
             }
         }catch(Exception ignored){}
         saveCache(); // Remove expired/invalid persisted rows on opening, including offline starts.

@@ -1,13 +1,13 @@
 {
   "applicationId": "at.andrew.foamawien",
-  "versionName": "0.9.3",
-  "versionCode": 34,
+  "versionName": "0.10.0",
+  "versionCode": 35,
   "minSdk": 30,
   "targetSdk": 34,
   "compileSdk": 34,
   "releaseNotes": [
-    "Badner Bahn: Live-Abfahrten und bestehende Linienfavoriten verwenden die gemeinsame Linie LB.",
-    "Zusätzliche Haltestellen von Vösendorf bis Baden erscheinen in der Nähe-Suche.",
-    "Favoriten Richtung Baden Josefsplatz erkennen auch die abgekürzte Zielanzeige."
+    "Kompakte Stationskarten in Nähe und Favoriten zeigen bis zu zwei Abfahrten mit gut lesbaren Minuten.",
+    "S-Bahn und Regionalzüge ergänzen den Stadtverkehr. Tippe auf eine Fahrt für Uhrzeit, Gleis und nächste Haltestelle, soweit verfügbar.",
+    "Salzburger OBus-Abfahrten zeigen eine aktuelle Prognose, wenn die Datenquelle sie bestätigt."
   ]
 }

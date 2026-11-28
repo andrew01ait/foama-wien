@@ -30,9 +30,21 @@ public class MultiCityTest {
         repo.mergeRegional(board(s,new JSONArray().put(good).put(row(foreign,"tram",now)).put(cancelled).put(badMode).put(future)),Arrays.asList(s),now);assertEquals(1,repo.departures.size());Repo.Departure d=repo.departures.get(0);assertEquals(s.id,d.stopKey);assertEquals(now-10000,d.fetchedAt);assertEquals("Live",d.quality);assertFalse(d.notice);
         repo.mergeRail(Arrays.asList(s));assertEquals(1,repo.departures.size());repo.saveCache();Repo restarted=new Repo(RuntimeEnvironment.getApplication());assertEquals(1,restarted.departures.size());
     }
-    @Test public void salzburgIsScheduleOnlyAndSameNamedModesStaySeparate()throws Exception{
-        Repo.Stop s=stop("salzburg");long now=System.currentTimeMillis();repo.mergeRegional(board(s,new JSONArray().put(row(s,"bus",now)).put(row(s,"sbahn",now))),Arrays.asList(s),now);assertEquals(2,repo.connections(s,"3","Testziel",true).size());for(Repo.Departure d:repo.departures){assertEquals(now+120000,d.when);assertEquals("Fahrplan",d.quality);}assertEquals(1,repo.connections(s,"3","Testziel",true,"bus").size());
+    @Test public void salzburgUsesFreshBusPredictionsAndKeepsOtherModesOnTheTimetable()throws Exception{
+        Repo.Stop s=stop("salzburg");long now=System.currentTimeMillis();repo.mergeRegional(board(s,new JSONArray().put(row(s,"bus",now)).put(row(s,"sbahn",now))),Arrays.asList(s),now);assertEquals(2,repo.connections(s,"3","Testziel",true).size());for(Repo.Departure d:repo.departures){
+            assertEquals(d.mode.equals("bus")?"Live":"Fahrplan",d.quality);
+            assertEquals(d.mode.equals("bus")?Repo.parseDate(row(s,"bus",now).getString("realtime")):now+120000,d.when);
+        }assertEquals(1,repo.connections(s,"3","Testziel",true,"bus").size());
         repo.toggleFavorite(s,"3","Testziel","bus");repo.toggleFavorite(s,"3","Testziel","sbahn");assertEquals(2,repo.favorites.size());repo.toggleFavorite(s,"3","Testziel","bus");assertEquals("sbahn",repo.favorites.get(0).mode);
+    }
+    @Test public void staleSalzburgObusPredictionUsesItsPlannedTime()throws Exception {
+        Repo.Stop s = stop("salzburg");
+        long now = System.currentTimeMillis();
+        JSONObject old = row(s,"bus",now).put("fetchedAt",java.time.Instant.ofEpochMilli(now-120_000).toString());
+        repo.mergeRegional(board(s,new JSONArray().put(old)),Arrays.asList(s),now);
+        Repo.Departure d = repo.connections(s,"3","Testziel",true,"bus").get(0).get(0);
+        assertEquals("Fahrplan",d.quality);
+        assertEquals(now+120_000,d.when);
     }
     @Test public void partialBoardsDoNotDeleteAnotherCityAndErrorsDoNotCrossProviders()throws Exception{
         Repo.Stop a=stop("graz"),b=stop("linz");long now=System.currentTimeMillis();repo.mergeRegional(board(a,new JSONArray().put(row(a,"tram",now))),Arrays.asList(a),now);repo.mergeRegional(board(b,new JSONArray().put(row(b,"bus",now))),Arrays.asList(a,b),now);assertEquals(2,repo.departures.size());repo.lastError="Wien offline";assertTrue(repo.fresh(repo.departures.get(0)));assertEquals("",repo.currentError(Arrays.asList(a)));repo.regionalError="Region offline";assertFalse(repo.fresh(repo.departures.get(0)));

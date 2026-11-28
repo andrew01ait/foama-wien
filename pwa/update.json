@@ -1,18 +1,18 @@
 {
   "version": "0.17.2",
-  "wearVersionCode": 34,
-  "wearApkUrl": "/apk/foama-wien-wear-0.9.3.apk",
-  "wearApkSha256": "8d3909114c211aac72beac73f91d1ec47c13fda5afd7c96864f084216519e116",
+  "wearVersionCode": 35,
+  "wearApkUrl": "/apk/foama-wien-wear-0.10.0.apk",
+  "wearApkSha256": "7d9528f310752a50f54916d38dde394f502356c43eece42c1871e2d7f589bce9",
   "changelog": "Wiener Anzeige für kompakte Stationskarten.",
-  "wearVersion": "0.9.3",
+  "wearVersion": "0.10.0",
   "wearPackage": "at.andrew.foamawien",
-  "wearApkBytes": 7196177,
+  "wearApkBytes": 7714309,
   "wearMinSdk": 30,
-  "wearChangelog": "Badner Bahn: Live-Abfahrten und bestehende Linienfavoriten verwenden die gemeinsame Linie LB. Zusätzliche Haltestellen von Vösendorf bis Baden erscheinen in der Nähe-Suche. Favoriten Richtung Baden Josefsplatz erkennen auch die abgekürzte Zielanzeige.",
+  "wearChangelog": "Kompakte Stationskarten in Nähe und Favoriten zeigen bis zu zwei Abfahrten mit gut lesbaren Minuten. S-Bahn und Regionalzüge ergänzen den Stadtverkehr. Tippe auf eine Fahrt für Uhrzeit, Gleis und nächste Haltestelle, soweit verfügbar. Salzburger OBus-Abfahrten zeigen eine aktuelle Prognose, wenn die Datenquelle sie bestätigt.",
   "wearReleaseNotes": [
-    "Badner Bahn: Live-Abfahrten und bestehende Linienfavoriten verwenden die gemeinsame Linie LB.",
-    "Zusätzliche Haltestellen von Vösendorf bis Baden erscheinen in der Nähe-Suche.",
-    "Favoriten Richtung Baden Josefsplatz erkennen auch die abgekürzte Zielanzeige."
+    "Kompakte Stationskarten in Nähe und Favoriten zeigen bis zu zwei Abfahrten mit gut lesbaren Minuten.",
+    "S-Bahn und Regionalzüge ergänzen den Stadtverkehr. Tippe auf eine Fahrt für Uhrzeit, Gleis und nächste Haltestelle, soweit verfügbar.",
+    "Salzburger OBus-Abfahrten zeigen eine aktuelle Prognose, wenn die Datenquelle sie bestätigt."
   ],
   "releaseNotes": [
     "Die Wiener Anzeige gilt auch für kompakte Stationskarten und ihre Fahrtdetails."

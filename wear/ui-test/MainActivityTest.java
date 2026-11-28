@@ -31,7 +31,7 @@ public class MainActivityTest {
     }
     @Test public void openingConnectionNeverChangesFavorites(){addDeparture();app.openConnection(station(),"U1","Leopoldau");assertTrue(app.repo.favorites.isEmpty());assertNotNull(text("Leopoldau"));click("☆ Als Favorit speichern");assertEquals(1,app.repo.favorites.size());click("Favorit entfernen");assertTrue(app.repo.favorites.isEmpty());}
     @Test public void unconfirmedFavoriteRemainsOpenableAndRecoversWhenDeparturesArrive(){
-        app.repo.toggleFavorite(station(),"U1","Leopoldau");click("Favoriten");assertNotNull(text("Keine aktuellen Abfahrten"));click("U1 → Leopoldau");
+        app.repo.toggleFavorite(station(),"U1","Leopoldau");click("Favoriten");assertNotNull(text("Keine Abfahrt verfügbar"));click("U1 · Leopoldau");
         assertEquals("detail",app.screen);assertNotNull(text("Keine aktuelle Abfahrt"));assertNotNull(text("—"));assertTrue(text("U1").getContentDescription().toString().contains("keine aktuelle Abfahrt bestätigt"));assertEquals(1,app.repo.favorites.size());
         addDeparture();app.renderContent();assertNotNull(text("4′"));assertEquals("Linie U1",text("U1").getContentDescription().toString());assertNull(find(app.getWindow().getDecorView(),"Keine aktuelle Abfahrt"));app.onBackPressed();assertEquals("fav",app.view);assertEquals(1,app.repo.favorites.size());
     }
@@ -129,12 +129,22 @@ public class MainActivityTest {
         filters().performClick();for(String label:WearPolicy.MODE_LABELS)if(app.repo.modeAllowed(WearPolicy.MODES[Arrays.asList(WearPolicy.MODE_LABELS).indexOf(label)]))click("✓ "+label);
         click("Zurück");assertNotNull(text("Keine Verkehrsmittel"));assertTrue(filters().performClick());assertEquals("more|modes",page());
     }
-    @Test public void nearbyAndWholeStationFavoriteShowMoreThanThreeDirections(){
+    @Test public void nearbyAndWholeStationFavoriteUseTwoRowsAndKeepAllDeparturesOneTapAway(){
         Repo.Stop s=app.repo.findStop("wl:60200657");android.location.Location point=new android.location.Location("test");point.setLatitude(s.lat);point.setLongitude(s.lon);point.setTime(System.currentTimeMillis());point.setAccuracy(5);app.repo.acceptLocation(point);
         String[] routes={"4A","1","U1","U2","U4","U1"},modes={"bus","tram","metro","metro","metro","metro"};
         for(int i=0;i<routes.length;i++){Repo.Departure d=new Repo.Departure();d.stopKey=s.id;d.route=routes[i];d.mode=modes[i];d.towards="Karlsplatz direction "+i;d.fetchedAt=System.currentTimeMillis();d.when=d.fetchedAt+(i+1)*60000;app.repo.departures.add(d);}
-        app.renderContent();for(int i=0;i<routes.length;i++)assertNotNull(text("Karlsplatz direction "+i));
-        app.repo.toggleFavorite(s,"","");app.changeView("fav");for(int i=0;i<routes.length;i++)assertNotNull(text("Karlsplatz direction "+i));
+        app.repo.toggleFavorite(s,"","");
+        for (String tab : new String[]{"near","fav"}) {
+            app.changeView(tab);
+            ViewGroup card = app.getWindow().getDecorView().findViewWithTag((tab.equals("near")?"near-station:":"favorite-station:")+s.id);
+            assertNotNull(find(card,"Karlsplatz direction 0"));
+            assertNotNull(find(card,"Karlsplatz direction 1"));
+            assertNull(find(card,"Karlsplatz direction 2"));
+            View title = (View)find(card,s.name).getParent().getParent();
+            assertTrue(title.performClick());
+            for(int i=0;i<routes.length;i++)assertNotNull(text("Karlsplatz direction "+i));
+            app.onBackPressed();assertEquals(tab,app.view);
+        }
     }
     @Test public void selectedConnectionsShareOneStationCardWithStationFirstAndStillRemoveIndividually(){
         addDeparture();Repo.Stop s=station(),other=app.repo.findStop("wl:60200657");
@@ -153,7 +163,7 @@ public class MainActivityTest {
         java.util.List<android.graphics.Rect> expected=new java.util.ArrayList<>();String saved=app.repo.prefs.getString("favorites","");
         for(String tab:new String[]{"near","fav"}){
             app.changeView(tab);render(".local/wear-station-"+tab+"-192.png",192);ViewGroup panel=app.getWindow().getDecorView().findViewWithTag((tab.equals("near")?"near-station:":"favorite-station:")+s.id);assertNotNull(panel);
-            String walking="↗ 1′ · "+app.repo.feasibility(s,app.repo.departures.get(0));assertNotNull(find(panel,s.name));assertNotNull(find(panel,walking));assertNotNull(find(panel,"Leopoldau"));
+            String walking="ca. 1 Min. zu Fuß";assertNotNull(find(panel,s.name));assertNotNull(find(panel,walking));assertNotNull(find(panel,"Leopoldau"));
             int i=0;for(String label:new String[]{s.name,walking,"U1","Leopoldau","4′"}){
                 TextView value=find(panel,label);android.graphics.Rect bounds=new android.graphics.Rect(0,0,value.getWidth(),value.getHeight());panel.offsetDescendantRectToMyCoords(value,bounds);
                 if(tab.equals("near"))expected.add(bounds);else assertEquals("Same station layout: "+label,expected.get(i),bounds);i++;
@@ -166,7 +176,7 @@ public class MainActivityTest {
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) public void firstDepartureFitsSmallRoundScreenAndRendersReviewImages()throws Exception {
         RuntimeEnvironment.setQualifiers("w192dp-h192dp-round-xhdpi");controller.stop().destroy();controller=Robolectric.buildActivity(MainActivity.class).create().start();app=controller.get();WatchTestEnvironment.withoutTimetable(app.repo);
         Repo.Stop s=station();android.location.Location point=new android.location.Location("test");point.setLatitude(s.lat);point.setLongitude(s.lon);point.setAccuracy(5);point.setTime(System.currentTimeMillis());app.repo.acceptLocation(point);addDeparture();app.renderContent();
-        render(".local/wear-near-192.png",192);TextView number=text("4′");android.graphics.Rect where=new android.graphics.Rect(0,0,number.getWidth(),number.getHeight());((ViewGroup)app.getWindow().getDecorView()).offsetDescendantRectToMyCoords(number,where);float density=app.getResources().getDisplayMetrics().density;assertTrue("Minute text must be drawn inside its column",number.getLayout().getLineLeft(0)>=0 && number.getLayout().getLineRight(0)<=number.getWidth()+1);assertTrue("Primary minutes must fit initial watch viewport",where.bottom/density<=180);
+        render(".local/wear-near-192.png",192);TextView number=text("4′");android.graphics.Rect where=WatchTestEnvironment.textBounds((ViewGroup)app.getWindow().getDecorView(),number);float density=app.getResources().getDisplayMetrics().density;assertTrue("Minute text must be drawn inside its column",number.getLayout().getLineLeft(0)>=0 && number.getLayout().getLineRight(0)<=number.getWidth()+1);assertTrue("Primary minutes must fit initial watch viewport: "+where,where.bottom/density<=180);
         RuntimeEnvironment.setQualifiers("w227dp-h227dp-round-xhdpi");controller.stop().destroy();controller=Robolectric.buildActivity(MainActivity.class).create().start();app=controller.get();WatchTestEnvironment.withoutTimetable(app.repo);addDeparture();android.location.Location nextPoint=new android.location.Location("test");nextPoint.setLatitude(station().lat);nextPoint.setLongitude(station().lon);nextPoint.setAccuracy(5);nextPoint.setTime(System.currentTimeMillis());app.repo.acceptLocation(nextPoint);app.renderContent();render(".local/wear-near-227.png",227);app.openConnection(station(),"U1","Leopoldau");render(".local/wear-detail-227.png",227);
         app.repo.toggleFavorite(station(),"U1","Leopoldau");app.changeView("fav");render(".local/wear-favorites-227.png",227);app.changeView("near");
         app.returnHome();click("Einstellungen");render(".local/wear-more-227.png",227);click("Standort & Nähe");render(".local/wear-location-227.png",227);click("Verkehrsmittel");render(".local/wear-modes-227.png",227);app.onBackPressed();app.onBackPressed();click("Störungen");render(".local/wear-push-227.png",227);click("Push");render(".local/wear-push-delivery-227.png",227);click("Zurück");click("Auswahl");render(".local/wear-push-filters-227.png",227);click("Zurück");click("Infos");render(".local/wear-push-info-227.png",227);click("Zurück");click("Zurück");click("App & Updates");render(".local/wear-about-227.png",227);

@@ -34,7 +34,10 @@ final class TransitMapView extends View {
     boolean hasLine(){return !lineRoute.isEmpty();}
     String activeLine(){return lineRoute;}
     void clearLine(){line.clear();lineStations.clear();lineRoute="";lineMode="";invalidate();}
-    ArrayList<Repo.Stop> visibleStations(){ArrayList<Repo.Stop> out=new ArrayList<>();for(Repo.Stop s:repo.stops)if((hasLine()?lineStations.contains(s.id):s==selected||s.city.equals(repo.cities.current())&&repo.matchesModes(s))&&x(s.lon)>=0&&x(s.lon)<=getWidth()&&y(s.lat)>=0&&y(s.lat)<=getHeight())out.add(s);out.sort(Comparator.comparingDouble(s->Math.hypot(x(s.lon)-getWidth()/2f,y(s.lat)-getHeight()/2f)));return new ArrayList<>(out.subList(0,Math.min(20,out.size())));}
+    private boolean isDuplicateSelected(Repo.Stop stop) {
+        return selected != null && selected != stop && repo.railBoards.representative(selected) == stop;
+    }
+    ArrayList<Repo.Stop> visibleStations(){ArrayList<Repo.Stop> out=new ArrayList<>();for(Repo.Stop s:repo.stops)if((hasLine()?lineStations.contains(s.id):s==selected||s.city.equals(repo.cities.current())&&repo.railBoards.representative(s)==s&&repo.stationMatchesModes(s)&&!isDuplicateSelected(s))&&x(s.lon)>=0&&x(s.lon)<=getWidth()&&y(s.lat)>=0&&y(s.lat)<=getHeight())out.add(s);out.sort(Comparator.comparingDouble(s->Math.hypot(x(s.lon)-getWidth()/2f,y(s.lat)-getHeight()/2f)));return new ArrayList<>(out.subList(0,Math.min(20,out.size())));}
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);c.drawColor(0xff182a30);double cx=worldX(lon,zoom),cy=worldY(lat,zoom);int left=(int)Math.floor((cx-getWidth()/2.0)/256),top=(int)Math.floor((cy-getHeight()/2.0)/256);ArrayList<String> missing=new ArrayList<>();boolean rendered=false;
         for(int tx=left;tx<=Math.floor((cx+getWidth()/2.0)/256);tx++)for(int ty=top;ty<=Math.floor((cy+getHeight()/2.0)/256);ty++){
