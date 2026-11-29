@@ -62,8 +62,8 @@ async function realtimeRows(station, planned, options, onPartial) {
   return mergeBoardRows(rows, await fallbackBoard('coach', station.providerId, options));
  }
  const id = await resolveRailId(station, options);
- const stationName = station.providerId ? undefined : station.name;
- return mergeBoardRows(planned, await fallbackBoard('rail', id, {...options, stationName}));
+ const predictions = await fallbackBoard('rail', id, {...options, stationName:station.name});
+ return predictions.length ? mergeBoardRows(planned, predictions) : null;
 }
 
 async function withinLiveBudget(load) {
@@ -161,6 +161,7 @@ export async function intercityApi(request, env, {fetcher = globalThis.fetch, no
   (!railClasses.length || railClasses.includes(tripIdentity(row, station).mode))), now)
   .map(({tripId, serviceDay, stopId, sequence, ...row}) => row);
  return answer({station: station.id, checkedAt: now, validUntil, scheduleSource: station.scheduleSource || env.INTERCITY_CATALOG.sources[station.kind],
-  ...(view !== 'fahrplan' && !live && !departures.some(row => row.realtime || row.cancelled) ? {liveUnavailable:true} : {}),
+  ...(view !== 'fahrplan' && (station.kind === 'rail' || !live) &&
+   !departures.some(row => row.realtime || row.cancelled) ? {liveUnavailable:true} : {}),
   operators:operatorsAtStation(rows, now, station), departures});
 }

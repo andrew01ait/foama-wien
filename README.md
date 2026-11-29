@@ -35,7 +35,7 @@
 - Kompakte Einstellungen mit aufklappbaren Themen und Erklärungen direkt bei der Option.
 - Uhr mit einheitlicher Favoritenansicht für Routen, Stationen und Pendler-Tafel, Vollbild-Abfahrtsringen, Einstellungen oben und Updatevorschau.
 
-Aktueller App-Stand **PWA 0.17.5 und Wear 0.12.0**, nativer Versionscode **37**. Versionen stehen verbindlich in [PWA-Konfiguration](pwa/config.json), [Uhr-Konfiguration](wear/build-config.json) und [Updatefeed](pwa/update.json). [STATUS.md](STATUS.md) nennt Grenzen und offene Arbeiten.
+Aktueller App-Stand **PWA 0.17.6 und Wear 0.13.0**, nativer Versionscode **38**. Versionen stehen verbindlich in [PWA-Konfiguration](pwa/config.json), [Uhr-Konfiguration](wear/build-config.json) und [Updatefeed](pwa/update.json). [STATUS.md](STATUS.md) nennt Grenzen und offene Arbeiten.
 
 ## Entwicklung starten
 

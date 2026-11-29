@@ -1,5 +1,11 @@
 # Uhr-App · Abfahrten zuerst
 
+## Stationsringe ab Wear 0.13.0
+
+„Nähe“ und „Favoriten → Stationen“ zeigen klassische Karten pro Haltestelle. „Favoriten → Pendler“ reiht die Abfahrten der importierten Tafel über ihre ausgewählten Stationen hinweg. Im oberen Zahnrad unter „Tafeln & Details“ stehen Klassisch, Tafel und Ringe zur Auswahl.
+
+Im Stil Ringe stehen in den Stationsdetails die nächsten drei Abfahrten des geöffneten Halts. Bei mehreren gespeicherten Linien erscheint je Linie die nächste passende Fahrt, insgesamt bis zu drei. Bei einer gespeicherten Linie erscheinen bis zu drei Fahrten in den gewählten Richtungen. Bei einem Favoriten für die gesamte Station zählen alle Linien. Die Fahrtansicht behält den großen Minutenwert, die Uhrzeit und den Datenstatus und ergänzt den Ringmonitor derselben Station. Ein Tipp auf die Grafik öffnet das Vollbild. Der innerste Ring zeigt die früheste Abfahrt.
+
 ## Ringmonitor und Navigation ab Wear 0.12.0
 
 Oben neben „Nähe“ und „Favoriten“ sitzt das Zahnrad. Auf der ersten Einstellungsseite kannst du direkt zwischen Klassisch, Tafel und Ringe wechseln. Tippe auf die Abfahrtsringe, um sie im Vollbild zu sehen. Der innerste Ring gehört zur nächsten Abfahrt. Ein weiterer Tipp oder die Zurück-Geste führt zur Abfahrtsansicht. [Uhr-Release 0.12.0](wear-os-release-0.12.0.md)

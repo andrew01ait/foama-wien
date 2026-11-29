@@ -1,21 +1,23 @@
 {
-  "version": "0.17.5",
-  "wearVersionCode": 37,
-  "wearApkUrl": "/apk/foama-wien-wear-0.12.0.apk",
-  "wearApkSha256": "aba06cfca92b7ac81bcc2535bc06d7621dc353ae40704ec86122cad40a02371d",
-  "changelog": "Bahn- und Fernbushalte sowie Haltestellen für eigene Tafeln nach Entfernung anzeigen und direkt wählen.",
-  "wearVersion": "0.12.0",
+  "version": "0.17.6",
+  "wearVersionCode": 38,
+  "wearApkUrl": "/apk/foama-wien-wear-0.13.0.apk",
+  "wearApkSha256": "6e7b5c828588a275021754c995fa2b372f3413a917b2f611b15f01afb01a3eda",
+  "changelog": "ÖBB-Auskunft öffnet den Bahnhof der ausgewählten Abfahrt. Korrigierte Bahnhofskennungen und ein Hinweis, wenn keine Live-Prognosen vorliegen. Nächste Halte stehen platzsparend in den geöffneten Fahrtdetails.",
+  "wearVersion": "0.13.0",
   "wearPackage": "at.andrew.foamawien",
   "wearApkBytes": 7824901,
   "wearMinSdk": 30,
-  "wearChangelog": "In der Ringansicht liegt die nächste Abfahrt innen. Tippe auf die Ringe für den Vollbildmonitor. Das Zahnrad sitzt oben. Klassisch, Tafel und Ringe lassen sich direkt in den Einstellungen wechseln. Stationen, Routen und eine Pendler-Tafel per QR gemeinsam oder einzeln aus der PWA importieren. Einheitliche Favoritenansichten. Gespeicherte Wege findest du unter Favoriten → Routen.",
+  "wearChangelog": "Nähe und Stationsfavoriten bleiben als klassische Stationskarten gegliedert. Auf der Pendler-Tafel siehst du kommende Abfahrten mehrerer Stationen gemeinsam. Ringe in den Details zeigen bis zu drei Abfahrten derselben Station. Bei Linienfavoriten berücksichtigt die Uhr deine gespeicherten Linien und Richtungen. Unter Tafeln & Details wechselst du den Stil. Ein Tipp auf die Ringe öffnet den Vollbildmonitor.",
   "wearReleaseNotes": [
-    "In der Ringansicht liegt die nächste Abfahrt innen. Tippe auf die Ringe für den Vollbildmonitor.",
-    "Das Zahnrad sitzt oben. Klassisch, Tafel und Ringe lassen sich direkt in den Einstellungen wechseln.",
-    "Stationen, Routen und eine Pendler-Tafel per QR gemeinsam oder einzeln aus der PWA importieren.",
-    "Einheitliche Favoritenansichten. Gespeicherte Wege findest du unter Favoriten → Routen."
+    "Nähe und Stationsfavoriten bleiben als klassische Stationskarten gegliedert.",
+    "Auf der Pendler-Tafel siehst du kommende Abfahrten mehrerer Stationen gemeinsam.",
+    "Ringe in den Details zeigen bis zu drei Abfahrten derselben Station. Bei Linienfavoriten berücksichtigt die Uhr deine gespeicherten Linien und Richtungen.",
+    "Unter Tafeln & Details wechselst du den Stil. Ein Tipp auf die Ringe öffnet den Vollbildmonitor."
   ],
   "releaseNotes": [
-    "Bahn- und Fernbushalte sowie Haltestellen für eigene Tafeln nach Entfernung anzeigen und direkt wählen."
+    "ÖBB-Auskunft öffnet den Bahnhof der ausgewählten Abfahrt.",
+    "Korrigierte Bahnhofskennungen und ein Hinweis, wenn keine Live-Prognosen vorliegen.",
+    "Nächste Halte stehen platzsparend in den geöffneten Fahrtdetails."
   ]
 }

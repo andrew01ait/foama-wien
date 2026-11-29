@@ -1,3 +1,11 @@
+## PWA 0.17.6 · Bahnhofsauskunft und kompakte Tafeln · 29.11.2026
+
+Die ÖBB-Auskunft öffnet den ausgewählten Bahnhof. Wien Floridsdorf, Wien Mitte und Wien Hütteldorf verwenden die korrigierten Stationskennungen für den Live-Abruf. Beide Bahnsteiggruppen am Wiener Hauptbahnhof zählen zur selben Tafel. Fehlende Prognosen werden als Fahrplan ausgewiesen. Die nächsten Halte stehen kompakt im geöffneten Fahrtdetail.
+
+## Wear 0.13.0 / Code 38 · Stationsbezogene Ringe · 29.11.2026
+
+Nähe und Stationsfavoriten zeigen klassische Stationskarten. Die Pendler-Tafel führt die Abfahrten ihrer Stationen in einer Zeitliste zusammen. Mit „Ringe“ unter „Tafeln & Details“ erhält der geöffnete Halt bis zu drei Abfahrtsringe. Bei mehreren Linienfavoriten steht je Linie die nächste passende Fahrt im Ringmonitor, bei einer gespeicherten Linie bis zu drei Fahrten. Ein Tipp öffnet den Vollbildmonitor.
+
 ## PWA 0.17.5 · Nächstgelegene Stationen auf Tafeln · 29.11.2026
 
 Neben „Station suchen“ öffnet „In der Nähe“ bei Bahn und Fernbus die nächsten Halte im gewählten Stadtprofil. Die Liste zeigt die Luftlinie und öffnet die ausgewählte Tafel per Tipp. Beim Hinzufügen zu einer eigenen Tafel funktioniert dieselbe Auswahl auch für den Stadtverkehr.

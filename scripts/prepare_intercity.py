@@ -43,10 +43,89 @@ EVA = {
     'Graz Hauptbahnhof': '8100173',
     'Wien Westbahnhof': '8100003',
     'Wien Meidling': '8100514',
-    'Wien Floridsdorf': '8100245',
+    'Wien Floridsdorf': '8100236',
     'Wien Praterstern': '8100349',
-    'Wien Hütteldorf': '8100625',
-    'Wien Mitte-Landstraße': '8100528',
+    'Wien Hütteldorf': '8100447',
+    'Wien Mitte-Landstraße': '8100449',
+}
+# Station selector at https://infotogo.oebb.at/. These IDs differ from the Trainboard EVA IDs.
+INFO_TO_GO = {
+    'Graz Don Bosco Bahnhof': '8103488',
+    'Graz Hauptbahnhof': '8103172',
+    'Graz Liebenau Murpark': '8105285',
+    'Graz Puntigam Bahnhof': '8103175',
+    'Innsbruck Allerheiligenhöfe Bahnhof': '8102222',
+    'Innsbruck Hauptbahnhof': '8101187',
+    'Innsbruck Hötting Bahnhof': '8102221',
+    'Innsbruck Messe Bahnhof': '8101344',
+    'Innsbruck Westbahnhof': '8101189',
+    'Linz Hauptbahnhof': '8101073',
+    'Linz/Donau Ebelsberg Bahnhof': '8101067',
+    'Linz/Donau Oed Bahnhst': '8101591',
+    'Linz/Donau Pichling Bahnhst': '8101066',
+    'Linz/Donau Urfahr Bahnhof': '8101661',
+    'Linz/Donau Wegscheid Bahnhof': '8101600',
+    'Salzburg Aigen S-Bahn': '8101121',
+    'Salzburg Aiglhof S-Bahn': '8101005',
+    'Salzburg Gnigl S-Bahn': '8105737',
+    'Salzburg Hauptbahnhof': '8101114',
+    'Salzburg Kasern S-Bahn': '8101113',
+    'Salzburg Liefering S-Bahn': '8101116',
+    'Salzburg Mülln-Altstadt S-Bahn': '8101004',
+    'Salzburg Parsch S-Bahn': '8101120',
+    'Salzburg Sam S-Bahn': '8101118',
+    'Salzburg Taxham Europark S-Bahn': '8101171',
+    'Wien Aspern Nord': '8101292',
+    'Wien Atzgersdorf': '8103109',
+    'Wien Blumental': '8103191',
+    'Wien Breitensee': '8101250',
+    'Wien Brünner Straße': '8101248',
+    'Wien Erzherzog-Karl-Straße': '8102890',
+    'Wien Floridsdorf': '8102806',
+    'Wien Grillgasse': '8102961',
+    'Wien Hadersdorf': '8101009',
+    'Wien Haidestraße': '8102854',
+    'Wien Hauptbahnhof': '8101003',
+    'Wien Heiligenstadt': '8102406',
+    'Wien Hetzendorf': '8103108',
+    'Wien Hirschstetten': '8102891',
+    'Wien Hütteldorf': '8101008',
+    'Wien Matzleinsdorfer Platz': '8102848',
+    'Wien Meidling': '8103107',
+    'Wien Mitte-Landstraße': '8102842',
+    'Wien Oberdöbling': '8101255',
+    'Wien Penzing': '8101006',
+    'Wien Praterkai': '8102858',
+    'Wien Praterstern': '8102801',
+    'Wien Siemensstraße': '8102807',
+    'Wien Simmering': '8102855',
+    'Wien Spittelau': '8102404',
+    'Wien St. Marx': '8103032',
+    'Wien Stadlau': '8105200',
+    'Wien Strebersdorf': '8102646',
+    'Wien Süßenbrunn': '8102810',
+    'Wien Traisengasse': '8102803',
+    'Wien Weidlingau Bahnhof': '8101010',
+    'Wien Westbahnhof': '8101001',
+    'Wien Wolf in der Au': '8101007',
+}
+# Station pages from the official directory for stops outside the InfoToGo selector.
+OEBB_STATION_PATHS = {
+    'Linz/Donau Franckstraße Bahnhof': '/bahnhof/oberoesterreich/franckstrasse',
+    'Wien Franz-Josefs-Bahnhof': '/bahnhof/wien/wien-franz-josefs-bahnhof',
+    'Wien Geiselbergstraße': '/bahnhof/wien/geiselbergstrasse',
+    'Wien Gersthof': '/bahnhof/wien/gersthof',
+    'Wien Handelskai': '/bahnhof/wien/handelskai',
+    'Wien Hernals': '/bahnhof/wien/hernals',
+    'Wien Jedlersdorf': '/bahnhof/wien/jedlersdorf',
+    'Wien Kaiserebersdorf': '/bahnhof/wien/kaiserebersdorf',
+    'Wien Krottenbachstraße': '/bahnhof/wien/krottenbachstrasse',
+    'Wien Leopoldau': '/bahnhof/wien/leopoldau',
+    'Wien Liesing': '/bahnhof/wien/liesing',
+    'Wien Nußdorf': '/bahnhof/wien/nussdorf',
+    'Wien Ottakring': '/bahnhof/wien/ottakring',
+    'Wien Rennweg': '/bahnhof/wien/rennweg',
+    'Wien Zentralfriedhof': '/bahnhof/wien/zentralfriedhof',
 }
 DISPLAY_NAMES = {
     'Linz/Donau Hauptbahnhof': 'Linz Hauptbahnhof',
@@ -259,12 +338,18 @@ def extract(input_path, kind, name, since, stations, urban_catalog, tracks):
                     if line:
                         item['lines'].add((line, mode))
                 else:
+                    display_name = DISPLAY_NAMES.get(station_name, station_name)
                     stations[station_id] = {
                         'id': station_id, 'city': city, 'kind': kind,
-                        'name': DISPLAY_NAMES.get(station_name, station_name),
+                        'name': display_name,
                         'lat': float(stop['stop_lat']), 'lon': float(stop['stop_lon']),
                         'providerId': stop_id if kind == 'coach' else EVA.get(station_name),
                     }
+                    if kind == 'rail':
+                        if display_name in INFO_TO_GO:
+                            stations[station_id]['infoToGoId'] = INFO_TO_GO[display_name]
+                        elif display_name in OEBB_STATION_PATHS:
+                            stations[station_id]['oebbStationPath'] = OEBB_STATION_PATHS[display_name]
                     if blablacar:
                         stations[station_id].update(source='blablacar', scheduleSource=BLA_SOURCE)
                         if station_name in ('Graz', 'Innsbruck'):

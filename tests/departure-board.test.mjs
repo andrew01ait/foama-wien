@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createDepartureBoard, departuresForBoard} from '../pwa/src/departure-board.mjs';
 import {createBoardCalls, sharedLineCalls} from '../pwa/src/board-calls.mjs';
-import {createTripDetails} from '../pwa/src/board-cards.mjs';
+import {createBoardCards, createTripDetails} from '../pwa/src/board-cards.mjs';
 import {createIntercityBoard} from '../pwa/src/intercity-board.mjs';
 import {walkingHint, walkingReferenceRings} from '../pwa/src/custom-board-map.mjs';
 import {favoriteKey} from '../pwa/src/core.mjs';
@@ -66,10 +66,24 @@ test('the rendered board includes a station clock, a compact countdown, and the 
  assert.match(markup, /data-quality="LIVE">LIVE/);
  assert.match(markup, /aria-hidden="true">1<span class="departure-board-minute-unit"> min/);
  assert.match(markup, /class="departure-board-sr-only">In 1 Minute</);
- assert.match(markup, /Nächste Halte.*Erster Halt.*Zweiter &lt;Halt&gt;.*Dritter Halt/);
- assert.doesNotMatch(markup, /Vierter Halt/);
+ assert.doesNotMatch(markup, /Nächste Halte|Erster Halt|Vierter Halt/);
  assert.match(markup, /Datenquelle Wiener Linien/);
  assert.match(markup, /Baden Bahnhof.*class="board-service">S2<\/strong>/);
+});
+
+test('an unchanged compact board still opens newly available stops in the trip details', () => {
+ let click, opened, calls = [];
+ const grid = {addEventListener(type,handler) { click = handler; }};
+ const cards = createBoardCards(grid, route => route, trip => { opened = trip; }, () => calls);
+ const card = {station:{...stop,name:'Badner Bahn'},now,
+  rows:[{departure:departure(1),when:now+60_000,label:'LIVE'}]};
+ cards([card]);
+ const compact = grid.innerHTML;
+ calls = ['Nächster Halt', 'Weiterer Halt'];
+ cards([card]);
+ assert.equal(grid.innerHTML,compact);
+ click({target:{closest: () => ({dataset:{boardTrip:'0'}})}});
+ assert.deepEqual(opened.calls,calls);
 });
 
 test('the local departure board targets only the requested station without changing stored favorites', () => {

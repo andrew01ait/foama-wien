@@ -1,10 +1,10 @@
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
-import {boardFilters, boardOperators, intercityBoardUrl} from './board-filters.mjs?v=0.17.5';
-import {boardOperator} from './board-identity.mjs?v=0.17.5';
-import {createOperatorPicker} from './board-operator-picker.mjs?v=0.17.5';
-import {intercityRows, option} from './board-cards.mjs?v=0.17.5';
-import {normalizedStationName, searchStations} from './station-search.mjs?v=0.17.5';
-import {createNearbyStationPicker} from './board-nearby.mjs?v=0.17.5';
+import {boardFilters, boardOperators, intercityBoardUrl} from './board-filters.mjs?v=0.17.6';
+import {boardOperator} from './board-identity.mjs?v=0.17.6';
+import {createOperatorPicker} from './board-operator-picker.mjs?v=0.17.6';
+import {intercityRows, option} from './board-cards.mjs?v=0.17.6';
+import {normalizedStationName, searchStations} from './station-search.mjs?v=0.17.6';
+import {createNearbyStationPicker} from './board-nearby.mjs?v=0.17.6';
 
 const storageKey = 'foama.fernverkehr.tafel.v1.';
 const typicalStation = {rail: /Hauptbahnhof$/, coach: /Erdberg|Girardigasse|Südbahnstraße|Wissensturm|Salzburg Süd/};
@@ -22,7 +22,7 @@ export function boardKind(value) {
 
 export function loadIntercityCatalogue() {
  return catalogueRequest ||= (async () => {
-  const response = await fetch('./data/intercity/stations.json?v=0.17.5', {credentials: 'omit'});
+  const response = await fetch('./data/intercity/stations.json?v=0.17.6', {credentials: 'omit'});
   if (!response.ok) throw Error('Stationsliste konnte nicht geladen werden.');
   const data = await response.json();
   if (!Array.isArray(data.stations)) throw Error('Stationsliste unvollständig.');
@@ -198,7 +198,7 @@ export function createIntercityBoard({dialog, getCity, onSelection, setSettings,
   if (!catalogue) message = failed ? 'Die Stationsliste ist gerade nicht verfügbar.' : 'Stationen werden geladen …';
   else if (!station) message = 'Für diese Stadt ist keine Station hinterlegt.';
   else if (failed && !results) message = 'Abfahrten konnten gerade nicht geladen werden.';
-  else if (failed || results?.liveUnavailable) message = 'Fahrplan wird angezeigt. Live-Daten sind gerade nicht erreichbar.';
+  else if (failed || results?.liveUnavailable) message = 'Fahrplan wird angezeigt. Derzeit liegen keine Live-Prognosen vor.';
   else if (!results) message = 'Abfahrten werden geladen …';
   if (status.textContent !== message) status.textContent = message;
   if (retry) retry.hidden = Boolean(controller) || (!failed && !results?.liveUnavailable);

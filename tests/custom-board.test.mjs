@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {matchesBoardFilters, boardFilters, intercityBoardUrl} from '../pwa/src/board-filters.mjs';
 import {boardPoint, boardQueryKey, boardStationsForCity, readCustomBoards, sanitizeCustomBoard, writeCustomBoards} from '../pwa/src/custom-board-model.mjs';
 import {providerLink} from '../pwa/src/board-cards.mjs';
@@ -29,9 +30,15 @@ test('a custom work board retains a station with both bus directions, multi-dest
 });
 
 test('the detail links distinguish FlixBus, Westbahn and an ÖBB station board', () => {
+ const {stations} = JSON.parse(readFileSync(new URL('../pwa/data/intercity/stations.json',import.meta.url)));
+ const linkAt = name => providerLink({mode:'rail'},stations.find(station => station.name === name && station.kind === 'rail'))[1];
  assert.equal(new URL(providerLink({mode:'coach'}, {})[1]).hostname,'global.flixbus.com');
  assert.equal(new URL(providerLink({mode:'rail',operator:'WESTbahn Management GmbH'}, {})[1]).hostname,'westbahn.at');
- assert.equal(new URL(providerLink({mode:'rail'}, {})[1]).hostname,'infotogo.oebb.at');
+ assert.equal(linkAt('Wien Meidling'),'https://infotogo.oebb.at/de/~8103107~');
+ assert.equal(linkAt('Wien Hauptbahnhof'),'https://infotogo.oebb.at/de/~8101003~');
+ assert.equal(linkAt('Wien Siemensstraße'),'https://infotogo.oebb.at/de/~8102807~');
+ assert.equal(linkAt('Wien Rennweg'),'https://bahnhof.oebb.at/bahnhof/wien/rennweg');
+ assert.equal(providerLink({mode:'rail'}, {providerId:'8100514'})[1],'https://bahnhof.oebb.at/de/suche');
 });
 
 test('older multi-city boards keep their entries while active-city filters accept several lines and destinations', () => {

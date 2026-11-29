@@ -76,7 +76,9 @@ export const normalizedName = value => str(value, 250).toLowerCase().replace(/ß
  .replace(/\b(vienna|salzburg south)\b/g, match => match === 'vienna' ? 'wien' : 'salzburg sud')
  .replace(/\b(hbf|central station)\b/g, 'hauptbahnhof')
  .replace(/\b(bahnhof|bahnhst|bahnhaltestelle|oebb|obbbf)\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-const railStationName = value => normalizedName(str(value, 250).replace(/\s*\((?:[su](?:\s+[su])*|bahnsteige?\b[^)]*)\)\s*$/i, ''));
+const railStationName = value => normalizedName(str(value, 250)
+ .replace(/\s*(?:\((?:[su](?:\s+[su])*|bahnsteige?\b[^)]*)\)|s-bahn)\s*$/i, ''))
+ .replace(/^linz donau\b/, 'linz').replace(/^wien mitte landstrasse$/, 'wien mitte');
 
 export function regionalStationId(ifopt) {
  const match = /^at:(\d{2}):(\d{1,5})$/.exec(ifopt);
@@ -128,7 +130,8 @@ export function realtimeBoard(payload, {stationId, stationName, kind, now}) {
   const mode = asMode(row, kind);
   const cancelled = row.cancelled === true;
   if (!mode || row.realtime !== true && !cancelled) continue;
-  if (!exactStation(row, stationId) && (!alias || railStationName(row.stationName) !== alias)) continue;
+  const name = alias && railStationName(row.stationName);
+  if (name ? name !== alias : !exactStation(row, stationId)) continue;
   const scheduled = asDate(row.scheduledTime);
   const realtime = !cancelled && asDate(row.estimatedTime);
   const actual = realtime || scheduled;
@@ -153,7 +156,7 @@ export async function fallbackBoard(kind, stationId, options) {
  const paths = ({rail: ['/at'], coach: ['/flixbus'], salzburg: ['/at/salzburg'], innsbruck: ['/at/vvt', '/at/innsbruck']})[kind];
  if (!paths || !stationId) return [];
  const {cache, origin, now, stationName} = options;
- const key = new URL('/_cache/trainboard-v3/' + kind + '/' + encodeURIComponent(stationId), origin).href;
+ const key = new URL('/_cache/trainboard-v4/' + kind + '/' + encodeURIComponent(stationId), origin).href;
  return await cachedBoard(cache, key, now, 45, async () => {
   for (const path of paths) {
    const payload = await trainboard(path + '/departures', {
@@ -198,7 +201,7 @@ export function mergeBoardRows(scheduledRows, updates) {
 export async function resolveRailId(station, options) {
  if (station.providerId) return station.providerId;
  const {cache, origin, now} = options;
- const key = new URL('/_cache/trainboard-rail-identity-v2/' + encodeURIComponent(station.id), origin).href;
+ const key = new URL('/_cache/trainboard-rail-identity-v3/' + encodeURIComponent(station.id), origin).href;
  return cachedBoard(cache, key, now, 86_400, async () => {
   const envelope = await trainboard('/at/stations', {query: station.name, limit: '40'}, options);
   if (!envelope) return null;

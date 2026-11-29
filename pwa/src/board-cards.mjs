@@ -1,4 +1,4 @@
-import {boardOperator, boardRouteName, boardSymbol, tripIdentity} from './board-identity.mjs?v=0.17.5';
+import {boardOperator, boardRouteName, boardSymbol, tripIdentity} from './board-identity.mjs?v=0.17.6';
 import {countdownMinutes} from './core.mjs?v=0.12.18';
 import {stopCity} from './city-profiles.mjs?v=0.13.0';
 
@@ -62,17 +62,18 @@ export function createBoardCards(grid, badge, openTrip, getCalls = row => row.ca
     const context = [service, platform].filter(Boolean).join(' · ');
     const planned = departure.scheduled ? Date.parse(departure.scheduled) : NaN;
     const delta = label === 'LIVE' && Math.abs(when - planned) >= 60_000 ? `<small>Plan ${clock.format(planned)}</small>` : '';
-    const calls = isCancelled ? [] : getCalls(departure, station);
-    const nextStops = calls.length ? '<small class="board-next-stops"><span class="board-next-stop-label">Nächste Halte</span> ' +
-     calls.slice(0, 3).map(escape).join(' <span aria-hidden="true">→</span> ')+'</small>' : '';
-    const index = openTrip ? next.push({departure, label, station, scheduleSource, calls}) - 1 : null;
+    const index = openTrip ? next.push({departure, label, station, scheduleSource,
+     calls: isCancelled ? [] : getCalls(departure, station)}) - 1 : null;
     const boarding = combined ? 'ab '+station.name : '';
     const open = index === null ? '' : `<button class="board-trip-link" type="button" data-board-trip="${index}" aria-label="${escape(['Fahrtdetails: '+boardRouteName(departure)+' nach '+departure.towards, boarding, clock.format(when)].filter(Boolean).join(', '))}"></button>`;
-    return `<li${combined ? ' data-board-station-row="'+escape(station.id)+'"' : ''}><span class="departure-board-line">${route}</span><div class="departure-board-destination"><strong>${escape(departure.towards)}</strong>${boarding ? '<small class="board-boarding-stop">'+escape(boarding)+'</small>' : ''}${context ? '<small class="board-service-meta" data-service="'+escape(identity.mode)+'">'+boardSymbol(identity.mode)+'<span>'+escape(context)+'</span></small>' : ''}${nextStops}</div><span class="departure-board-source"><time datetime="${escape(departure.actual)}">${clock.format(when)}</time>${delta}<span class="departure-board-quality" data-quality="${escape(label)}">${escape(label)}</span></span><strong class="departure-board-minutes">${isCancelled ? '—' : `<span aria-hidden="true">${count}<span class="departure-board-minute-unit"> min</span></span><span class="departure-board-sr-only">In ${count} ${count === 1 ? 'Minute' : 'Minuten'}</span>`}</strong>${open}</li>`;
+    return `<li${combined ? ' data-board-station-row="'+escape(station.id)+'"' : ''}><span class="departure-board-line">${route}</span><div class="departure-board-destination"><strong>${escape(departure.towards)}</strong>${boarding ? '<small class="board-boarding-stop">'+escape(boarding)+'</small>' : ''}${context ? '<small class="board-service-meta" data-service="'+escape(identity.mode)+'">'+boardSymbol(identity.mode)+'<span>'+escape(context)+'</span></small>' : ''}</div><span class="departure-board-source"><time datetime="${escape(departure.actual)}">${clock.format(when)}</time>${delta}<span class="departure-board-quality" data-quality="${escape(label)}">${escape(label)}</span></span><strong class="departure-board-minutes">${isCancelled ? '—' : `<span aria-hidden="true">${count}<span class="departure-board-minute-unit"> min</span></span><span class="departure-board-sr-only">In ${count} ${count === 1 ? 'Minute' : 'Minuten'}</span>`}</strong>${open}</li>`;
    }).join('')+'</ul>' : `<p class="departure-board-empty">${escape(empty)}</p>`;
    return `<section class="departure-board-card" tabindex="-1"${combined ? '' : ' data-board-station-card="'+escape(cardStation.id)+'"'}><header><h2>${escape(cardStation.name)}</h2>${hint ? '<p>'+escape(hint)+'</p>' : ''}</header>${content}${updated ? '<p class="departure-board-updated">'+escape(updated)+'</p>' : ''}</section>`;
   }).join('');
-  if (html === markup) return;
+  if (html === markup) {
+   trips = next;
+   return;
+  }
   // Leave a keyboard-focused row in place across refreshes when the trip still exists.
   const focused = grid.ownerDocument?.activeElement;
   const previous = focused?.dataset.boardTrip;
@@ -101,7 +102,13 @@ export function providerLink(row, station) {
   : ['FlixBus-Fahrt verfolgen', 'https://global.flixbus.com/track'];
  if (row.mode === 'rail' || station.provider === 'rail' || ['sbahn', 'regional', 'long'].includes(row.mode)) {
   if (/westbahn/i.test(row.operator || '')) return ['WESTbahn-Fahrplan und ZugFinder', 'https://westbahn.at/fahrplan'];
-  return ['ÖBB-Bahnhofstafel (InfoToGo)', 'https://infotogo.oebb.at/'];
+  if (/^81\d{5}$/.test(station.infoToGoId || '')) {
+   return ['ÖBB-Bahnhofstafel (InfoToGo)', 'https://infotogo.oebb.at/de/~'+station.infoToGoId+'~'];
+  }
+  if (/^\/bahnhof\/[a-z]+\/[a-z0-9-]+$/.test(station.oebbStationPath || '')) {
+   return ['ÖBB-Station und Abfahrten', 'https://bahnhof.oebb.at'+station.oebbStationPath];
+  }
+  return ['ÖBB-Bahnhof suchen', 'https://bahnhof.oebb.at/de/suche'];
  }
  return areas[station.city] || areas.wien;
 }

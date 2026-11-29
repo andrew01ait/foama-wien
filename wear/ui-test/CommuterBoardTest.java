@@ -136,7 +136,7 @@ public class CommuterBoardTest {
             tap(app,"Kagraner Platz");
             quality=decor(app).findViewWithTag("departure-quality");
             assertEquals("FAHRPLAN",quality.getText().toString());
-            app.navigateBack();tap(app,"Einstellungen");assertNotNull(label(decor(app),"Abfahrtsanzeige"));tap(app,"Tafel");
+            app.navigateBack();tap(app,"Einstellungen");assertNotNull(label(decor(app),"Tafeln & Details"));tap(app,"Tafel");
             assertEquals("board",app.repo.prefs.getString(DepartureStyle.KEY,""));
             tap(app,"Einstellungen");tap(app,"Ringe");
             assertEquals("rings",app.repo.prefs.getString(DepartureStyle.KEY,""));
@@ -176,6 +176,82 @@ public class CommuterBoardTest {
             layout(decor(app),227);
             assertEquals("8′",((TextView)decor(app).findViewWithTag("departure-countdown")).getText().toString());
         } finally {controller.stop().destroy();}
+    }
+
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) public void stationRingsKeepTheirStopAndRespectFavoriteLinesAndDirections() throws Exception {
+        repo.prefs.edit().putString(DepartureStyle.KEY,"rings").commit();
+        ActivityController<MainActivity> controller=Robolectric.buildActivity(MainActivity.class).create().start();
+        MainActivity app=controller.get();
+        try {
+            Repo.Stop stop=app.repo.findStop(METRO);
+            WatchTestEnvironment.withoutTimetable(app.repo);
+            departure(app.repo,BUS,"31A","Anderer Halt","bus",1,"Live");
+            departure(app.repo,METRO,"D","Ungespeichert","tram",2,"Live");
+            departure(app.repo,METRO,"U4","Falsche Richtung","metro",3,"Live");
+            departure(app.repo,METRO,"U4","Heiligenstadt","metro",4,"Live");
+            departure(app.repo,METRO,"U4","Heiligenstadt","metro",6,"Live");
+            departure(app.repo,METRO,"U2","Seestadt","metro",8,"Fahrplan");
+            departure(app.repo,METRO,"U4","Heiligenstadt","metro",12,"Live");
+            departure(app.repo,METRO,"U2","Seestadt","metro",16,"Fahrplan");
+            departure(app.repo,METRO,"U1","Leopoldau","metro",17,"Live");
+            app.repo.toggleFavorite(stop,"U4","Heiligenstadt","metro");
+            app.repo.toggleFavorite(stop,"U2","Seestadt","metro");
+            app.repo.toggleFavorite(stop,"U1","Leopoldau","metro");
+            app.repo.toggleFavorite(app.repo.findStop(BUS),"31A","Anderer Halt","bus");
+            app.changeView("near");
+            assertNull(decor(app).findViewWithTag("departure-rings"));
+            app.openConnection(stop,"","");
+            assertEquals(Arrays.asList("D","U4","U4"),ringLines(app,METRO));
+            app.navigateBack();
+
+            app.changeView("fav");
+            assertNull(decor(app).findViewWithTag("departure-rings"));
+            tap(app,stop.name);
+            assertEquals(Arrays.asList("U4","U2","U1"),ringLines(app,METRO));
+            ViewGroup rings=decor(app).findViewWithTag("departure-rings");
+            assertNull(label(rings,"Falsche Richtung"));
+            assertNull(label(rings,"Ungespeichert"));
+            layout(decor(app),227);
+            screenshot(decor(app),227,".local/wear-0130-station-rings.png");
+            assertTrue(decor(app).findViewWithTag("departure-rings-open").performClick());
+            android.app.Dialog fullscreen=org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            assertTrue(fullscreen instanceof DepartureRingDialog);
+            String description=fullscreen.getWindow().getDecorView().findViewWithTag("departure-rings-fullscreen").getContentDescription().toString();
+            assertTrue(description.indexOf("Linie U4")<description.indexOf("Linie U2"));
+            assertFalse(description.contains("Linie 31A"));
+            app.navigateBack();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertFalse(fullscreen.isShowing());
+            assertEquals("detail",app.screen);
+            assertTrue(touch(label(rings,"Heiligenstadt")).performClick());
+            assertEquals("4′",((TextView)decor(app).findViewWithTag("departure-countdown")).getText().toString());
+            assertEquals(Arrays.asList("U4","U2","U1"),ringLines(app,METRO));
+            app.navigateBack();
+            assertNull(decor(app).findViewWithTag("departure-countdown"));
+            app.navigateBack();
+
+            app.repo.toggleFavorite(stop,"U2","Seestadt","metro");
+            app.repo.toggleFavorite(stop,"U1","Leopoldau","metro");
+            app.changeView("fav");
+            tap(app,stop.name);
+            assertEquals(Arrays.asList("U4","U4","U4"),ringLines(app,METRO));
+            assertNull(label(decor(app).findViewWithTag("departure-rings"),"Falsche Richtung"));
+        } finally {controller.stop().destroy();}
+    }
+
+    private static List<String> ringLines(MainActivity app,String station) {
+        ViewGroup panel=decor(app).findViewWithTag("departure-rings");
+        assertNotNull(panel);
+        List<String> lines=new ArrayList<>();
+        for(int i=0;i<panel.getChildCount();i++){
+            View row=panel.getChildAt(i);
+            Object stop=row.getTag(at.andrew.foamawien.R.id.station_id);
+            if(stop==null)continue;
+            assertEquals(station,stop);
+            String description=row.getContentDescription().toString();
+            lines.add(description.substring(0,description.indexOf(" Richtung ")));
+        }
+        return lines;
     }
 
     private static void until(BooleanSupplier condition) throws InterruptedException {

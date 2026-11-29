@@ -280,7 +280,6 @@
   min-height: 3.75rem;
   padding-block: .48rem;
 }
-.departure-board-layout:has(.custom-board-map-panel:not([hidden])) .board-next-stops { font-size: .775rem; }
 .custom-board-map-panel { min-width: 0; margin-bottom: 1rem; }
 .custom-board-map {
   height: clamp(16rem, 55svh, 29rem);
@@ -578,8 +577,6 @@
   font: 500 .83rem/1.25 system-ui, sans-serif;
   margin-top: .2rem;
 }
-.board-next-stops { color: var(--board-muted); }
-.board-next-stops .board-next-stop-label { font-weight: 700; margin-inline-end: .3rem; }
 .departure-board-destination .board-boarding-stop { color: var(--board-muted); font-weight: 700; }
 .board-service { color: var(--board-amber); overflow-wrap: anywhere; }
 .board-trip-link {
@@ -729,20 +726,21 @@
   font-size: .875rem;
 }
 .board-trip-number { margin-inline-start: auto; overflow-wrap: anywhere; }
-.board-trip-path { margin-top: 1rem; }
-.board-trip-path h3 { margin: 0 0 .15rem; font-size: .95rem; }
-.board-trip-stops { list-style: none; padding: 0; margin: .25rem 0; }
+.board-trip-path { margin-top: .8rem; }
+.board-trip-path h3 { margin: 0 0 .15rem; font-size: .875rem; }
+.board-trip-stops { list-style: none; padding: 0; margin: .15rem 0; }
 .board-trip-stops li {
   position: relative;
-  padding: .32rem 0 .32rem 1.25rem;
-  font-size: .9rem;
+  padding: .18rem 0 .18rem 1rem;
+  font-size: .85rem;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 .board-trip-stops li::before {
   content: '';
   position: absolute;
   z-index: 1;
-  inset: .75rem auto auto .22rem;
+  inset: .55rem auto auto .22rem;
   width: .45rem;
   height: .45rem;
   border-radius: 50%;
@@ -751,7 +749,7 @@
 .board-trip-stops li:not(:last-child)::after {
   content: '';
   position: absolute;
-  inset: .9rem auto -.9rem .42rem;
+  inset: .7rem auto -.7rem .42rem;
   border-inline-start: 1px solid var(--stroke);
 }
 .board-trip-more summary { font-size: .875rem; }

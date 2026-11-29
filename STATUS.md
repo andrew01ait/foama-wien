@@ -1,10 +1,10 @@
 # Aktueller Projektstand
 
-Stand 29. November 2026. **PWA 0.17.5, Wear 0.12.0 / Code 37.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
+Stand 29. November 2026. **PWA 0.17.6, Wear 0.13.0 / Code 38.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
 
 Der Haupttab „Tafeln“ bündelt Favoriten, Bahn, Fernbus und eigene Tafeln. „Als Tafel“ öffnet neben den Sortieroptionen die Tafel für bis zu drei Favoriten. Bahn, Fernbus und eigene Tafeln verwenden ebenfalls das aktive Stadtprofil. Pro Station lassen sich bis zu fünf Linien oder Zugnummern und fünf Ziele oder Zwischenhalte filtern. [Abfahrtstafeln und Datenquellen](docs/intercity.md)
 
-Auf der Uhr sammelt „Favoriten → Pendler“ die nächsten Abfahrten einer per QR importierten eigenen Tafel. Die Detailansicht zeigt zuerst die Minuten, darunter Uhrzeit und Datenstatus. Das Zahnrad oben bietet Klassisch, Tafel und Ringe sowie einen gemeinsamen QR-Import. Die Ringansicht öffnet sich per Tipp im Vollbild. [Wear 0.12.0](docs/wear-os-release-0.12.0.md)
+Auf der Uhr sammelt „Favoriten → Pendler“ Abfahrten der per QR importierten Tafel in einer gemeinsamen Zeitleiste. Nähe und Stationsfavoriten zeigen klassische Stationskarten. Unter „Tafeln & Details“ lassen sich Ringe für Tafeln und Details wählen. In Stationsdetails stammen alle Ringe vom geöffneten Halt. Bei mehreren gespeicherten Linien zeigt die Uhr die erste Fahrt je Linie, bei einer Linie bis zu drei Fahrten. Ein Tipp öffnet die Ringe im Vollbild. [Bedienung auf der Uhr](docs/wear-experience.md)
 
 ## Was funktioniert?
 

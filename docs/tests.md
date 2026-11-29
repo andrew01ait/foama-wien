@@ -1,3 +1,9 @@
+## PWA 0.17.6 und Wear 0.13.0 · 29.11.2026
+
+602 Web-/Servertests, 22 Python-Tests und 224 native Android-Tests bestanden. Im Browser die Tafel für Wien Meidling geöffnet, Platzierung und Aufklappen der Folgehalte geprüft und den ÖBB-Direktlink kontrolliert. Servertests prüfen beide Bahnsteiggruppen von Wien Hauptbahnhof, die Ablehnung einer fremden Station und die Kennzeichnung fehlender Live-Prognosen.
+
+Die nativen Tests prüfen klassische Übersichten, Pendler-Abfahrten über mehrere Halte, Ringe derselben Station, mehrere oder nur eine gespeicherte Linie, gespeicherte Richtungen, Vollbild und Zurück-Navigation. APK mit Originalzertifikat, Paket und Versionscode 38 geprüft. Die Geräteprüfung auf der OnePlus Watch 2R steht aus.
+
 ## PWA 0.10.2 · kompakter Footer · 11.11.2026
 
 Monitor-Footer trennt Metadaten und gemeinsame Linknavigation. Lizenzen stehen bei den übrigen Links; alleinstehender Trennpunkt und zusätzliche Abstände zwischen umgebrochenen Linkzeilen entfallen. 44-px-Tippflächen bleiben erhalten. Installierte Monitor-PWA nutzt unten nur 20 px plus Safe Area; Browser-Editor-Abstand und andere Seiten behalten ihre bisherigen Regeln. Wear 0.7.4/26 unverändert.

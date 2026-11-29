@@ -74,7 +74,47 @@ test('a failed live source leaves scheduled railway departures and an unknown st
  assert.equal(response.status, 200);
  const board = await response.json();
  assert.ok(board.departures.length >= 4);
+ assert.equal(board.liveUnavailable,true);
  assert.ok(board.departures.every(row => row.source === 'gtfs' && !row.realtime));
+});
+
+test('mapped rail stations include their platform groups and reject wrong stops and schedule-only rows', async () => {
+ const station = catalogue.stations.find(item => item.name === 'Wien Hauptbahnhof' && item.kind === 'rail');
+ const floridsdorf = catalogue.stations.find(item => item.name === 'Wien Floridsdorf');
+ const mitte = catalogue.stations.find(item => item.name === 'Wien Mitte-Landstraße');
+ const huetteldorf = catalogue.stations.find(item => item.name === 'Wien Hütteldorf');
+ assert.equal(floridsdorf.providerId,'8100236');
+ assert.equal(mitte.providerId,'8100449');
+ assert.equal(huetteldorf.providerId,'8100447');
+ const db = localD1();
+ const env = {DB:db, INTERCITY_CATALOG:catalogue, INTERCITY_DATA:async () => []};
+ const updates = [
+  {line:'REX 6',stationId:station.providerId,stationName:'Wien Hbf (Bahnsteige 3-12)'},
+  {line:'S2',stationId:'8101590',stationName:'Wien Hbf (Bahnsteige 1-2)'},
+  {line:'S4',stationId:station.providerId,stationName:'Gänserndorf Bahnhof'},
+  {line:'S3',stationId:'8101590',stationName:'Wien Hbf (Bahnsteige 1-2)',realtime:false,estimatedTime:time(10)},
+ ].map(row => ({
+  operator:'ÖBB', destination:'Wien Meidling', vehicleType:'SUBURBAN',
+  realtime:true, scheduledTime:time(10), estimatedTime:time(11), ...row,
+ }));
+ const fetcher = async url => {
+  const {pathname,searchParams} = new URL(url);
+  assert.equal(pathname,'/api/at/departures');
+  assert.equal(searchParams.get('stationId'),station.providerId);
+  return Response.json({success:true,meta:{timestamp:time()},data:updates});
+ };
+ const query = new URLSearchParams({station:station.id});
+ try {
+  const url = 'https://platforms-test.example/api/intercity/board?';
+  const options = {now,cache:null,fetcher};
+  const board = await (await intercityApi(new Request(url+query),env,options)).json();
+  assert.deepEqual(board.departures.map(row => row.route),['REX 6','S2']);
+  assert.equal(board.liveUnavailable,undefined);
+  query.set('linie','S3');
+  const filtered = await (await intercityApi(new Request(url+query),env,options)).json();
+  assert.deepEqual(filtered.departures,[]);
+  assert.equal(filtered.liveUnavailable,true);
+ } finally { db.close(); }
 });
 
 test('rail boards resolve a station alias and only accept its named platform groups', async () => {
