@@ -1,3 +1,7 @@
+## PWA 0.17.5 · Nächstgelegene Stationen auf Tafeln · 29.11.2026
+
+Neben „Station suchen“ öffnet „In der Nähe“ bei Bahn und Fernbus die nächsten Halte im gewählten Stadtprofil. Die Liste zeigt die Luftlinie und öffnet die ausgewählte Tafel per Tipp. Beim Hinzufügen zu einer eigenen Tafel funktioniert dieselbe Auswahl auch für den Stadtverkehr.
+
 ## Wear 0.12.0 / Code 37 · Ringmonitor und Favoriten · 28.11.2026
 
 Die nächste Abfahrt liegt im innersten Ring. Tippe auf die Ringe für den Vollbildmonitor. Das Zahnrad steht oben neben „Nähe“ und „Favoriten“. Die erste Einstellungsseite zeigt die drei Anzeigestile und den QR-Import. „Routen“, „Stationen“ und „Pendler“ verwenden dieselbe Überschrift. Gespeicherte Wege stehen unter „Favoriten → Routen“. [Uhr-Release 0.12.0](docs/wear-os-release-0.12.0.md)

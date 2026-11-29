@@ -1,6 +1,6 @@
 # Aktueller Projektstand
 
-Stand 28. November 2026. **PWA 0.17.4, Wear 0.12.0 / Code 37.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
+Stand 29. November 2026. **PWA 0.17.5, Wear 0.12.0 / Code 37.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
 
 Der Haupttab „Tafeln“ bündelt Favoriten, Bahn, Fernbus und eigene Tafeln. „Als Tafel“ öffnet neben den Sortieroptionen die Tafel für bis zu drei Favoriten. Bahn, Fernbus und eigene Tafeln verwenden ebenfalls das aktive Stadtprofil. Pro Station lassen sich bis zu fünf Linien oder Zugnummern und fünf Ziele oder Zwischenhalte filtern. [Abfahrtstafeln und Datenquellen](docs/intercity.md)
 

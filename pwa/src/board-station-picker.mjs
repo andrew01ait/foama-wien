@@ -1,11 +1,12 @@
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
 import {haversineMeters} from './core.mjs?v=0.12.18';
 import {createJourneyMap} from './journey-map.mjs?v=0.13.5';
-import {boardFilters, boardLineFilters, matchesBoardFilters, MAX_BOARD_LINES, stationWords} from './board-filters.mjs?v=0.17.4';
-import {escape} from './board-cards.mjs?v=0.17.4';
-import {boardSymbol} from './board-identity.mjs?v=0.17.4';
-import {createFilterPicker, createOperatorPicker} from './board-operator-picker.mjs?v=0.17.4';
-import {fetchBoardChoices, loadIntercityCatalogue} from './intercity-board.mjs?v=0.17.4';
+import {boardFilters, boardLineFilters, matchesBoardFilters, MAX_BOARD_LINES, stationWords} from './board-filters.mjs?v=0.17.5';
+import {escape} from './board-cards.mjs?v=0.17.5';
+import {boardSymbol} from './board-identity.mjs?v=0.17.5';
+import {createFilterPicker, createOperatorPicker} from './board-operator-picker.mjs?v=0.17.5';
+import {fetchBoardChoices, loadIntercityCatalogue} from './intercity-board.mjs?v=0.17.5';
+import {createNearbyStationPicker} from './board-nearby.mjs?v=0.17.5';
 
 const kindNames = {local:'Stadtverkehr', rail:'Bahn', coach:'Fernbus'};
 const colors = {local:'#187769', rail:'#aa2d3f', coach:'#236fac'};
@@ -40,6 +41,18 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
  let catalogue = [], candidates = [], chosen, complete, origin, initial, editing, activeCity;
  let stopsGeneration = 0, choicesGeneration = 0, mapGeneration = 0, map, mapHolder;
  let choices, localChoices, requestedLine, selectedLines = [], destinations = new Set(), operators = [], controller;
+ const nearby = createNearbyStationPicker({
+  button:$('boardStationNearby'), panel:$('boardStationNearbyResults'),
+  getStations:() => catalogue, onSelect:chooseStop, showKind:true,
+  onOpen(expanded) {
+   list.hidden = $('boardStationStatus').hidden = expanded;
+   if (expanded && !stationMap.hidden) {
+    stationMap.hidden = true;
+    useMap.setAttribute('aria-pressed','false');
+    stopMap();
+   }
+  },
+ });
 
  function stopMap() {
   mapGeneration++;
@@ -96,6 +109,7 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
 
  async function loadStations() {
   const generation = ++stopsGeneration, selectedCity = activeCity;
+  nearby.setAvailable(false);
   catalogue = [];
   candidates = [];
   list.replaceChildren();
@@ -107,6 +121,7 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
    ...(local.value || []).map(stop => makeLocal(stop,selectedCity)),
    ...(remote.value || []).filter(stop => stop.city === selectedCity).map(stop => ({...stop,modes:[stop.kind]})),
   ].sort((a,b) => haversineMeters(a,center) - haversineMeters(b,center) || collator.compare(a.name,b.name));
+  nearby.setAvailable(catalogue.length > 0);
   if (!catalogue.length && (local.status === 'rejected' || remote.status === 'rejected')) {
    $('boardStationStatus').textContent = 'Stationsliste konnte nicht geladen werden.';
    return;
@@ -116,6 +131,7 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
  }
 
  function showBrowse() {
+  nearby.close();
   stopMap();
   controller?.abort();
   controller = null;
@@ -130,6 +146,7 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
  }
 
  function chooseStop(stop, saved = initial?.id === stop.id ? initial : undefined) {
+  nearby.close();
   stopMap();
   chosen = stop;
   choices = null;
@@ -244,8 +261,9 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
   const stop = candidates.find(item=>item.id===id);
   if (stop) chooseStop(stop);
  });
- search.addEventListener('input',renderResults);
+ search.addEventListener('input',() => { nearby.close(); renderResults(); });
  useMap.addEventListener('click',() => {
+  nearby.close();
   stationMap.hidden = !stationMap.hidden;
   useMap.setAttribute('aria-pressed',String(!stationMap.hidden));
   if (stationMap.hidden) { stopMap(); return; }
@@ -288,7 +306,7 @@ export function createBoardStationPicker({document, loadUrban, loadConnections})
  });
  $('boardBackToStations').addEventListener('click',showBrowse);
  $('boardCloseStationPicker').addEventListener('click',() => dialog.close());
- dialog.addEventListener('close',() => { stopsGeneration++; choicesGeneration++; stopMap(); controller?.abort(); });
+ dialog.addEventListener('close',() => { nearby.setAvailable(false);stopsGeneration++;choicesGeneration++;stopMap();controller?.abort(); });
 
  return {async open({city: cityId, origin: anchor, entry, onSelect}) {
   complete = onSelect;

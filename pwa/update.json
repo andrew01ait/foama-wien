@@ -1,9 +1,9 @@
 {
-  "version": "0.17.4",
+  "version": "0.17.5",
   "wearVersionCode": 37,
   "wearApkUrl": "/apk/foama-wien-wear-0.12.0.apk",
   "wearApkSha256": "aba06cfca92b7ac81bcc2535bc06d7621dc353ae40704ec86122cad40a02371d",
-  "changelog": "Stationen, Routen und Pendler-Tafel gemeinsam per QR auf die Uhr übertragen.",
+  "changelog": "Bahn- und Fernbushalte sowie Haltestellen für eigene Tafeln nach Entfernung anzeigen und direkt wählen.",
   "wearVersion": "0.12.0",
   "wearPackage": "at.andrew.foamawien",
   "wearApkBytes": 7824901,
@@ -16,6 +16,6 @@
     "Einheitliche Favoritenansichten. Gespeicherte Wege findest du unter Favoriten → Routen."
   ],
   "releaseNotes": [
-    "Ein QR-Code für Stations- und Linienfavoriten, gespeicherte Routen und eine eigene Tafel. Einzelimporte bleiben verfügbar."
+    "Bahn- und Fernbushalte sowie Haltestellen für eigene Tafeln nach Entfernung anzeigen und direkt wählen."
   ]
 }

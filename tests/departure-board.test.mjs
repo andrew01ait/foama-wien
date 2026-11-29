@@ -177,6 +177,88 @@ test('intercity typing narrows station options without querying departures until
  board.close();
 });
 
+test('nearby railway and coach choices are sorted by location and only load a board after a choice', async t => {
+ const {stations} = JSON.parse(readFileSync(new URL('../pwa/data/intercity/stations.json', import.meta.url)));
+ const requests = [], fixes = [], selections = [];
+ t.mock.method(globalThis, 'fetch', async path => {
+  requests.push(path);
+  if (path.startsWith('./data/')) return Response.json({stations});
+  const id = new URL(path, 'https://foama.example').searchParams.get('station');
+  return Response.json({station:id, departures:[]});
+ });
+ const geolocation = Object.getOwnPropertyDescriptor(navigator, 'geolocation');
+ Object.defineProperty(navigator, 'geolocation', {configurable:true, value:{
+  getCurrentPosition(resolve, reject) { fixes.push({resolve, reject}); },
+ }});
+ t.after(() => {
+  if (geolocation) Object.defineProperty(navigator, 'geolocation', geolocation);
+  else delete navigator.geolocation;
+ });
+ const nodes = new Map(), document = {hidden:false, defaultView:{isSecureContext:true}};
+ const get = selector => {
+  if (!nodes.has(selector)) nodes.set(selector, Object.assign(new EventTarget(), {
+   ownerDocument:document, querySelector:get, querySelectorAll:() => [],
+   setAttribute() {}, focus() { this.focused = true; },
+  }));
+  return nodes.get(selector);
+ };
+ const board = createIntercityBoard({
+  dialog:{ownerDocument:document, open:true, querySelector:get}, getCity:() => 'wien',
+  renderCards() {}, setSettings() {}, onSelection:selection => selections.push(selection),
+ });
+ t.after(() => board.close());
+ const click = element => element.dispatchEvent(new Event('click'));
+ const yieldUi = () => new Promise(setImmediate);
+ const nearestButton = get('#intercityNearby');
+ const field = get('#intercityStationField'), panel = get('#intercityNearbyResults'), list = get('ul');
+ const positionAt = stop => ({coords:{latitude:stop.lat, longitude:stop.lon, accuracy:20}});
+ const ids = () => [...list.innerHTML.matchAll(/data-nearby-id="([^"]+)"/g)].map(match => match[1]);
+ const rail = stations.find(stop => stop.id === 'rail:at:49:1248');
+ const coach = stations.find(stop => stop.kind === 'coach' && stop.city === 'wien' && stop.name.includes('Erdberg'));
+
+ board.show('rail'); await yieldUi();
+ assert.equal(fixes.length, 0);
+ assert.equal(nearestButton.disabled, false);
+ const before = requests.length;
+ click(nearestButton);
+ assert.equal(field.hidden, true);
+ fixes.at(-1).resolve(positionAt(rail)); await yieldUi();
+ assert.equal(ids()[0], rail.id);
+ assert.equal(ids().length, 6);
+ assert.ok(ids().every(id => id.startsWith('rail:')));
+ assert.match(list.innerHTML, /Luftlinie/);
+ assert.equal(selections.length, 1);
+ assert.equal(requests.length, before);
+ list.closest = () => ({dataset:{nearbyId:rail.id}});
+ click(list);
+ assert.equal(selections.at(-1).station, rail.id);
+ assert.equal(get('#intercityStation').value, rail.id);
+ assert.equal(get('#intercityStation').focused, true);
+ assert.equal(panel.hidden, true);
+ assert.ok(requests.some(path => path.includes(encodeURIComponent(rail.id))));
+
+ click(nearestButton);
+ const obsolete = fixes.at(-1);
+ board.show('coach'); await yieldUi();
+ obsolete.resolve(positionAt(rail)); await yieldUi();
+ assert.equal(panel.hidden, true);
+ click(nearestButton);
+ fixes.at(-1).resolve(positionAt(coach)); await yieldUi();
+ assert.equal(ids()[0], coach.id);
+ assert.ok(ids().every(id => id.startsWith('coach:')));
+ assert.equal(selections.at(-1).kind, 'coach');
+ click(nearestButton);
+ click(nearestButton);
+ fixes.at(-1).reject({code:1}); await yieldUi();
+ assert.match(get('[role="status"]').textContent, /Standortfreigabe blockiert/);
+ const search = get('#intercityStationSearch');
+ search.value = 'Erdberg';
+ search.dispatchEvent(new Event('input'));
+ assert.equal(field.hidden, false);
+ assert.equal(panel.hidden, true);
+ assert.match(get('#intercityStation').innerHTML, /Erdberg/);
+});
+
 test('own board walking labels use the routed distance and identify the direct-distance fallback', () => {
  const origin = {lat:48.269, lon:16.427}, station = {lat:48.2695, lon:16.428};
  assert.equal(walkingHint(origin, station, 4.5, 435), 'ca. 6 Min. zu Fuß · 435 m');
@@ -232,10 +314,11 @@ test('the board stays open when fullscreen is denied and exits page fullscreen w
   async exitFullscreen() { setFullscreen(null); }});
  const button = new EventTarget(), label = {textContent:'Vollbild'}, status = {textContent:''};
  const elements = new Map([['#boardFullscreen', button], ['#boardFullscreenLabel', label], ['#boardStatus', status]]);
- const dialog = Object.assign(new EventTarget(), {open: true, ownerDocument: document, querySelector(selector) {
-  if (!elements.has(selector)) elements.set(selector, new EventTarget());
+ function querySelector(selector) {
+  if (!elements.has(selector)) elements.set(selector, Object.assign(new EventTarget(), {querySelector}));
   return elements.get(selector);
- }});
+ }
+ const dialog = Object.assign(new EventTarget(), {open: true, ownerDocument: document, querySelector});
  const board = createDepartureBoard({dialog, onVisibility() {}});
  button.dispatchEvent(new Event('click'));
  await new Promise(setImmediate);

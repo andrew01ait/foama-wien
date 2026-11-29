@@ -1,9 +1,10 @@
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
-import {boardFilters, boardOperators, intercityBoardUrl} from './board-filters.mjs?v=0.17.4';
-import {boardOperator} from './board-identity.mjs?v=0.17.4';
-import {createOperatorPicker} from './board-operator-picker.mjs?v=0.17.4';
-import {intercityRows, option} from './board-cards.mjs?v=0.17.4';
-import {normalizedStationName, searchStations} from './station-search.mjs?v=0.17.4';
+import {boardFilters, boardOperators, intercityBoardUrl} from './board-filters.mjs?v=0.17.5';
+import {boardOperator} from './board-identity.mjs?v=0.17.5';
+import {createOperatorPicker} from './board-operator-picker.mjs?v=0.17.5';
+import {intercityRows, option} from './board-cards.mjs?v=0.17.5';
+import {normalizedStationName, searchStations} from './station-search.mjs?v=0.17.5';
+import {createNearbyStationPicker} from './board-nearby.mjs?v=0.17.5';
 
 const storageKey = 'foama.fernverkehr.tafel.v1.';
 const typicalStation = {rail: /Hauptbahnhof$/, coach: /Erdberg|Girardigasse|Südbahnstraße|Wissensturm|Salzburg Süd/};
@@ -21,7 +22,7 @@ export function boardKind(value) {
 
 export function loadIntercityCatalogue() {
  return catalogueRequest ||= (async () => {
-  const response = await fetch('./data/intercity/stations.json?v=0.17.4', {credentials: 'omit'});
+  const response = await fetch('./data/intercity/stations.json?v=0.17.5', {credentials: 'omit'});
   if (!response.ok) throw Error('Stationsliste konnte nicht geladen werden.');
   const data = await response.json();
   if (!Array.isArray(data.stations)) throw Error('Stationsliste unvollständig.');
@@ -84,6 +85,21 @@ export function createIntercityBoard({dialog, getCity, onSelection, setSettings,
  let kind, city, catalogue, results, controller, station, nextCheck = 0, loading = 0, failed = false;
  let stations = [], matches = [], operators = [];
  let filters = boardFilters();
+ const stationField = dialog.querySelector('#intercityStationField');
+ const nearby = createNearbyStationPicker({
+  button:dialog.querySelector('#intercityNearby'),
+  panel:dialog.querySelector('#intercityNearbyResults'),
+  getStations:() => stations,
+  onOpen:expanded => { stationField.hidden = stationMatches.hidden = expanded; },
+  onSelect:stop => {
+   const changed = station !== stop;
+   station = stop;
+   stationSearch.value = '';
+   filterStations();
+   if (changed) selectStation();
+   stationPicker.focus({preventScroll:true});
+  },
+ });
 
  function savedStation() {
   try { return store.getItem(storageKey + kind + '.' + city); }
@@ -106,6 +122,7 @@ export function createIntercityBoard({dialog, getCity, onSelection, setSettings,
    stations.find(item => item.id === savedStation()) ||
    stations.find(item => typicalStation[kind].test(item.name)) || stations[0];
   stationSearch.disabled = stations.length === 0;
+  nearby.setAvailable(stations.length > 0);
   stationSearch.value = '';
   filterStations();
   selectStation();
@@ -200,10 +217,11 @@ export function createIntercityBoard({dialog, getCity, onSelection, setSettings,
   if (!catalogue) void loadCatalog();
   else render(Date.now());
  });
- stationSearch.addEventListener('input', filterStations);
+ stationSearch.addEventListener('input', () => { nearby.close(); filterStations(); });
  stationSearch.addEventListener('keydown', event => {
   if (event.key !== 'Enter' || event.isComposing || !matches.length) return;
   event.preventDefault();
+  nearby.close();
   if (matches.length === 1) {
    if (station !== matches[0]) {
     station = matches[0];
@@ -232,6 +250,7 @@ export function createIntercityBoard({dialog, getCity, onSelection, setSettings,
  });
  function close() {
   loading++;
+  nearby.setAvailable(false);
   controller?.abort();
   controller = null;
   nextCheck = 0;
