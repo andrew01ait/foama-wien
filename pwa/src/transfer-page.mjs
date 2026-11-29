@@ -1,5 +1,5 @@
-import {readCustomBoards} from './custom-board-model.mjs?v=0.17.6';
-import {commuterSelection,watchImportMode,watchImportPayload} from './commuter-transfer.mjs?v=0.17.6';
+import {readCustomBoards} from './custom-board-model.mjs?v=0.17.7';
+import {commuterSelection,watchImportMode,watchImportPayload} from './commuter-transfer.mjs?v=0.17.7';
 import {jsonExportName} from './export-file.mjs?v=0.12.18';
 import {transferLink,transferBundle,mergeTransferBundle,encryptTransfer,decryptTransfer} from './transfer.mjs?v=0.13.0';
 const $=id=>document.getElementById(id),escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

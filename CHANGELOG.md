@@ -1,3 +1,7 @@
+## PWA 0.17.7 · Live-Abgleich für die nächsten Züge · 29.11.2026
+
+Bahnhofstafeln fragen für bis zu drei Fahrten ohne Prognose die einzelnen Zugläufe ab. Die frühesten innerhalb von 20 Minuten kommen zuerst. Foama übernimmt bestätigte Änderungen am ausgewählten Abfahrtshalt und berücksichtigt bei Richtungsfiltern auch den Namen aus dem Fahrplan. Die Folgehalte stehen im Fahrtdetail hinter „Nächste Halte“.
+
 ## PWA 0.17.6 · Bahnhofsauskunft und kompakte Tafeln · 29.11.2026
 
 Die ÖBB-Auskunft öffnet den ausgewählten Bahnhof. Wien Floridsdorf, Wien Mitte und Wien Hütteldorf verwenden die korrigierten Stationskennungen für den Live-Abruf. Beide Bahnsteiggruppen am Wiener Hauptbahnhof zählen zur selben Tafel. Fehlende Prognosen werden als Fahrplan ausgewiesen. Die nächsten Halte stehen kompakt im geöffneten Fahrtdetail.

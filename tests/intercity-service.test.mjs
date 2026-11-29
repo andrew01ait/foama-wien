@@ -148,6 +148,64 @@ test('rail boards resolve a station alias and only accept its named platform gro
  } finally { db.close(); }
 });
 
+test('rail boards verify the three earliest unresolved trains at the boarding stop and retain the timetable otherwise', async () => {
+ const station = catalogue.stations.find(item => item.name === 'Wien Meidling' && item.kind === 'rail');
+ const db = localD1();
+ const departure = (number, offset, extra = {}) => ({
+  tripId:'trip-' + number, tripNumber:String(number), stationId:station.providerId, stationName:'Wien Meidling Bahnhof',
+  vehicleType:'REGIONAL', line:'REX 1', operator:'ÖBB', destination:'Wien Hbf (Bahnsteige 1-2)',
+  scheduledTime:time(offset), estimatedTime:time(offset), realtime:false, ...extra,
+ });
+ const board = [
+  departure(429,29), departure(409,9), departure(418,18),
+  departure(407,7), departure(405,5), departure(405,5),
+  departure(406,6,{stationName:'Wien Hauptbahnhof'}), departure(399,-1),
+  departure(403,3,{actualTime:time(4),estimatedTime:null,realtime:true}),
+ ];
+ const strings = ['ÖBB','Wien Hauptbahnhof','2','rail','',...board.map(row => 'REX '+row.tripNumber)];
+ const slice = {days:[['20261126',now/1000]],calendar:['1'],strings,stations:{[station.id]:board
+  .filter((row,index) => index !== 5 && index !== 6).map(row => [
+   0,(Date.parse(row.scheduledTime)-now)/1000,strings.indexOf('REX '+row.tripNumber),1,2,4,4,0,3,0,
+  ])}};
+ const env = {DB:db, INTERCITY_CATALOG:catalogue, INTERCITY_DATA:async () => [slice]};
+ const cached = new Map(), asked = [];
+ const cache = {
+  match:async request => cached.get(request.url)?.clone(),
+  put:async (request,response) => cached.set(request.url, response.clone()),
+ };
+ const fetcher = async url => {
+  const {pathname,searchParams} = new URL(url);
+  if (pathname === '/api/at/departures') return Response.json({success:true,meta:{timestamp:time()},data:board});
+  assert.equal(pathname,'/api/at/trip');
+  const id = searchParams.get('tripId');
+  asked.push(id);
+  const row = board.find(item => item.tripId === id);
+  const call = {stationId:station.providerId,stationName:station.name,scheduledDeparture:row.scheduledTime};
+  const stops = id === 'trip-405' ? [{...call,estimatedDeparture:time(8),actualPlatform:'3'}] :
+   id === 'trip-407' ? [{...call,estimatedDeparture:time(7)}, {...call,stationName:'Wien Hauptbahnhof',estimatedDeparture:time(8)}] :
+    [{...call,cancelled:true}];
+  return Response.json({success:true,meta:{timestamp:time()},data:{id,realtime:id !== 'trip-405',stops}});
+ };
+ const query = headsign => new Request('https://rail-trip.example/api/intercity/board?' + new URLSearchParams({
+  station:station.id,...(headsign ? {richtung:headsign} : {}),
+ }));
+ try {
+  const settings = {now,cache,fetcher};
+  const data = await (await intercityApi(query(),env,settings)).json();
+  assert.deepEqual(asked,['trip-405','trip-407','trip-409']);
+  const byNumber = number => data.departures.find(row => (row.number || row.route.split(' ').at(-1)) === number);
+  assert.equal(byNumber('403').actual,time(4));
+  assert.equal(byNumber('405').actual,time(8));
+  assert.equal(byNumber('405').platform,'3');
+  assert.equal(byNumber('407').source,'gtfs');
+  assert.equal(byNumber('409').cancelled,true);
+  assert.equal(byNumber('418').source,'gtfs');
+  const filtered = await (await intercityApi(query('Wien Hauptbahnhof'),env,settings)).json();
+  assert.ok(filtered.departures.some(row => row.number === '405' && row.realtime === time(8)));
+  assert.equal(asked.length,3);
+ } finally { db.close(); }
+});
+
 test('Salzburg live data requires the OBus operator and exact stop; old and schedule-only data stay unlabelled', async () => {
  const db = localD1();
  const stationId = regionalStationId('at:45:50002');

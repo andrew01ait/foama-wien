@@ -1,4 +1,4 @@
-import {boardOperator, boardRouteName, boardSymbol, tripIdentity} from './board-identity.mjs?v=0.17.6';
+import {boardOperator, boardRouteName, boardSymbol, tripIdentity} from './board-identity.mjs?v=0.17.7';
 import {countdownMinutes} from './core.mjs?v=0.12.18';
 import {stopCity} from './city-profiles.mjs?v=0.13.0';
 
@@ -116,12 +116,10 @@ export function providerLink(row, station) {
 function tripStops(calls, via) {
  const stops = calls.length ? calls : via || [];
  if (!stops.length) return '';
- const list = (values, start) => '<ol class="board-trip-stops" role="list" start="'+start+'">'+values.map(name => '<li>'+escape(name)+'</li>').join('')+'</ol>';
- const more = stops.length - 3;
- const expansion = more > 0 ? '<details class="board-trip-more"><summary>'+(more === 1 ? '1 weiterer Halt' : 'Weitere '+more+' Halte')+
-  '</summary>'+list(stops.slice(3),4)+'</details>' : '';
- return '<section class="board-trip-path"><h3>'+(calls.length ? 'Nächste Halte' : 'Gemeldete Zwischenhalte')+
-  '</h3>'+list(stops.slice(0,3),1)+expansion+'</section>';
+ const title = calls.length ? 'Nächste Halte' : 'Gemeldete Zwischenhalte';
+ const items = stops.map(name => '<li>'+escape(name)+'</li>').join('');
+ return '<details class="board-trip-path"><summary>'+title+' ('+stops.length+')</summary>'+
+  '<ol class="board-trip-stops" role="list">'+items+'</ol></details>';
 }
 
 export function createTripDetails(dialog, badge) {

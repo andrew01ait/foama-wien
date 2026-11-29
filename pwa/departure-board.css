@@ -727,7 +727,14 @@
 }
 .board-trip-number { margin-inline-start: auto; overflow-wrap: anywhere; }
 .board-trip-path { margin-top: .8rem; }
-.board-trip-path h3 { margin: 0 0 .15rem; font-size: .875rem; }
+.board-trip-path summary {
+  display: list-item;
+  min-height: 2.75rem;
+  align-content: center;
+  font-size: .875rem;
+  font-weight: 650;
+  cursor: pointer;
+}
 .board-trip-stops { list-style: none; padding: 0; margin: .15rem 0; }
 .board-trip-stops li {
   position: relative;
@@ -752,7 +759,6 @@
   inset: .7rem auto -.7rem .42rem;
   border-inline-start: 1px solid var(--stroke);
 }
-.board-trip-more summary { font-size: .875rem; }
 .board-trip-footer {
   display: flex;
   align-items: center;

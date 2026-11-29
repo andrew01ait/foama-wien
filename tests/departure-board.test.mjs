@@ -284,7 +284,7 @@ test('own board walking labels use the routed distance and identify the direct-d
  assert.deepEqual(walkingReferenceRings(null), []);
 });
 
-test('trip details use one departure time for equal clocks and preview three following stops', () => {
+test('trip details use one departure time for equal clocks and disclose the following stops on demand', () => {
  const elements = new Map();
  const dialog = {
   open: false,
@@ -307,7 +307,7 @@ test('trip details use one departure time for equal clocks and preview three fol
  assert.match(content.innerHTML,/>13:13<\/time>/);
  assert.doesNotMatch(content.innerHTML,/Planmäßig/);
  assert.match(content.innerHTML,/Steig <strong>2<\/strong>/);
- assert.match(content.innerHTML,/Nächste Halte.*Franz-Sebek-Straße.*Kaisergrund.*Ferdinand-Platzer-Gasse.*Weitere 2 Halte.*Großjedlersdorf/s);
+ assert.match(content.innerHTML,/<details class="board-trip-path"><summary>Nächste Halte \(5\)<\/summary><ol[^>]*><li>Franz-Sebek-Straße.*Kaisergrund.*Ferdinand-Platzer-Gasse.*Großjedlersdorf.*<\/ol><\/details>/s);
  assert.match(content.innerHTML,/Betreiber und Datenquelle Wiener Linien/);
  render({departure:{...departure,actual:'2026-11-27T12:17:00Z'}, station, calls, label:'LIVE'});
  assert.match(content.innerHTML,/Planmäßig 13:13 · \+4 Min\./);

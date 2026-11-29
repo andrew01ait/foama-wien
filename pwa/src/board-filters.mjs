@@ -1,4 +1,4 @@
-import {boardOperator} from './board-identity.mjs?v=0.17.6';
+import {boardOperator} from './board-identity.mjs?v=0.17.7';
 
 const text = (value, max = 90) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 
@@ -50,7 +50,10 @@ export function stationWords(value) {
 }
 
 export function matchesBoardFilters(row, {line, destinations, operators, headsign}, station) {
- if (headsign && stationWords(headsign) !== stationWords(row.towards)) return false;
+ if (headsign) {
+  const direction = stationWords(headsign);
+  if (direction !== stationWords(row.towards) && direction !== stationWords(row.scheduledTowards)) return false;
+ }
  if (operators?.length) {
   const key = boardOperatorKey(boardOperator(row, station));
   if (!key || !operators.some(name => boardOperatorKey(name) === key)) return false;

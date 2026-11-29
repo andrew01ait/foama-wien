@@ -1,4 +1,4 @@
-import {boardCache, fallbackBoard, mergeBoardRows, resolveRailId, TRAINBOARD_WINDOW_MINUTES} from './board-providers.mjs';
+import {boardCache, fallbackBoard, mergeBoardRows, railRealtimeBoard, TRAINBOARD_WINDOW_MINUTES} from './board-providers.mjs';
 import {flixRealtime, overlayFlix} from './flix-realtime.mjs';
 import {blaBlaCarRealtime, overlayBlaBlaCar} from './blablacar-realtime.mjs';
 import {boardFilters, boardOperators, matchesBoardFilters, MAX_BOARD_LINE_LENGTH, MAX_BOARD_LINES, MAX_BOARD_OPERATORS, stationWords} from '../../pwa/src/board-filters.mjs';
@@ -61,17 +61,17 @@ async function realtimeRows(station, planned, options, onPartial) {
   if (hasUpcoming && !hasGap) return rows;
   return mergeBoardRows(rows, await fallbackBoard('coach', station.providerId, options));
  }
- const id = await resolveRailId(station, options);
- const predictions = await fallbackBoard('rail', id, {...options, stationName:station.name});
+ const predictions = await railRealtimeBoard(station, options, partial => onPartial(mergeBoardRows(planned, partial)));
  return predictions.length ? mergeBoardRows(planned, predictions) : null;
 }
 
 async function withinLiveBudget(load) {
  let timer;
+ const controller = new AbortController();
  try {
   return await Promise.race([
-   load().catch(() => null),
-   new Promise(resolve => { timer = setTimeout(() => resolve(null), LIVE_BUDGET_MS); }),
+   load(controller.signal).catch(() => null),
+   new Promise(resolve => { timer = setTimeout(() => { controller.abort(); resolve(null); }, LIVE_BUDGET_MS); }),
   ]);
  } finally { clearTimeout(timer); }
 }
@@ -151,9 +151,9 @@ export async function intercityApi(request, env, {fetcher = globalThis.fetch, no
  const {rows: planned, validUntil} = timetable;
  if (view === 'auswahl') return answer({station: station.id, operators:operatorsAtStation(planned, now, station), ...serviceChoices(planned, now, filters.line)});
  let bestRows = planned;
- const live = view === 'fahrplan' ? null : await withinLiveBudget(async () => {
+ const live = view === 'fahrplan' ? null : await withinLiveBudget(async signal => {
   const liveCache = cache === undefined ? await boardCache() : cache;
-  return realtimeRows(station, planned, {env, fetcher, origin:url.origin, now, cache:liveCache, timeoutMs:8500},
+  return realtimeRows(station, planned, {env, fetcher, origin:url.origin, now, cache:liveCache, timeoutMs:8500, signal},
    partial => { bestRows = partial; });
  });
  const rows = live ?? bestRows;
