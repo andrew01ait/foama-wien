@@ -1,8 +1,8 @@
 import {haversineMeters, withinRadius} from './core.mjs?v=0.12.18';
-import {stationWords} from './board-filters.mjs?v=0.17.7';
-import {boardRouteName, tripIdentity} from './board-identity.mjs?v=0.17.7';
-import {clock, escape, intercityRows} from './board-cards.mjs?v=0.17.7';
-import {BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.17.7';
+import {stationWords} from './board-filters.mjs?v=0.17.8';
+import {boardRouteName, tripIdentity} from './board-identity.mjs?v=0.17.8';
+import {escape, intercityPreviewTime, intercityRows} from './board-cards.mjs?v=0.17.8';
+import {BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.17.8';
 
 const regionalModes = ['sbahn', 'regional'];
 const maxRequests = 3;
@@ -51,18 +51,19 @@ export function railPreviewPage(rows, index = 0) {
  return {rows:rows?.slice(start, start + pageSize), page, last, total, start};
 }
 
-export function nearbyRailMarkup(station, {railClasses, failed, walk, badge, standalone, preview, favoriteButton}) {
+export function nearbyRailMarkup(station, {railClasses, failed, walk, badge, standalone, preview, favoriteButton, now = Date.now()}) {
  const {rows, page, last, total, start} = preview;
  const link = './?' + new URLSearchParams({tafel:'1',verkehr:'bahn',station:station.id});
  const stationId = escape(station.id);
  const boardLink = `href="${escape(link)}" data-rail-board="${stationId}"`;
- const rowsMarkup = rows?.map(({departure, label, when}) => {
+ const rowsMarkup = rows?.map(row => {
+  const {departure} = row;
   const route = boardRouteName(departure), mode = tripIdentity(departure).mode, towards = departure.towards;
   const focus = station.id+'|'+departure.scheduled+'|'+route;
   const star = favoriteButton?.(station, {route,towards,mode}, focus+'|favorite') || '';
   return `<li class="nearby-rail-entry"><a class="nearby-rail-row" ${boardLink} data-nearby-focus="${escape(focus)}">
    <span class="transit-row-label">${badge(route,mode)}<span class="transit-destination">${escape(towards)}</span></span>
-   <span class="nearby-rail-time"><strong>${clock.format(when)}</strong><small>${label === 'LIVE' ? 'Live' : label === 'FAHRPLAN' ? 'Sollzeit' : escape(label)}</small></span></a>${star}</li>`;
+   ${intercityPreviewTime(row,now)}</a>${star}</li>`;
  }).join('');
  const summary = rowsMarkup ? `<ol aria-label="Nächste Bahnabfahrten">${rowsMarkup}</ol>` :
   railClasses.length ? `<p>${failed ? 'Bahnabfahrten sind gerade nicht verfügbar.' :

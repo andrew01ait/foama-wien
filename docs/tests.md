@@ -1,3 +1,7 @@
+## PWA 0.17.8 · Bahnzeilen im Wiener-Linien-Stil · 30.11.2026
+
+604 Web-/Servertests und 22 Python-Tests bestanden. Der Vorschaubrowser zeigt bei 375 Pixeln Fensterbreite in Siemensstraße die gleiche Punktschrift und Hintergrundfarbe für Bahn- und Stadtlinien. Große Minuten, Uhrzeit, Fahrplanstatus, Umbrüche sowie die getrennten Felder für Tafel und Favoritenstern geprüft. Der Wechsel in die Standardanzeige zeigt weiterhin die Uhrzeit. Der Regressionstest prüft Countdown, Uhrzeit und Status für Fahrplan, Live-Prognose und Ausfall.
+
 ## PWA 0.17.6 und Wear 0.13.0 · 29.11.2026
 
 602 Web-/Servertests, 22 Python-Tests und 224 native Android-Tests bestanden. Im Browser die Tafel für Wien Meidling geöffnet, Platzierung und Aufklappen der Folgehalte geprüft und den ÖBB-Direktlink kontrolliert. Servertests prüfen beide Bahnsteiggruppen von Wien Hauptbahnhof, die Ablehnung einer fremden Station und die Kennzeichnung fehlender Live-Prognosen.

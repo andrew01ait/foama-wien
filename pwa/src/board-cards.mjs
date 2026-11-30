@@ -1,4 +1,4 @@
-import {boardOperator, boardRouteName, boardSymbol, tripIdentity} from './board-identity.mjs?v=0.17.7';
+import {boardOperator, boardRouteName, boardSymbol, tripIdentity} from './board-identity.mjs?v=0.17.8';
 import {countdownMinutes} from './core.mjs?v=0.12.18';
 import {stopCity} from './city-profiles.mjs?v=0.13.0';
 
@@ -33,6 +33,14 @@ export function intercityRows(board, now) {
  }).sort((a, b) => a.when - b.when);
 }
 
+export function intercityPreviewTime({departure, when, label}, now = Date.now()) {
+ const cancelled = label === 'Fällt aus';
+ const minutes = countdownMinutes(departure.actual, now);
+ const status = label === 'LIVE' ? 'Live' : label === 'FAHRPLAN' ? 'Fahrplan' : label;
+ const countdown = cancelled ? '—' : `<span aria-hidden="true">${minutes}′</span><span class="departure-board-sr-only">In ${minutes} ${minutes === 1 ? 'Minute' : 'Minuten'}</span>`;
+ return `<span class="nearby-rail-time"><strong class="transit-preview-countdown">${countdown}</strong>
+  <time datetime="${escape(departure.actual)}">${clock.format(when)}</time><small data-quality="${escape(label)}">${escape(status)}</small></span>`;
+}
 
 export function createBoardCards(grid, badge, openTrip, getCalls = row => row.calls || []) {
  let trips = [], markup;

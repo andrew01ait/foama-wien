@@ -20,7 +20,7 @@
     U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-.departure-display-preview {
+.departure-display-preview, .transit-preview-countdown {
   display: none;
 }
 
@@ -36,7 +36,7 @@
 :root[data-departure-display="matrix"] :is(.departure-display-preview,
   .station-departures:has(.station-next-connection), .line-row, .favorite-station-line,
   .connection-countdown, .connection-following li, .route-station-row,
-  .compact-trip, .compact-journey) {
+  .compact-trip, .compact-journey, .favorite-transit-row, .nearby-rail-entry) {
   color: var(--display-light);
   background: var(--display-background);
   border-color: var(--display-border);
@@ -76,8 +76,34 @@
   border-radius: .4rem;
 }
 
+:root[data-departure-display="matrix"] :is(.favorite-transit-row, .nearby-rail-entry) {
+  margin-block: .2rem;
+  padding-inline: .35rem;
+  border-bottom: 1px solid var(--display-border);
+  border-radius: .4rem;
+  --surface2: var(--display-hover);
+}
+
+:root[data-departure-display="matrix"] .transit-preview-countdown {
+  display: block;
+  font: 900 var(--departure-number-size, 28px)/1 var(--display-type);
+}
+
+:root[data-departure-display="matrix"] .nearby-rail-time time {
+  color: var(--display-text);
+  font: 800 .8rem/1.2 var(--display-type);
+}
+
+:root[data-departure-display="matrix"] .nearby-rail-time small {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+:root[data-departure-display="matrix"] .nearby-rail-time [data-quality="LIVE"] { color: var(--mint); }
+:root[data-departure-display="matrix"] .nearby-rail-time [data-quality="Fällt aus"] { color: var(--red); }
+
 :root[data-departure-display="matrix"] :is(.station-next-connection, .line-row,
-  .favorite-station-line, .route-station-row, .compact-trip, .compact-journey) .route-pill {
+  .favorite-station-line, .route-station-row, .compact-trip, .compact-journey, .transit-row-label) .route-pill {
   color: var(--display-light);
   background: transparent;
   font: 850 1rem/1.15 var(--display-type);
@@ -85,7 +111,7 @@
 
 :root[data-departure-display="matrix"] :is(.station-next-connection > span:last-child,
   .line-row .line-towards, .favorite-station-line .line-towards,
-  .route-station-row > div:first-child > strong, .compact-trip-words > strong) {
+  .route-station-row > div:first-child > strong, .compact-trip-words > strong, .transit-destination) {
   color: var(--display-light);
   font-family: var(--display-type);
   font-size: .925rem;

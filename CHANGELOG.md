@@ -1,3 +1,7 @@
+## PWA 0.17.8 · Einheitliche Bahnzeilen in Stationskarten · 30.11.2026
+
+Der Wiener-Linien-Stil gilt in Favoriten und „In der Nähe“ auch für die Bahnzeilen und für gespeicherte Fernbusabfahrten. Linie und Richtung nutzen die Punktschrift. Über der Uhrzeit stehen die Minuten bis zur Abfahrt. Die Zeilen unterscheiden Live, Fahrplan und Ausfälle. Tafel-Link und Favoritenstern sind getrennte Tippflächen.
+
 ## PWA 0.17.7 · Live-Abgleich für die nächsten Züge · 29.11.2026
 
 Bahnhofstafeln fragen für bis zu drei Fahrten ohne Prognose die einzelnen Zugläufe ab. Die frühesten innerhalb von 20 Minuten kommen zuerst. Foama übernimmt bestätigte Änderungen am ausgewählten Abfahrtshalt und berücksichtigt bei Richtungsfiltern auch den Namen aus dem Fahrplan. Die Folgehalte stehen im Fahrtdetail hinter „Nächste Halte“.

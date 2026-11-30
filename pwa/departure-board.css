@@ -87,6 +87,7 @@
 :is(.nearby-rail-row, .favorite-transit-row > a, .nearby-rail-entry > .star-btn, .favorite-transit-row > .star-btn,
  .nearby-rail-pager button):focus-visible { outline: 2px solid var(--mint); outline-offset: -2px; }
 .nearby-rail-time { display: grid; justify-items: end; gap: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nearby-rail-time time { font-weight: 700; }
 .nearby-rail-time small { color: var(--muted); font-size: .72rem; }
 .nearby-rail-actions { display: flex; align-items: center; gap: .25rem .75rem; flex-wrap: wrap; }
 .nearby-rail-actions > a { display: inline-flex; min-height: 44px; align-items: center; gap: .3rem; text-decoration: none; }

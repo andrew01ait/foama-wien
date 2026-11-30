@@ -86,3 +86,16 @@ test('rail preview paging stays with its station and rows link to the exact rail
  assert.equal(rail.renderData(input,now)[0].preview.page,1);
  rail.pause();
 });
+
+test('station rail previews keep countdown, clock and source together and omit the countdown for cancellations', () => {
+ const now = Date.parse('2026-11-30T07:43:00Z');
+ const time = offset => new Date(now + offset * 60_000).toISOString();
+ const schedule = {route:'S2',mode:'rail',towards:'Wien Praterstern',scheduled:time(4),actual:time(4)};
+ const live = {...schedule,route:'S1',scheduled:time(5),actual:time(6),realtime:time(6),fetchedAt:time(0)};
+ const cancelled = {...schedule,route:'S7',scheduled:time(7),actual:time(7),cancelled:true,fetchedAt:time(0)};
+ const preview = railPreviewPage(railPreview({departures:[schedule,live,cancelled]},['sbahn'],now));
+ const markup = nearbyRailMarkup(siemens,{preview,now,railClasses:['sbahn'],badge:route=>route});
+ assert.match(markup,/transit-preview-countdown"><span aria-hidden="true">4′<\/span>.*In 4 Minuten.*<time datetime="2026-11-30T07:47:00.000Z">08:47<\/time><small data-quality="FAHRPLAN">Fahrplan<\/small>/s);
+ assert.match(markup,/transit-preview-countdown"><span aria-hidden="true">6′<\/span>.*<time datetime="2026-11-30T07:49:00.000Z">08:49<\/time><small data-quality="LIVE">Live<\/small>/s);
+ assert.match(markup,/transit-preview-countdown">—<\/strong>.*<small data-quality="Fällt aus">Fällt aus<\/small>/s);
+});
