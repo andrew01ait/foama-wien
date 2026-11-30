@@ -134,7 +134,22 @@ final class RailBoards {
             } else if (!row.optString("source").equals("gtfs")) continue;
             rows.add(departure);
         }
-        boards.remove(query.key());
+        Snapshot previous=boards.remove(query.key());
+        if(previous!=null){
+            long checked=response.optLong("checkedAt",System.currentTimeMillis());
+            List<Repo.Departure> retained=new ArrayList<>();
+            for(Repo.Departure prior:previous.rows){
+                if(!fresh(prior,checked)||prior.when<checked)continue;
+                Repo.Departure next=null;
+                for(Repo.Departure candidate:rows){
+                    if(!planKey(candidate).equals(planKey(prior)))continue;
+                    if(next==null||next.offline)next=candidate;
+                }
+                if(next!=null?next.offline||next.fetchedAt<prior.fetchedAt:response.optBoolean("liveUnavailable"))
+                    retained.add(prior);
+            }
+            rows.addAll(retained.subList(0,Math.min(16,retained.size())));
+        }
         boards.put(query.key(), new Snapshot(response.optString("validUntil"),rows));
         if (boards.size() > 12) boards.remove(boards.keySet().iterator().next());
     }

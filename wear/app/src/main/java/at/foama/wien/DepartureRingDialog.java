@@ -23,6 +23,7 @@ final class DepartureRingDialog extends Dialog {
     private final DepartureRingsView dial;
     private final TextView countdown, destination;
     private final TextView[] legend = new TextView[DepartureRingsView.COLORS.length];
+    private String displayed;
 
     DepartureRingDialog(MainActivity activity) {
         super(activity, android.R.style.Theme_Material_NoActionBar_Fullscreen);
@@ -73,6 +74,17 @@ final class DepartureRingDialog extends Dialog {
 
     void update(List<Repo.Departure> rows, Repo repo) {
         int[] minutes=rows.stream().mapToInt(repo::countdown).toArray();
+        String[] qualities=new String[rows.size()];
+        StringBuilder signature=new StringBuilder();
+        for(int i=0;i<rows.size();i++){
+            Repo.Departure row=rows.get(i);
+            qualities[i]=MainActivity.ringQuality(repo.quality(row));
+            signature.append(row.route).append('\n').append(row.towards).append('\n')
+                .append(minutes[i]).append('\n').append(qualities[i]).append('\n');
+        }
+        String next=signature.toString();
+        if(next.equals(displayed))return;
+        displayed=next;
         dial.setMinutes(minutes);
         Repo.Departure first=rows.isEmpty()?null:rows.get(0);
         countdown.setText(first==null?"—":minutes[0]+"′");
@@ -82,7 +94,7 @@ final class DepartureRingDialog extends Dialog {
             TextView label=legend[i];
             if(i>=rows.size()){label.setVisibility(View.GONE);continue;}
             Repo.Departure row=rows.get(i);
-            String quality=MainActivity.ringQuality(repo.quality(row));
+            String quality=qualities[i];
             description.append(". Linie ").append(row.route).append(" Richtung ").append(row.towards)
                 .append(" in ").append(minutes[i]).append(" Minuten, ").append(quality);
             SpannableStringBuilder details=new SpannableStringBuilder();

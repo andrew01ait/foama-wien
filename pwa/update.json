@@ -1,18 +1,19 @@
 {
   "version": "0.17.8",
-  "wearVersionCode": 40,
-  "wearApkUrl": "/apk/foama-wien-wear-0.14.1.apk",
-  "wearApkSha256": "478ef36043166d672ca467334c4c04d1cb39673662ff91c572708c1826279fe1",
+  "wearVersionCode": 42,
+  "wearApkUrl": "/apk/foama-wien-wear-0.14.3.apk",
+  "wearApkSha256": "6ab00bc8a6119f3d648275d20b1411e0ef88c302aa0989f2e3bc11b6fa4631cd",
   "changelog": "Bahn- und Fernbusabfahrten übernehmen in den Stationskarten den gewählten Wiener-Linien-Stil. In der Punktschrift stehen die Minuten groß. Uhrzeit und Datenstatus bleiben in derselben Zeile.",
-  "wearVersion": "0.14.1",
+  "wearVersion": "0.14.3",
   "wearPackage": "at.andrew.foamawien",
   "wearApkBytes": 7833093,
   "wearMinSdk": 30,
-  "wearChangelog": "Die neue Update-Ansicht zeigt Zielversion, Downloadgröße und aufklappbare Neuerungen. Ein Fortschrittsring zeigt den Download. Paketprüfung und Android-Bestätigung sind als eigene Schritte erkennbar. Wenn die Installationsfreigabe fehlt, fragt foama-wien sie vor dem Download ab und setzt danach das Update fort.",
+  "wearChangelog": "Aus PWA importieren und Ans Handy senden stehen gemeinsam unter Einstellungen → Favoriten. Stationen, Routen und Pendler-Tafel wechseln ohne Abbruch eines laufenden Abfahrtsabrufs. Das Ring-Vollbild aktualisiert nur die sichtbare Anzeige. Die letzte brauchbare Live-Prognose überbrückt kurze Datenlücken. Nach Ablauf gilt der Fahrplan, falls verfügbar. Stations- und Fahrtdetails öffnen nach dem Aufwecken wieder an derselben Stelle, auch mit Ringen im Vollbild.",
   "wearReleaseNotes": [
-    "Die neue Update-Ansicht zeigt Zielversion, Downloadgröße und aufklappbare Neuerungen.",
-    "Ein Fortschrittsring zeigt den Download. Paketprüfung und Android-Bestätigung sind als eigene Schritte erkennbar.",
-    "Wenn die Installationsfreigabe fehlt, fragt foama-wien sie vor dem Download ab und setzt danach das Update fort."
+    "Aus PWA importieren und Ans Handy senden stehen gemeinsam unter Einstellungen → Favoriten.",
+    "Stationen, Routen und Pendler-Tafel wechseln ohne Abbruch eines laufenden Abfahrtsabrufs. Das Ring-Vollbild aktualisiert nur die sichtbare Anzeige.",
+    "Die letzte brauchbare Live-Prognose überbrückt kurze Datenlücken. Nach Ablauf gilt der Fahrplan, falls verfügbar.",
+    "Stations- und Fahrtdetails öffnen nach dem Aufwecken wieder an derselben Stelle, auch mit Ringen im Vollbild."
   ],
   "releaseNotes": [
     "Bahn- und Fernbusabfahrten übernehmen in den Stationskarten den gewählten Wiener-Linien-Stil.",

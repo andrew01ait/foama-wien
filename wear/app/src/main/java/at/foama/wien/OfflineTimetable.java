@@ -190,13 +190,20 @@ final class OfflineTimetable {
         List<Repo.Departure> departures(String stopId,long now)throws Exception {
             ArrayList<Repo.Departure> result=new ArrayList<>();LocalDate today=day(now);if(!valid(today))return result;
             JSONArray rows=rows(stopId);long horizon=Math.min(now+10800000L,expires-1);HashSet<String> seen=new HashSet<>();
+            String[] dateKeys=new String[3];long[] bases=new long[3];
+            for(int slot=0;slot<dateKeys.length;slot++){
+                LocalDate date=today.plusDays(slot-1);dateKeys[slot]=date.toString();
+                // GTFS service day starts at local noon minus twelve hours, including DST changes.
+                bases[slot]=date.atTime(12,0).atZone(ZONE).minusHours(12).toInstant().toEpochMilli();
+            }
+            Map<Integer,boolean[]> operating=new HashMap<>();
             for(int i=0;i<rows.length();i++){
                 JSONArray row=rows.getJSONArray(i);if(row.length()!=7)continue;int service=row.optInt(5,-1);JSONArray dates=services.optJSONArray(service),seconds=row.optJSONArray(6);if(dates==null||seconds==null)continue;
-                for(int shift=-1;shift<=1;shift++){
-                    LocalDate date=today.plusDays(shift);boolean runs=false;for(int j=0;j<dates.length();j++)if(date.toString().equals(dates.optString(j))){runs=true;break;}if(!runs)continue;
-                    // GTFS: service day starts at local noon minus twelve hours, including DST changes.
-                    long base=date.atTime(12,0).atZone(ZONE).minusHours(12).toInstant().toEpochMilli();int taken=0;
-                    for(int j=0;j<seconds.length();j++){
+                boolean[] runs=operating.computeIfAbsent(service,id->runningDates(dates,dateKeys));
+                for(int slot=0;slot<runs.length;slot++){
+                    if(!runs[slot])continue;
+                    long base=bases[slot];int taken=0;
+                    for(int j=firstDeparture(seconds,base,now);j<seconds.length();j++){
                         int second=seconds.optInt(j,-1);if(second<0||second>=172800)continue;long at=base+second*1000L;if(at<now)continue;if(at>horizon)break;
                         Repo.Departure departure=new Repo.Departure();departure.stopKey=stopId;departure.route=row.optString(0);departure.towards=row.optString(1);departure.mode=row.optString(2);departure.when=at;departure.scheduled=at;departure.offline=true;departure.quality="Fahrplan";
                         if(!departure.route.isEmpty()&&!departure.towards.isEmpty()&&seen.add(departure.key()))result.add(departure);if(++taken>=2)break;
@@ -204,6 +211,23 @@ final class OfflineTimetable {
                 }
             }
             result.sort(Comparator.comparingLong(d->d.when));return result;
+        }
+        private static boolean[] runningDates(JSONArray dates,String[] keys){
+            boolean[] runs=new boolean[keys.length];
+            for(int i=0;i<dates.length();i++){
+                String date=dates.optString(i);
+                for(int slot=0;slot<keys.length;slot++)if(date.equals(keys[slot]))runs[slot]=true;
+            }
+            return runs;
+        }
+        private static int firstDeparture(JSONArray seconds,long base,long now){
+            int start=0,end=seconds.length();
+            while(start<end){
+                int middle=(start+end)>>>1;
+                if(base+seconds.optInt(middle,-1)*1000L<now)start=middle+1;
+                else end=middle;
+            }
+            return start;
         }
     }
 }

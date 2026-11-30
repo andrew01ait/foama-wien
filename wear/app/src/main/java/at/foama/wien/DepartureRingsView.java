@@ -28,6 +28,7 @@ final class DepartureRingsView extends View {
     }
 
     void setMinutes(int[] minutes) {
+        if(java.util.Arrays.equals(this.minutes,minutes))return;
         this.minutes=minutes.clone();
         invalidate();
     }

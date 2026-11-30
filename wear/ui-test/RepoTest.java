@@ -19,6 +19,45 @@ public class RepoTest {
     @Test public void vehicleSpeedDisablesWalkingAssurance(){long now=System.currentTimeMillis();Location location=fix(48.2,16.3,5,now);location.setSpeed(10);repo.acceptLocation(location);assertTrue(repo.moving());assertFalse(repo.reliableLocation());}
     @Test public void liveAndScheduleQualityAndPartialCacheAreHonest()throws Exception {Repo.Stop a=station("Stephansplatz U"),b=station("Graben, Petersplatz");long now=System.currentTimeMillis();String ar=a.rbl.get(0),br=b.rbl.get(0);repo.mergeMonitor(payload(ar,now,true),Arrays.asList(a),Arrays.asList(ar),now);repo.mergeMonitor(payload(br,now,false),Arrays.asList(b),Arrays.asList(br),now);assertEquals(2,repo.departures.size());assertEquals("Live",repo.departures.get(0).quality);assertEquals("Fahrplan",repo.departures.get(1).quality);repo.mergeMonitor(new JSONObject("{\"data\":{\"monitors\":[]}}"),Arrays.asList(a),Arrays.asList(ar),now);assertEquals(1,repo.departures.size());assertEquals(b.id,repo.departures.get(0).stopKey);}
     @Test public void malformedApiDoesNotDeleteGoodCache()throws Exception {Repo.Stop s=station("Stephansplatz U");long now=System.currentTimeMillis();repo.mergeMonitor(payload(s.rbl.get(0),now,true),Arrays.asList(s),s.rbl,now);try{repo.mergeMonitor(new JSONObject("{}"),Arrays.asList(s),s.rbl,now);fail();}catch(java.io.IOException expected){}assertEquals(1,repo.departures.size());repo.lastError="HTTP 502";assertEquals("ÄLTER",repo.quality(repo.departures.get(0)));assertEquals("○ Ungewiss",repo.feasibility(s,repo.departures.get(0)));}
+    @Test public void freshPredictionSurvivesMissingRealtimeAndARequestErrorUntilItsOwnExpiry()throws Exception {
+        WatchTestEnvironment.withoutTimetable(repo);
+        Repo.Stop stop=station("Stephansplatz U");
+        String rbl=stop.rbl.get(0);
+        long now=System.currentTimeMillis(),observed=now-10_000,forecast=now+240_000;
+        JSONObject live=payload(rbl,now,true).put("foamaMonitorAt",java.time.Instant.ofEpochMilli(observed).toString());
+        live.getJSONObject("data").getJSONArray("monitors").getJSONObject(0).getJSONArray("lines").getJSONObject(0)
+            .getJSONObject("departures").getJSONArray("departure").getJSONObject(0).getJSONObject("departureTime")
+            .put("timeReal",java.time.Instant.ofEpochMilli(forecast).toString());
+        List<Repo.Stop> stops=Collections.singletonList(stop);
+        List<String> platform=Collections.singletonList(rbl);
+        repo.mergeMonitor(live,stops,platform,now);
+        repo.mergeMonitor(payload(rbl,now,false),stops,platform,now);
+        Repo.Departure kept=repo.connections(stop,"U1","Leopoldau",true,"metro").get(0).get(0);
+        assertEquals(forecast,kept.when);
+        assertEquals(observed,kept.fetchedAt);
+        assertEquals("LIVE",repo.quality(kept));
+        repo.lastError="HTTP 503";
+        assertSame(kept,repo.connections(stop,"U1","Leopoldau",true,"metro").get(0).get(0));
+        assertEquals("ÄLTER",repo.quality(kept));
+
+        kept.fetchedAt=System.currentTimeMillis()-WearPolicy.FRESH_MS-1000;
+        Repo.Departure fallback=repo.connections(stop,"U1","Leopoldau",true,"metro").get(0).get(0);
+        assertEquals(now+120_000,fallback.when);
+        assertEquals("FAHRPLAN",repo.quality(fallback));
+        assertFalse(repo.fresh(fallback));
+    }
+    @Test public void partialMonitorResponseLeavesTheOtherRequestedPlatformUntouched()throws Exception {
+        Repo.Stop a=station("Stephansplatz U"),b=station("Graben, Petersplatz");
+        long now=System.currentTimeMillis();
+        String ar=a.rbl.get(0),br=b.rbl.get(0);
+        List<Repo.Stop> stops=Arrays.asList(a,b);
+        repo.mergeMonitor(payload(br,now,true),stops,Collections.singletonList(br),now);
+        Repo.Departure unaffected=repo.departures.get(0);
+        repo.mergeMonitor(payload(ar,now+1,false),stops,Arrays.asList(ar,br),now+1);
+        assertEquals(2,repo.departures.size());
+        assertTrue(repo.departures.contains(unaffected));
+        assertEquals(now,unaffected.fetchedAt);
+    }
     @Test public void cachedApproachBoardsKeepTheirActualAgeAndCannotUndoANewerEmptyBoard()throws Exception{Repo.Stop s=station("Stephansplatz U");long now=System.currentTimeMillis(),source=now-5000;JSONObject body=payload(s.rbl.get(0),now,true).put("foamaMonitorAt",java.time.Instant.ofEpochMilli(source).toString());repo.mergeMonitor(body,Arrays.asList(s),s.rbl,now);assertEquals(source,repo.departures.get(0).fetchedAt);repo.mergeMonitor(body,Arrays.asList(s),s.rbl,now+4000);assertEquals(source,repo.departures.get(0).fetchedAt);JSONObject empty=new JSONObject("{data:{monitors:[]}}").put("foamaMonitorAt",java.time.Instant.ofEpochMilli(now).toString());repo.mergeMonitor(empty,Arrays.asList(s),s.rbl,now);assertTrue(repo.departures.isEmpty());repo.mergeMonitor(body,Arrays.asList(s),s.rbl,now+5000);assertTrue(repo.departures.isEmpty());}
     @Test public void favoritesAndDepartureCacheSurviveReloadButLocationDoesNot()throws Exception {Repo.Stop s=station("Stephansplatz U");repo.toggleFavorite(s,"U1","Leopoldau");repo.acceptLocation(fix(s.lat,s.lon,5,System.currentTimeMillis()));repo.mergeMonitor(payload(s.rbl.get(0),System.currentTimeMillis(),true),Arrays.asList(s),s.rbl,System.currentTimeMillis());repo.saveCache();Repo next=new Repo(RuntimeEnvironment.getApplication());assertEquals(1,next.favorites.size());assertEquals(1,next.departures.size());assertNull(next.currentLocation);}
     @Test public void distanceSortPreservesStoredOrder(){Repo.Stop a=station("Stephansplatz U"),b=station("Brunnengasse");repo.toggleFavorite(b,"","");repo.toggleFavorite(a,"","");repo.acceptLocation(fix(a.lat,a.lon,5,System.currentTimeMillis()));repo.prefs.edit().putBoolean("sortDistance",true).commit();assertEquals(a.id,repo.orderedFavorites().get(0).stopId);assertEquals(b.id,repo.favorites.get(0).stopId);}

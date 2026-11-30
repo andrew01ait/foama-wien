@@ -1,12 +1,20 @@
 # Uhr-App · Abfahrten zuerst
 
+## Navigation und Datenstand
+
+Beim Wechsel zwischen Stationen, Routen und Pendler-Tafel lässt die Uhr einen laufenden Abfahrtsabruf im Vordergrund fertiglaufen. Im Ring-Vollbild aktualisiert sie die Ringe und die Legende. Die Stationsliste darunter wird beim Schließen des Vollbilds aktualisiert.
+
+Beim Wiederöffnen zeigt die Uhr das Stations- oder Fahrtdetail an der letzten Leseposition, auch mit offenem Ring-Vollbild. Zurück beendet das Vollbild und führt dann aus dem Detail. Das Display folgt der Wear-OS-Einstellung. Wenn es ausgeht, pausieren Ortung und Abfragen.
+
+Bei einem kurzen Abruffehler bleibt eine noch brauchbare Prognose mit ihrem bestehenden Zeitstempel sichtbar und ist als „Älter“ gekennzeichnet. Eine reine Planzeit für dieselbe Fahrt verdrängt die bestätigte Prognose erst nach Ende ihrer Gültigkeit. Wiener Linien und Regionalverkehr prüfen dafür den bestehenden 90-Sekunden-Rahmen. Für Bahn-Prognosen gilt der bestehende 180-Sekunden-Rahmen. Abgelaufene Daten werden durch verfügbare Fahrplanzeiten ersetzt. Eindeutig gemeldete Bahn-Ausfälle haben Vorrang.
+
 ## Uhr-App aktualisieren
 
 **Einstellungen → App & Updates → Auf Update prüfen** zeigt an, ob eine neuere Version vorliegt. Ab Wear 0.14.1 befinden sich Zielversion, vorhandene Version und Downloadgröße oberhalb der Schaltfläche **Aktualisieren**. **Was ist neu?** öffnet die Neuerungen.
 
 Falls Android eine Installationsfreigabe für foama-wien braucht, öffnet die Uhr diese vor dem Download. Nach der Freigabe und zeitnaher Rückkehr startet der bereits bestätigte Download. Der Fortschrittsring zeigt Prozent und geladene Größe. Danach prüft die Uhr Größe, SHA-256, Paket, Version und Signatur. Android zeigt anschließend den Bestätigungsdialog. Abbrechen oder ein Fehlschlag erlaubt eine neue Suche.
 
-Der Wechsel auf 0.14.1 läuft noch über die Ansichten der auf der Uhr installierten Version. Die neuen Ansichten erscheinen ab 0.14.1.
+Die Update-Ansichten richten sich nach der auf der Uhr installierten Version. Ab 0.14.1 zeigt die Uhr den Fortschrittsring für Updates.
 
 ## Anzeige, Import und Störungen ab Wear 0.14.0
 
@@ -14,7 +22,7 @@ Unter **Einstellungen → Abfahrtsanzeige** sind Klassisch, Tafel und Ringe für
 
 Die Ringe sind 8 dp breit. Die Legende kennzeichnet jede Fahrt mit Live oder Fahrplan. Im Vollbild stehen diese Angaben in einer Zeile pro Ring. Die früheste Fahrt liegt innen.
 
-**Einstellungen → Aus PWA importieren** ist der gemeinsame Einstieg. „Alles importieren“ enthält Stationen und Linien, Routen und eine Pendler-Tafel. Die drei Arten sind einzeln wählbar. Eine Favoritendatei lässt sich dort öffnen. Den Export per QR findest du unter **Einstellungen → Favoriten → Ans Handy senden**.
+**Einstellungen → Favoriten → Aus PWA importieren** ist ab Wear 0.14.3 der gemeinsame Einstieg. „Alles importieren“ enthält Stationen und Linien, Routen und eine Pendler-Tafel. Die drei Arten sind einzeln wählbar. Eine Favoritendatei lässt sich dort öffnen. Den Export per QR findest du im selben Menü unter **Ans Handy senden**.
 
 **Einstellungen → Störungen** zeigt die aktuellen Meldungen der Wiener Linien mit deren Datenstand. Aufzüge und Rolltreppen lassen sich bei Bedarf aufklappen. Die Uhr fragt beim Öffnen und bei sichtbarer Liste ungefähr alle zwei Minuten ab. „Aktualisieren“ löst einen Abruf aus. Läuft der Abruf ins Leere, siehst du den Fehler und gegebenenfalls den letzten brauchbaren Stand. Zurück, Display aus und Hintergrund beenden die Anfrage. Push lässt sich in der Smartphone-PWA unter **Einstellungen → Störungsbenachrichtigungen** aktivieren. Die Uhr zeigt eigene Push-Schalter, sobald der Dienst direkte Uhrzustellung unterstützt.
 

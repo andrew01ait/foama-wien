@@ -72,12 +72,91 @@ public class MainActivityTest {
         assertNotNull(app.repo.currentLocation);assertNull(find(app.getWindow().getDecorView(),"Erneut versuchen"));controller.pause();assertTrue(locations.getLocationUpdateListeners().isEmpty());
     }
     @Test public void pausedActivityStopsTimersAndLocationCallbacks()throws Exception {controller.resume();shadowOf(Looper.getMainLooper()).idle();controller.pause();long before=app.repo.nextFetchElapsed;shadowOf(Looper.getMainLooper()).idleFor(65,TimeUnit.SECONDS);assertFalse(app.active);assertEquals(before,app.repo.nextFetchElapsed);android.location.LocationManager manager=(android.location.LocationManager)app.getSystemService(android.content.Context.LOCATION_SERVICE);assertTrue(shadowOf(manager).getLocationUpdateListeners().isEmpty());}
+    @Test public void stationDetailSurvivesDarkScreenAndColdReopenUntilBack() {
+        WatchTestEnvironment.offline();
+        addDeparture();
+        app.repo.saveCache();
+        app.changeView("fav");
+        app.openConnection(station(),"U1","Leopoldau","metro");
+        controller.resume();
+        shadowOf(Looper.getMainLooper()).idle();
+        layout();
+        ScrollView page=scroll(app.getWindow().getDecorView());
+        page.scrollTo(0,100);
+        int readingPosition=page.getScrollY();
+        assertTrue(readingPosition>0);
+        app.repo.cities.automatic="graz";
+        app.repo.cities.lastFixAt=System.currentTimeMillis()-100_000;
+
+        screenPower(android.content.Intent.ACTION_SCREEN_OFF);
+        assertFalse(app.active);
+        screenPower(android.content.Intent.ACTION_SCREEN_ON);
+        assertTrue(app.active);
+        assertEquals("wien",app.repo.cities.current());
+        assertEquals("detail",app.screen);
+        assertNotNull(text("Leopoldau"));
+        layout();
+        assertEquals(readingPosition,page.getScrollY());
+
+        controller.pause().stop().destroy();
+        controller=Robolectric.buildActivity(MainActivity.class).create().start().resume();
+        app=controller.get();
+        assertEquals("detail",app.screen);
+        assertEquals("fav",app.view);
+        assertNotNull(text("Leopoldau"));
+        swipe(350,180,40,180,false);
+        assertEquals("home",app.screen);
+        assertFalse(app.repo.prefs.contains("openStationDetail"));
+    }
+
+    @Test public void fullScreenRingsUpdateWithoutRebuildingAndReopenAfterScreenOff() throws Exception {
+        WatchTestEnvironment.offline();
+        app.repo.prefs.edit().putString(DepartureStyle.DETAIL_KEY,"rings").commit();
+        controller.stop().destroy();
+        controller=Robolectric.buildActivity(MainActivity.class).create().start().resume();
+        app=controller.get();
+        WatchTestEnvironment.withoutTimetable(app.repo);
+        addDeparture();
+        app.openConnection(station(),"","");
+        View face=app.getWindow().getDecorView().findViewWithTag("departure-rings-open");
+        assertNotNull(face);
+        assertTrue(face.performClick());
+        DepartureRingDialog original=(DepartureRingDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        app.renderContent();
+        assertSame(face,app.getWindow().getDecorView().findViewWithTag("departure-rings-open"));
+        assertTrue(original.isShowing());
+
+        screenPower(android.content.Intent.ACTION_SCREEN_OFF);
+        assertFalse(original.isShowing());
+        screenPower(android.content.Intent.ACTION_SCREEN_ON);
+        assertEquals("detail",app.screen);
+        DepartureRingDialog resumed=(DepartureRingDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertNotSame(original,resumed);
+        assertTrue(resumed.isShowing());
+
+        controller.pause().stop().destroy();
+        controller=Robolectric.buildActivity(MainActivity.class).create().start().resume();
+        app=controller.get();
+        assertEquals("detail",app.screen);
+        DepartureRingDialog restored=(DepartureRingDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertTrue(restored.isShowing());
+        app.navigateBack();
+        assertEquals("detail",app.screen);
+        assertFalse(restored.isShowing());
+        app.navigateBack();
+        assertEquals("home",app.screen);
+    }
+
+    private void screenPower(String action){
+        app.sendBroadcast(new android.content.Intent(action));
+        shadowOf(Looper.getMainLooper()).idle();
+    }
     @Test public void controlsRemainTouchSizedAtSmallRoundDisplay(){RuntimeEnvironment.setQualifiers("w192dp-h192dp-round");app.getWindow().getDecorView().measure(View.MeasureSpec.makeMeasureSpec(192,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(192,View.MeasureSpec.EXACTLY));for(String label:new String[]{"Nähe","Favoriten","Einstellungen","Standort aktivieren"}){View target="Einstellungen".equals(label)?WatchTestEnvironment.settingsEntry(app):text(label);while(!target.isClickable()&&target.getParent() instanceof View)target=(View)target.getParent();assertTrue(label,target.getMinimumHeight()/app.getResources().getDisplayMetrics().density>=48);}}
     private String page()throws Exception {java.lang.reflect.Field field=MainActivity.class.getDeclaredField("settingsSection");field.setAccessible(true);return app.screen+"|"+field.get(app);}
     private void swipe(float fromX,float fromY,float toX,float toY,boolean cancel){long now=android.os.SystemClock.uptimeMillis();MotionEvent down=MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,fromX,fromY,0),move=MotionEvent.obtain(now,now+100,MotionEvent.ACTION_MOVE,toX,toY,0),up=MotionEvent.obtain(now,now+200,cancel?MotionEvent.ACTION_CANCEL:MotionEvent.ACTION_UP,toX,toY,0);app.dispatchTouchEvent(down);app.dispatchTouchEvent(move);app.dispatchTouchEvent(up);down.recycle();move.recycle();up.recycle();}
     private void openMenuPath(String[] path){app.returnHome();click("Einstellungen");for(String label:path)click(label);}
     @Test public void leftSwipeMatchesBackButtonForEveryMenuLevel()throws Exception {
-        for(String[] path:new String[][]{{},{"Standort & Nähe"},{"Standort & Nähe","Suchradius"},{"Standort & Nähe","Verkehrsmittel"},{"Gehen & Reserve"},{"Favoriten"},{"App & Updates"},{"Störungen"},{"Abfahrtsanzeige"},{"Aus PWA importieren"}}){
+        for(String[] path:new String[][]{{},{"Standort & Nähe"},{"Standort & Nähe","Suchradius"},{"Standort & Nähe","Verkehrsmittel"},{"Gehen & Reserve"},{"Favoriten"},{"App & Updates"},{"Störungen"},{"Abfahrtsanzeige"},{"Favoriten","Aus PWA importieren"}}){
             openMenuPath(path);click("Zurück");String expected=page();openMenuPath(path);swipe(350,180,40,180,false);assertEquals(expected,page());assertFalse(app.isFinishing());
         }
         addDeparture();app.openConnection(station(),"U1","Leopoldau");swipe(350,180,40,180,false);assertEquals("home",app.screen);assertFalse(app.isFinishing());
@@ -230,7 +309,7 @@ public class MainActivityTest {
         RuntimeEnvironment.setQualifiers("w227dp-h227dp-round-xhdpi");controller.stop().destroy();controller=Robolectric.buildActivity(MainActivity.class).create().start();app=controller.get();WatchTestEnvironment.withoutTimetable(app.repo);addDeparture();android.location.Location nextPoint=new android.location.Location("test");nextPoint.setLatitude(station().lat);nextPoint.setLongitude(station().lon);nextPoint.setAccuracy(5);nextPoint.setTime(System.currentTimeMillis());app.repo.acceptLocation(nextPoint);app.renderContent();render(".local/wear-near-227.png",227);app.openConnection(station(),"U1","Leopoldau");render(".local/wear-detail-227.png",227);
         app.repo.toggleFavorite(station(),"U1","Leopoldau");app.changeView("fav");render(".local/wear-favorites-227.png",227);app.changeView("near");
         app.returnHome();click("Einstellungen");render(".local/wear-more-227.png",227);click("Standort & Nähe");render(".local/wear-location-227.png",227);click("Verkehrsmittel");render(".local/wear-modes-227.png",227);app.onBackPressed();app.onBackPressed();
-        click("Aus PWA importieren");render(".local/wear-0140-import-227.png",227);click("Zurück");
+        click("Favoriten");click("Aus PWA importieren");render(".local/wear-0140-import-227.png",227);click("Zurück");click("Zurück");
         click("Abfahrtsanzeige");render(".local/wear-0140-display-227.png",227);click("Zurück");
         click("Störungen");render(".local/wear-0140-alerts-227.png",227);click("Zurück");
         click("App & Updates");render(".local/wear-about-227.png",227);

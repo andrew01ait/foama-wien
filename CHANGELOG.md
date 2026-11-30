@@ -1,3 +1,11 @@
+## Wear 0.14.3 / Code 42 · Import unter Favoriten · 30.11.2026
+
+„Aus PWA importieren“ und „Ans Handy senden“ stehen gemeinsam unter „Einstellungen → Favoriten“. „Zurück“ aus der Importauswahl führt zu den Favoriteneinstellungen.
+
+## Wear 0.14.2 / Code 41 · Flüssigere Navigation und Rückkehr zum Detail · 30.11.2026
+
+Die Uhr lässt laufende Abfahrtsabrufe beim Wechsel zwischen Stationen, Routen und Pendler-Tafel fertiglaufen. Das Ring-Vollbild zeichnet nur die sichtbaren Ringe und ihre Legende neu. Kurz fehlende Live-Daten können eine bestätigte Prognose bis zu deren Ablauf weiter anzeigen. Eine geöffnete Haltestelle oder Fahrt kehrt beim Aufwecken und Wiederöffnen mit Scrollposition und Ring-Vollbild zurück.
+
 ## Wear 0.14.1 / Code 40 · Update-Ansichten für Runddisplays · 30.11.2026
 
 Die Uhr zeigt die verfügbare Version, die installierte Version und die Downloadgröße in einer eigenen Ansicht. Unter „Was ist neu?“ lassen sich die Neuerungen aufklappen. Beim Download zeigt ein Ring den Fortschritt. Die Uhr benennt die anschließende Paketprüfung und die Android-Bestätigung. Eine fehlende Installationsfreigabe wird vor dem Download angefragt. Bei der Rückkehr setzt die Uhr das gestartete Update nach der erteilten Freigabe fort.

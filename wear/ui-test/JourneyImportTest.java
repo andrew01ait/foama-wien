@@ -31,7 +31,7 @@ public class JourneyImportTest {
  }
  @Test public void settingsFileImportPreviewsBothFavoriteTypesAndReturnsToTheImportMenu()throws Exception{
   ActivityController<MainActivity> c=Robolectric.buildActivity(MainActivity.class).create().start();MainActivity app=c.get();try{
-   app.repo.nextFetchElapsed=Long.MAX_VALUE;app.repo.toggleFavorite(app.repo.stops.get(0),"KEEP","Kept");c.resume();click(app,"Einstellungen");click(app,"Aus PWA importieren");assertNotNull(find(app.getWindow().getDecorView(),"Aus PWA importieren"));assertNotNull(find(app.getWindow().getDecorView(),"Alles importieren"));click(app,"Datei importieren");app.navigateBack();assertNotNull(find(app.getWindow().getDecorView(),"Aus PWA importieren"));click(app,"Datei importieren");
+   app.repo.nextFetchElapsed=Long.MAX_VALUE;app.repo.toggleFavorite(app.repo.stops.get(0),"KEEP","Kept");c.resume();click(app,"Einstellungen");click(app,"Favoriten");click(app,"Aus PWA importieren");assertNotNull(find(app.getWindow().getDecorView(),"Aus PWA importieren"));assertNotNull(find(app.getWindow().getDecorView(),"Alles importieren"));click(app,"Datei importieren");app.navigateBack();assertNotNull(find(app.getWindow().getDecorView(),"Aus PWA importieren"));click(app,"Datei importieren");
    Uri uri=Uri.parse("content://files/foama-favorites.json");org.robolectric.Shadows.shadowOf(app.getContentResolver()).registerInputStream(uri,new ByteArrayInputStream(value().toString().getBytes(StandardCharsets.UTF_8)));app.onActivityResult(MainActivity.IMPORT_FILE,Activity.RESULT_OK,new Intent().setData(uri));completeIo(app,"fileRequest");
    assertNotNull(find(app.getWindow().getDecorView(),"Haltestellen & Linien"));assertNotNull(find(app.getWindow().getDecorView(),"Routen"));assertEquals(1,app.repo.favorites.size());assertEquals(0,app.repo.journeys.all().length());click(app,"Favoriten übernehmen");assertEquals("more",app.screen);assertNotNull(find(app.getWindow().getDecorView(),"Aus PWA importieren"));assertNotNull(find(app.getWindow().getDecorView(),"1 Station/Linie und 1 Route übernommen."));assertEquals(2,app.repo.favorites.size());assertEquals("KEEP",app.repo.favorites.get(0).route);assertEquals(1,app.repo.journeys.all().length());
    Repo restarted=new Repo(app);assertEquals(2,restarted.favorites.size());assertEquals(1,restarted.journeys.all().length());app.navigateBack();assertNotNull(find(app.getWindow().getDecorView(),"Aus PWA importieren"));assertFalse(app.isFinishing());c.pause();
@@ -60,7 +60,7 @@ public class JourneyImportTest {
      } catch(Exception error){throw new AssertionError(error);}
     }
    };
-   click(app,"Einstellungen");click(app,"Aus PWA importieren");click(app,"Alles importieren");
+   click(app,"Einstellungen");click(app,"Favoriten");click(app,"Aus PWA importieren");click(app,"Alles importieren");
    completeIo(app,"transferRequest");
    click(app,"Übernahme prüfen");completeIo(app,"transferRequest");
    assertEquals(1,app.repo.favorites.size());assertEquals(0,app.repo.journeys.all().length());assertNull(app.repo.commuterBoard);
@@ -80,7 +80,7 @@ public class JourneyImportTest {
   try {
    app.repo.nextFetchElapsed=Long.MAX_VALUE;c.resume();
    app.transferConnectionFactory=url->new Fake(url,"{\"expiresAt\":"+(System.currentTimeMillis()+600000)+",\"status\":\"waiting\"}");
-   click(app,"Einstellungen");click(app,"Aus PWA importieren");
+   click(app,"Einstellungen");click(app,"Favoriten");click(app,"Aus PWA importieren");
    String[] labels={"Stationen & Linien","Routen","Pendler-Tafel"};
    TransferManager.ImportMode[] modes={TransferManager.ImportMode.STATIONS,TransferManager.ImportMode.ROUTES,TransferManager.ImportMode.COMMUTER};
    for(int i=0;i<labels.length;i++){

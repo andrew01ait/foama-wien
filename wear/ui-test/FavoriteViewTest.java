@@ -24,12 +24,14 @@ public class FavoriteViewTest {
     private void click(String label){View target=text(label);while(!target.isClickable()&&target.getParent() instanceof View)target=(View)target.getParent();assertTrue(target.performClick());}
     @SuppressWarnings("unchecked") private List<Repo.Stop> targets()throws Exception{java.lang.reflect.Method m=MainActivity.class.getDeclaredMethod("targets");m.setAccessible(true);return (List<Repo.Stop>)m.invoke(app);}
     private Repo.Stop station(){for(Repo.Stop s:app.repo.stops)if(s.name.equals("Stephansplatz U"))return s;throw new AssertionError();}
-    @Test public void switchingSeparatesCollectionsAndCancelsOldRequestsWithoutResettingFetchBudget()throws Exception{
+    @Test public void switchingSeparatesCollectionsAndKeepsTheRequestAndFetchBudget()throws Exception{
         JSONObject route=route();app.repo.journeys.merge(new JSONArray().put(route));app.repo.toggleFavorite(station(),"U1","Leopoldau");app.changeView("fav");
         assertTrue(text("Routen").isSelected());assertNotNull(text("Arbeitsweg"));assertNull(find(app.getWindow().getDecorView(),station().name));
         Repo.Stop first=app.repo.findStop(JourneyStore.boardings(route).get(0).getJSONObject("from").getString("stopId"));assertEquals(Collections.singletonList(first),targets());
         java.lang.reflect.Field field=MainActivity.class.getDeclaredField("requests");field.setAccessible(true);RequestScope old=(RequestScope)field.get(app);app.repo.nextFetchElapsed=Long.MAX_VALUE;
-        click("Stationen");assertTrue(old.isCancelled());assertTrue(text("Stationen").isSelected());assertNotNull(text("Meine Stationen"));assertNotNull(text(station().name));assertNull(find(app.getWindow().getDecorView(),"Arbeitsweg"));assertEquals(Collections.singletonList(station()),targets());assertEquals(Long.MAX_VALUE,app.repo.nextFetchElapsed);
+        click("Stationen");assertSame(old,field.get(app));assertFalse(old.isCancelled());assertTrue(text("Stationen").isSelected());assertNotNull(text("Meine Stationen"));assertNotNull(text(station().name));assertNull(find(app.getWindow().getDecorView(),"Arbeitsweg"));assertEquals(Collections.singletonList(station()),targets());assertEquals(Long.MAX_VALUE,app.repo.nextFetchElapsed);
+        click("Pendler");assertSame(old,field.get(app));assertFalse(old.isCancelled());assertTrue(text("Pendler").isSelected());
+        click("Stationen");assertSame(old,field.get(app));
         app.openConnection(station(),"U1","Leopoldau");app.navigateBack();assertTrue(text("Stationen").isSelected());assertEquals(1,app.repo.favorites.size());assertEquals(1,app.repo.journeys.all().length());
     }
     @Test public void chosenSectionSurvivesRefreshTabChangeAndActivityRestart()throws Exception{

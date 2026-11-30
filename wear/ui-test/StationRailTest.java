@@ -74,6 +74,13 @@ public class StationRailTest {
         assertEquals("4",live.platform);
         assertTrue(RailBoards.fresh(live,NOW));
         assertEquals(planned.when,sameTrip(planned,NOW,false).when);
+        JSONObject scheduleOnly=new JSONObject(update.toString()).put("source","gtfs");
+        scheduleOnly.remove("realtime");
+        scheduleOnly.remove("fetchedAt");
+        repo.railBoards.accept(query,new JSONObject().put("station",rail.id).put("checkedAt",NOW+60_000)
+            .put("validUntil","20261212").put("departures",new JSONArray().put(scheduleOnly)));
+        assertEquals(planned.when+120_000,sameTrip(planned,NOW+60_000,true).when);
+        assertEquals(NOW,sameTrip(planned,NOW+60_000,true).fetchedAt);
         assertTrue(sameTrip(planned,NOW+181_000,true).offline);
         repo.railBoards.accept(query,new JSONObject().put("station",rail.id).put("departures",new JSONArray().put(update.put("cancelled",true))));
         assertTrue(sameTrip(planned,NOW,true).cancelled);

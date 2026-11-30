@@ -80,6 +80,8 @@ public final class MainActivity extends Activity {
     private String favoriteView="";
     private DepartureStyle commuterStyle=DepartureStyle.CLASSIC,detailStyle=DepartureStyle.CLASSIC;
     private DepartureRingDialog ringDialog;
+    private boolean ringFullscreen;
+    private static final String OPEN_DETAIL_KEY="openStationDetail";
     private List<Repo.Departure> monitorRows=Collections.emptyList();
     volatile boolean active=false;
     private volatile boolean fetching=false;
@@ -104,6 +106,7 @@ public final class MainActivity extends Activity {
     private long alertsAttempt=-1;
     private final Runnable viewportRefresh=()->refresh();
     private final Runnable gatedRefresh=()->refresh();
+    private final Runnable drawDepartures=()->{if(active&&!isFinishing())renderContent();};
     private final BroadcastReceiver screenState=new BroadcastReceiver(){public void onReceive(Context c,Intent intent){if(Intent.ACTION_SCREEN_OFF.equals(intent.getAction()))stopForegroundWork();else if(Intent.ACTION_SCREEN_ON.equals(intent.getAction()))startForegroundWork();}};
     private final Runnable departureTicker=new Runnable(){public void run(){
         if(!active)return;
@@ -125,15 +128,18 @@ public final class MainActivity extends Activity {
             if(content!=null&&screen.equals("more")&&(settingsSection.isEmpty()||settingsSection.startsWith("push")))refreshMore();
             else if(content!=null&&screen.equals("alerts"))renderContent();
         });repo.onFavoritesChanged=push::favoritesChanged;
+        boolean fromShortcut=getIntent().hasExtra("foama_shortcut")||getIntent().hasExtra("foama_stop");
         if(getIntent().getBooleanExtra("foama_alerts",false)){screen="alerts";dataPausedForAlerts=true;getIntent().removeExtra("foama_alerts");}
         Updater.clearDownloadCache(this);applyShortcut(getIntent());
+        if(screen.equals("home")&&!fromShortcut)restoreStationDetail();
         IntentFilter screenFilter=new IntentFilter();screenFilter.addAction(Intent.ACTION_SCREEN_OFF);screenFilter.addAction(Intent.ACTION_SCREEN_ON);
         if(Build.VERSION.SDK_INT>=33)registerReceiver(screenState,screenFilter,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(screenState,screenFilter);
         Updater.observeInstallStatus(installStatus);
         if(Build.VERSION.SDK_INT>=33)backRegistration=Api33Back.register(this);
         watchLocation=new WatchLocation((LocationManager)getSystemService(LOCATION_SERVICE),handler,getMainExecutor(),new WatchLocation.Callback(){
             public boolean onFix(Location fix){
-                if(!active)return false;String beforeCity=repo.cities.current();Location before=repo.currentLocation;boolean changed=repo.acceptLocation(fix);if(!beforeCity.equals(repo.cities.current())){resetDepartureScope();if(screen.equals("detail")&&!detailFromJourney){screen="home";detailStop=null;}renderLayout();}
+                if(!active)return false;String beforeCity=repo.cities.current();Location before=repo.currentLocation;boolean changed=repo.acceptLocation(fix);
+                if(!beforeCity.equals(repo.cities.current()))resetDepartureScope();
                 if(repo.currentLocation==before)return false;
                 updateLocationUi();if(changed)refresh();return true;
             }
@@ -147,18 +153,22 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){super.onResume();resumed=true;startForegroundWork();}
     private void startForegroundWork(){
         PowerManager power=(PowerManager)getSystemService(POWER_SERVICE);if(!resumed||active||(power!=null&&!power.isInteractive()))return;
-        active=true;if(renderedPage.startsWith("transfer|")&&!screen.equals("transfer"))renderLayout();String previousCity=repo.cities.current();repo.ensureCityPosition();if(!previousCity.equals(repo.cities.current())&&screen.equals("detail")&&!detailFromJourney){screen="home";detailStop=null;renderLayout();}
+        active=true;if(renderedPage.startsWith("transfer|")&&!screen.equals("transfer"))renderLayout();repo.ensureCityPosition();
         requests=new RequestScope();push.resume();batteryRegistered=true;Intent battery=registerReceiver(batteryReceiver,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));readBattery(battery);if(locationScreen())startLocation(false);
         if(screen.equals("more")){refreshMore();if(settingsSection.isEmpty())push.checkAvailability();}
-        handler.removeCallbacks(departureTicker);handler.removeCallbacks(renderTicker);handler.post(departureTicker);handler.post(renderTicker);consumePendingFile();
+        handler.removeCallbacks(departureTicker);handler.removeCallbacks(renderTicker);
+        handler.post(departureTicker);handler.postDelayed(renderTicker,powerSaver.renderInterval());consumePendingFile();
         resumeUpdateAfterPermission();
+        if(screen.equals("home")||screen.equals("detail"))renderContent();
+        if(ringFullscreen&&ringDialog==null)showFullScreenRings();
     }
     private void stopForegroundWork(){stopForegroundWork(true);}
     private void stopForegroundWork(boolean stopUpdate){
-        if(ringDialog!=null)ringDialog.dismiss();
+        if(active)rememberStationDetail(scrollRestoreY>=0?scrollRestoreY:scroll.getScrollY());
+        suspendRingWindow();
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if(batteryRegistered){unregisterReceiver(batteryReceiver);batteryRegistered=false;}
-        boolean wasActive=active;active=false;handler.removeCallbacks(departureTicker);handler.removeCallbacks(renderTicker);handler.removeCallbacks(viewportRefresh);handler.removeCallbacks(gatedRefresh);stopRailRequest();stopAlertsRequest();stopLocation();requests.cancel();if(push!=null)push.pause();
+        boolean wasActive=active;active=false;handler.removeCallbacks(departureTicker);handler.removeCallbacks(renderTicker);handler.removeCallbacks(viewportRefresh);handler.removeCallbacks(gatedRefresh);handler.removeCallbacks(drawDepartures);stopRailRequest();stopAlertsRequest();stopLocation();requests.cancel();if(push!=null)push.pause();
         if(timetableScope!=null)timetableScope.cancel();if(timetableRequest!=null)timetableRequest.cancel(true);timetableRequest=null;timetableScope=null;timetableManual=false;
         if(departureRequest!=null)departureRequest.cancel(true);fetching=false;
         if(stopUpdate&&(updating||updateDialog!=null))finishUpdate("Update angehalten.","",false);
@@ -329,21 +339,35 @@ public final class MainActivity extends Activity {
         return route.toUpperCase(Locale.ROOT).replaceAll("\\s+","");
     }
 
-    private List<Repo.Departure> ringCandidates(Collection<Repo.Departure> rows,boolean distinctLines) {
-        Map<String,Repo.Departure> unique = new LinkedHashMap<>();
-        rows.stream().filter(row -> !row.cancelled&&!repo.quality(row).equals("ÄLTER"))
-            .sorted(Comparator.comparingLong(row -> row.when))
-            .forEach(row -> unique.putIfAbsent(distinctLines?ringLine(row.route):row.key(),row));
-        return new ArrayList<>(unique.values()).subList(0,Math.min(unique.size(),DepartureRingsView.COLORS.length));
+    private List<Repo.Departure> ringCandidates(List<Repo.Departure> sortedRows,boolean distinctLines) {
+        List<Repo.Departure> rings=new ArrayList<>(DepartureRingsView.COLORS.length);
+        Set<String> seen=new HashSet<>();
+        long now=System.currentTimeMillis();
+        for(Repo.Departure row:sortedRows){
+            if(row.cancelled||row.when<now||!row.offline&&!repo.sourceRecent(row,now))continue;
+            if(seen.add(distinctLines?ringLine(row.route):row.key()))rings.add(row);
+            if(rings.size()==DepartureRingsView.COLORS.length)break;
+        }
+        return rings;
     }
 
     private List<Repo.Departure> stationRingCandidates(Repo.Stop station,List<Repo.Departure> stationRows) {
         if(detailStyle!=DepartureStyle.RINGS)return Collections.emptyList();
         if(!detailFromStationFavorites)return ringCandidates(stationRows,false);
-        List<Repo.Favorite> saved=repo.favoriteGroups().getOrDefault(station.id,Collections.emptyList());
+        List<Repo.Favorite> saved=repo.favoritesAt(station);
         boolean distinctLines=saved.stream().noneMatch(favorite -> favorite.route.isEmpty()) &&
             saved.stream().map(favorite -> ringLine(favorite.route)).distinct().limit(2).count()>1;
         return ringCandidates(repo.stationDepartures(station,true,saved),distinctLines);
+    }
+
+    private void updateFullScreenDepartures(){
+        if(showingCommuter()){
+            monitorRows=repo.commuterBoard==null?Collections.emptyList():ringCandidates(repo.commuterBoard.departures(repo),false);
+        }else if(screen.equals("detail")&&detailStop!=null){
+            Repo.Stop station=repo.railBoards.representative(detailStop);
+            monitorRows=stationRingCandidates(station,detailRingRows(station,detailGroups()));
+        }
+        ringDialog.update(monitorRows,repo);
     }
 
     private void ringLegend(LinearLayout parent,Repo.Departure row,int index,boolean showBoarding,Repo.Stop parentStation) {
@@ -399,7 +423,7 @@ public final class MainActivity extends Activity {
         TextView count=text(minutes[0]+"′",minutes[0]>99?17:minutes[0]>9?21:27,WHITE,true);
         count.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         face.addView(count,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
-        ringAction(face,rows);
+        ringAction(face,minutes[0]);
         LinearLayout.LayoutParams faceSize=new LinearLayout.LayoutParams(size,size);
         faceSize.gravity=Gravity.CENTER_HORIZONTAL;
         panel.addView(face,faceSize);
@@ -407,16 +431,33 @@ public final class MainActivity extends Activity {
         for (int i=0;i<rows.size();i++) ringLegend(panel,rows.get(i),i,showBoarding,parentStation);
     }
 
-    private void ringAction(FrameLayout face,List<Repo.Departure> rows) {
+    private void ringAction(FrameLayout face,int minutes) {
         face.setTag("departure-rings-open");
-        actionable(face,repo.countdown(rows.get(0))+" Minuten. Abfahrtsringe im Vollbild öffnen",() -> {
+        actionable(face,minutes+" Minuten. Abfahrtsringe im Vollbild öffnen",() -> {
             if(ringDialog!=null) return;
-            DepartureRingDialog dialog=new DepartureRingDialog(this);
-            dialog.setOnDismissListener(closed -> {if(ringDialog==dialog)ringDialog=null;});
-            dialog.update(rows,repo);
-            ringDialog=dialog;
-            dialog.show();
+            ringFullscreen=true;
+            rememberStationDetail(scroll.getScrollY());
+            showFullScreenRings();
         });
+    }
+
+    private void showFullScreenRings(){
+        DepartureRingDialog dialog=new DepartureRingDialog(this);
+        ringDialog=dialog;
+        dialog.setOnDismissListener(closed->{
+            if(ringDialog!=dialog)return;
+            ringDialog=null;ringFullscreen=false;
+            rememberStationDetail(scroll.getScrollY());
+            renderContent();
+        });
+        dialog.update(monitorRows,repo);
+        dialog.show();
+    }
+
+    private void suspendRingWindow(){
+        DepartureRingDialog window=ringDialog;
+        ringDialog=null;
+        if(window!=null)window.dismiss();
     }
 
     private void addDetailCountdown(Repo.Departure departure,String value) {
@@ -492,8 +533,13 @@ public final class MainActivity extends Activity {
     }
     private void renderLayout(){
         String next=pageKey();
+        if(ringFullscreen&&!renderedPage.isEmpty()&&!renderedPage.equals(next)){
+            ringFullscreen=false;
+            suspendRingWindow();
+        }
         if(scroll!=null&&!renderedPage.isEmpty())readingPositions.put(renderedPage,scroll.getScrollY());
         pendingReadingPosition=readingPositions.getOrDefault(next,0);renderedPage=next;
+        rememberStationDetail(pendingReadingPosition);
         openingPage=true;scrollRevision++;
         root.removeAllViews();
         int width=Math.round(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density);
@@ -519,6 +565,52 @@ public final class MainActivity extends Activity {
         restoreScroll(pendingReadingPosition);
     }
     private String pageKey(){return screen+"|"+(screen.equals("home")?view+"|"+favoriteView:screen.equals("detail")||screen.equals("approach")?(detailStop==null?"":detailStop.id)+"|"+detailRoute+"|"+detailTowards:screen.equals("journey")?journeyId+"|"+journeyVariant+"|"+journeyBoarding:screen.equals("more")?settingsSection:"");}
+
+    private void rememberStationDetail(int scrollY){
+        if(!screen.equals("detail")||detailStop==null){
+            if(!screen.equals("approach")&&repo.prefs.contains(OPEN_DETAIL_KEY))repo.prefs.edit().remove(OPEN_DETAIL_KEY).apply();
+            return;
+        }
+        try{
+            JSONObject detail=new JSONObject().put("stop",detailStop.id).put("route",detailRoute)
+                .put("towards",detailTowards).put("mode",detailMode).put("rings",ringFullscreen)
+                .put("stationFavorites",detailFromStationFavorites).put("scroll",Math.max(0,scrollY));
+            if(detailParentStation!=null)detail.put("parent",detailParentStation.id);
+            if(detailFromJourney)detail.put("journey",journeyId).put("variant",journeyVariant).put("boarding",journeyBoarding);
+            if(selectedTrip!=null)detail.put("trip",new JSONObject().put("when",selectedTrip.when)
+                .put("scheduled",selectedTrip.scheduled).put("service",selectedTrip.trainService).put("rbl",selectedTrip.rbl));
+            repo.prefs.edit().putString(OPEN_DETAIL_KEY,detail.toString()).apply();
+        }catch(JSONException ignored){}
+    }
+
+    private void restoreStationDetail(){
+        String stored=repo.prefs.getString(OPEN_DETAIL_KEY,"");
+        if(stored.isEmpty()||stored.length()>4096)return;
+        try{
+            JSONObject detail=new JSONObject(stored);
+            Repo.Stop stop=repo.findStop(detail.optString("stop"));
+            if(stop==null)return;
+            detailStop=stop;screen="detail";
+            detailRoute=JourneyStore.text(detail.opt("route"),40);
+            detailTowards=JourneyStore.text(detail.opt("towards"),160);
+            detailMode=JourneyStore.text(detail.opt("mode"),12);
+            detailParentStation=repo.findStop(detail.optString("parent"));
+            detailFromStationFavorites=detail.optBoolean("stationFavorites");
+            journeyId=JourneyStore.text(detail.opt("journey"),80);
+            detailFromJourney=!journeyId.isEmpty()&&repo.journeys.get(journeyId)!=null;
+            journeyVariant=Math.max(0,Math.min(15,detail.optInt("variant")));
+            journeyBoarding=Math.max(0,Math.min(31,detail.optInt("boarding")));
+            JSONObject trip=detail.optJSONObject("trip");
+            if(trip!=null&&trip.optLong("when")>0){
+                selectedTrip=new Repo.Departure();
+                selectedTrip.when=trip.optLong("when");selectedTrip.scheduled=trip.optLong("scheduled");
+                selectedTrip.trainService=JourneyStore.text(trip.opt("service"),40);
+                selectedTrip.rbl=JourneyStore.text(trip.opt("rbl"),12);
+            }
+            ringFullscreen=detailStyle==DepartureStyle.RINGS&&detail.optBoolean("rings");
+            readingPositions.put(pageKey(),Math.max(0,Math.min(100000,detail.optInt("scroll"))));
+        }catch(JSONException ignored){}
+    }
     void changeView(String name) {
         boolean resumeLocation = showingCommuter();
         if (!screen.equals("home") || !view.equals(name)) resetDepartureScope();
@@ -536,7 +628,6 @@ public final class MainActivity extends Activity {
         boolean hadCommuter = showingCommuter();
         favoriteView=name;
         repo.prefs.edit().putString("favoriteView",name).apply();
-        resetDepartureScope();
         if (showingCommuter()) stopLocation();
         else if (hadCommuter && active) startLocation(false);
         renderLayout();refresh();
@@ -603,7 +694,15 @@ public final class MainActivity extends Activity {
         repo.prefs.edit().putString("favoriteView","routes").apply();
         changeView("fav");
     }
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if(intent.getBooleanExtra("foama_alerts",false)){permissionUpdate=null;cancelUpdate();getIntent().removeExtra("foama_alerts");openAlerts(null);}else{applyShortcut(intent);if(!onUpdatePage()){permissionUpdate=null;cancelUpdate();}if(!screen.equals("alerts"))stopAlertsRequest();renderLayout();refresh();}}
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);setIntent(intent);
+        if(intent.getBooleanExtra("foama_alerts",false)){
+            permissionUpdate=null;cancelUpdate();intent.removeExtra("foama_alerts");openAlerts(null);
+        }else if(intent.hasExtra("foama_shortcut")||intent.hasExtra("foama_stop")){
+            applyShortcut(intent);permissionUpdate=null;cancelUpdate();stopAlertsRequest();
+            renderLayout();refresh();
+        }
+    }
     private void applyShortcut(Intent intent){
         String shortcut=intent.getStringExtra("foama_shortcut");if(shortcut!=null){screen="home";view=shortcut.equals("fav")?"fav":"near";intent.removeExtra("foama_shortcut");}
         Repo.Stop stop=repo.findStop(intent.getStringExtra("foama_stop"));if(stop!=null){screen="detail";detailStop=stop;detailRoute=intent.getStringExtra("foama_route");if(detailRoute==null)detailRoute="";detailTowards="";detailMode="";selectedTrip=null;detailParentStation=null;detailFromJourney=detailFromStationFavorites=false;intent.removeExtra("foama_stop");}
@@ -721,7 +820,7 @@ public final class MainActivity extends Activity {
             finally { runOnUiThread(() -> {
                 if (railScope != scope || scope.isCancelled()) return;
                 railScope = null;railRequest = null;railQuery = null;
-                if (active && !isFinishing()) renderContent();
+                if (active && !isFinishing()) queueDepartureRender();
             }); }
         });
     }
@@ -730,17 +829,32 @@ public final class MainActivity extends Activity {
         handler.removeCallbacks(gatedRefresh);
         refreshRail();
         if(!active||fetching||screen.equals("more")||screen.equals("transfer")||screen.equals("file-import")||screen.equals("alerts"))return;
-        if(!OfflineTimetable.online(this)){renderContent();return;}
+        if(!OfflineTimetable.online(this))return;
         repo.syncDepartureCity();long readyAt=repo.nextFetchElapsed;
         if(powerSaver.active&&lastDepartureAttempt>=0)readyAt=Math.max(readyAt,lastDepartureAttempt+powerSaver.departureInterval());
         long wait=readyAt-SystemClock.elapsedRealtime();if(wait>0){handler.postDelayed(gatedRefresh,wait);return;}
         if(screen.equals("approach")&&(approach==null||approach.optBoolean("available")||approach.optBoolean("retryable"))){refreshApproach();return;}
         List<Repo.Stop> stops=new ArrayList<>(targets());Set<String> visible=StationViewport.visible(content,scroll,dp(8));List<Repo.Stop> regional=repo.regionalRequestStops(stops,visible);List<String> ids=repo.requestIds(stops,view.equals("fav")||screen.equals("detail")||screen.equals("journey")||screen.equals("journey-options"),visible);if(ids.isEmpty()&&regional.isEmpty())return;
-        RequestScope session=requests;fetching=true;lastDepartureAttempt=SystemClock.elapsedRealtime();renderContent();departureRequest=network.submit(()->{
-            try{if(!session.isCancelled())repo.fetchDepartures(stops,ids,regional,session);}catch(Exception ignored){}finally{runOnUiThread(()->{if(requests==session&&!session.isCancelled()){fetching=false;if(active&&!isFinishing())renderContent();}});}
+        RequestScope session=requests;fetching=true;lastDepartureAttempt=SystemClock.elapsedRealtime();departureRequest=network.submit(()->{
+            try{if(!session.isCancelled())repo.fetchDepartures(stops,ids,regional,session);}catch(Exception ignored){}finally{runOnUiThread(()->{
+                if(requests==session&&!session.isCancelled()){
+                    fetching=false;
+                    if(active&&!isFinishing()){
+                        queueDepartureRender();
+                        refresh();
+                    }
+                }
+            });}
         });
     }
+    private void queueDepartureRender(){handler.removeCallbacks(drawDepartures);handler.post(drawDepartures);}
+
     void renderContent(){
+        handler.removeCallbacks(drawDepartures);
+        if(ringDialog!=null&&ringDialog.isShowing()){
+            updateFullScreenDepartures();
+            return;
+        }
         repo.expireMemoryLocation();
         monitorRows=Collections.emptyList();
         boolean offline=!OfflineTimetable.online(this);
@@ -764,7 +878,6 @@ public final class MainActivity extends Activity {
         if (screen.equals("detail") && !detailRoute.isEmpty() && !detailTowards.isEmpty()) status.setVisibility(View.GONE);
         if(screen.equals("home")){if(view.equals("fav"))favoriteSwitcher();else transportShortcut();if(powerSaver.percent>=0&&powerSaver.percent<20&&!powerSaver.enabled)fullButton(content,"Akku sparen?",()->{screen="more";section("battery");renderLayout();});}
         if(screen.equals("approach"))renderApproach();else if(screen.equals("alerts"))renderAlerts();else if(screen.equals("journey-options"))renderJourneyOptions();else if(screen.equals("journey"))renderJourney();else if(screen.equals("detail"))renderDetail();else if(view.equals("fav"))renderFavorites();else renderNear();
-        if(ringDialog!=null)ringDialog.update(monitorRows,repo);
         restoreScroll(openingPage?pendingReadingPosition:y);
         if (active) scroll.post(this::refreshRail);
     }
@@ -1002,17 +1115,28 @@ public final class MainActivity extends Activity {
         if(JourneyStore.variantCount(repo.journeys.get(journeyId))>1){space(content,6);fullButton(content,"Alternative Wege ("+(JourneyStore.variantCount(repo.journeys.get(journeyId))-1)+")",()->{resetDepartureScope();screen="journey-options";renderLayout();refresh();});}space(content,8);centered(content,"Ziel: "+journey.optJSONObject("to").optString("name"),12,WHITE,true);space(content,7);centered(content,"Linienzeiten sind keine bestätigte Fahrt oder Anschlusszusage. Route bei Änderungen in der PWA neu planen.",12,MUTED,false);space(content,8);
         fullButton(content,"Route entfernen","danger",()->new AlertDialog.Builder(this).setTitle("Route entfernen?").setMessage("Nur auf dieser Uhr. Die Route auf deinem Handy bleibt erhalten.").setNegativeButton("Behalten",null).setPositiveButton("Entfernen",(dialog,which)->{repo.journeys.remove(journeyId);push.favoritesChanged();returnHome();}).show());fullButton(content,"Zurück","quiet",this::navigateBack);
     }
+    private List<List<Repo.Departure>> detailGroups(){
+        if(detailRoute.isEmpty())return Collections.emptyList();
+        List<List<Repo.Departure>> groups=repo.connections(detailStop,detailRoute,detailFromJourney?"":detailTowards,true,detailMode);
+        if(detailFromJourney&&!detailTowards.isEmpty())groups.removeIf(group->group.isEmpty()||!JourneyStore.directionMatches(detailTowards,group.get(0).towards));
+        return groups;
+    }
+
+    private List<Repo.Departure> detailRingRows(Repo.Stop station,List<List<Repo.Departure>> groups){
+        if(detailRoute.isEmpty()||!detailTowards.isEmpty()&&stationMonitorActive())return repo.stationDepartures(station,true,null);
+        if(!detailTowards.isEmpty())return groups.isEmpty()?Collections.emptyList():groups.get(0);
+        return groups.stream().flatMap(List::stream).sorted(Comparator.comparingLong(d->d.when)).collect(java.util.stream.Collectors.toList());
+    }
+
     private void renderDetail(){
         if(detailStop==null){screen="home";renderLayout();return;}
-        Repo.Stop s=detailStop;List<List<Repo.Departure>> groups=repo.connections(s,detailRoute,detailFromJourney?"":detailTowards,true,detailMode);
-        if(detailFromJourney&&!detailTowards.isEmpty())groups.removeIf(group->group.isEmpty()||!JourneyStore.directionMatches(detailTowards,group.get(0).towards));
+        Repo.Stop s=detailStop;List<List<Repo.Departure>> groups=detailGroups();
         if(detailFromJourney&&!detailTowards.isEmpty()&&!groups.isEmpty())detailTowards=groups.get(0).get(0).towards;
         if(detailRoute.isEmpty()||detailTowards.isEmpty()){
             Repo.Stop station = repo.railBoards.representative(s);
             centered(content,station.name,17,WHITE,true);
             space(content,8);
-            List<Repo.Departure> rows = detailRoute.isEmpty() ? repo.stationDepartures(station,true,null)
-                : groups.stream().flatMap(List::stream).sorted(Comparator.comparingLong(d -> d.when)).collect(java.util.stream.Collectors.toList());
+            List<Repo.Departure> rows=detailRingRows(station,groups);
             List<Repo.Departure> rings=stationRingCandidates(station,rows);
             renderRings(rings,false,station);
             if(!rings.isEmpty()){
@@ -1024,7 +1148,7 @@ public final class MainActivity extends Activity {
             LinearLayout panel = card(content);
             panel.setVisibility(rows.isEmpty()?View.GONE:View.VISIBLE);
             for (Repo.Departure departure : rows.subList(0,Math.min(16,rows.size()))) departureRow(panel,departure,station,true);
-            List<Repo.Favorite> saved = repo.favoriteGroups().getOrDefault(station.id,Collections.emptyList());
+            List<Repo.Favorite> saved=repo.favoritesAt(station);
             if (saved.stream().anyMatch(f -> !f.route.isEmpty())) {
                 centered(content,"Gespeicherte Verbindungen",12,MUTED,true);
                 for (Repo.Favorite favorite : saved) if (!favorite.route.isEmpty()) favoriteShortcut(content,favorite);
@@ -1078,7 +1202,7 @@ public final class MainActivity extends Activity {
             } else centered(content,selectedTrip!=null && selectedTrip.when<System.currentTimeMillis()
                 ?"Diese Abfahrt liegt zurück":"Keine aktuelle Abfahrt",12,MUTED,false);
             if(detailStyle==DepartureStyle.RINGS){
-                List<Repo.Departure> rings=stationRingCandidates(station,stationMonitorActive()?repo.stationDepartures(station,true,null):g);
+                List<Repo.Departure> rings=stationRingCandidates(station,detailRingRows(station,groups));
                 if(!rings.isEmpty()){
                     space(content,8);
                     centered(content,"Nächste Abfahrten",13,WHITE,true);
@@ -1097,7 +1221,8 @@ public final class MainActivity extends Activity {
         long selectedTime = selectedTrip.scheduled > 0 ? selectedTrip.scheduled : selectedTrip.when;
         long candidateTime = candidate.scheduled > 0 ? candidate.scheduled : candidate.when;
         return selectedTime == candidateTime && (selectedTrip.trainService.isEmpty()
-            || selectedTrip.trainService.equals(candidate.trainService));
+            || selectedTrip.trainService.equals(candidate.trainService)) &&
+            (selectedTrip.rbl.isEmpty()||candidate.rbl.isEmpty()||selectedTrip.rbl.equals(candidate.rbl));
     }
     private static String clock(long at) { return CLOCK.format(java.time.Instant.ofEpochMilli(at)); }
     private void section(String value){if(!value.equals("about"))cancelUpdate();settingsSection=value;openingPage=true;scrollRevision++;content.removeAllViews();renderMore();restoreScroll(0);if(value.equals("push")&&active)push.retry();}
@@ -1262,9 +1387,11 @@ public final class MainActivity extends Activity {
             menuRow("Verkehrsmittel","U-Bahn, Tram, Bus, S-Bahn","≋",()->section("modes"));
             fullButton(content,"Standorteinstellungen","quiet",()->openLocationSettings());
         }else if(settingsSection.equals("favorites")){
+            fullButton(content,"Aus PWA importieren","primary",this::openImportMenu);
+            fullButton(content,"Ans Handy senden","secondary",()->openTransfer("to-phone"));
+            space(content,6);
             centered(content,"Sortierung auf dieser Uhr",12,MUTED,false);space(content,10);
             for(boolean distance:new boolean[]{false,true})fullButton(content,(repo.prefs.getBoolean("sortDistance",false)==distance?"✓ ":"")+(distance?"Nähesten zuerst":"Meine Reihenfolge"),repo.prefs.getBoolean("sortDistance",false)==distance?"selected":"secondary",()->{repo.prefs.edit().putBoolean("sortDistance",distance).apply();refreshMore();});
-            fullButton(content,"Ans Handy senden","secondary",()->openTransfer("to-phone"));
             space(content,6);centered(content,"Verbindungen im Detail speichern oder entfernen. Favoriten bleiben lokal auf dieser Uhr.",12,MUTED,false);
         }else if(settingsSection.equals("import")){
             fullButton(content,"Alles importieren","primary",()->openTransfer("to-watch",TransferManager.ImportMode.ALL));
@@ -1292,14 +1419,13 @@ public final class MainActivity extends Activity {
             fullButton(content,powerSaver.enabled?"✓ Automatisch unter 20 %":"Unter 20 % aktivieren",powerSaver.enabled?"selected":"primary",()->{powerSaver.enabled=!powerSaver.enabled;repo.prefs.edit().putBoolean("ultraBattery",powerSaver.enabled).apply();applyBattery(powerSaver.percent);refreshMore();});
             centered(content,"Optional: Standort höchstens alle 5 Minuten als einzelne Ortung, Abfahrten alle 90 Sekunden, Anzeige alle 30 Sekunden. Eine manuelle Standortsuche bleibt möglich. Alte Positionen und Abfahrten werden weiterhin als unsicher markiert.",12,MUTED,false);space(content,8);centered(content,"Ab 25 % Akku automatisch zurück zum Normalbetrieb mit Hinweis. Keine Abfragen im Hintergrund. QR-Übertragung und bestätigter Update-Download bleiben sichtbar wach.",12,MUTED,false);
         }else{
-            fullButton(content,"Aus PWA importieren","secondary",this::openImportMenu);
+            menuRow("Favoriten",repo.favorites.size()+" Station/Linie · "+repo.journeys.all().length()+" Routen","☆",()->section("favorites"));
             menuRow("Abfahrtsanzeige","Pendler & Details","◉",()->section("display"));
             menuRow("Störungen","Wiener Linien","⚠︎",()->openAlerts(""));
             if(push.ready()||push.enabled())menuRow("Push","Hinweise auf dieser Uhr","◉",()->section("push"));
             menuRow("Stadtprofil",CityProfiles.name(repo.cities.current())+(repo.cities.preference.equals("auto")?" · automatisch":" · manuell"),"⌖",()->section("city"));
             menuRow("Standort & Nähe",repo.prefs.getInt("radius",300)+" m · Verkehrsmittel","⌖",()->section("location"));
             menuRow("Gehen & Reserve",String.valueOf(repo.prefs.getFloat("speed",4.5f)).replace('.',',')+" km/h · "+repo.prefs.getInt("buffer",1)+" Min.","↗",()->section("walking"));
-            menuRow("Favoriten",repo.favorites.size()+" Station/Linie · "+repo.journeys.all().length()+" Routen","☆",()->section("favorites"));
             menuRow("Offline-Fahrplan",repo.timetable.status(System.currentTimeMillis()),"↓",()->section("timetable"));
             menuRow("App & Updates","v"+BuildConfig.VERSION_NAME,"↻",()->section("about"));
         }
@@ -1355,7 +1481,10 @@ public final class MainActivity extends Activity {
     void returnHome(){if(screen.equals("detail"))stopRailRequest();stopAlertsRequest();selectedTrip=null;detailParentStation=null;boolean resumeData=dataPausedForAlerts||screen.equals("file-import")||screen.equals("transfer");if(screen.equals("journey")||screen.equals("approach")||detailFromJourney)resetDepartureScope();detailFromJourney=detailFromStationFavorites=false;dataPausedForAlerts=false;alertsParentSection=null;modesFromHome=false;screen="home";renderLayout();if(active){if(resumeData&&locationScreen())startLocation(false);refresh();}}
     void navigateBack() {
         if(updateDialog!=null){cancelUpdate();return;}
-        if(ringDialog!=null){ringDialog.dismiss();return;}
+        if(ringDialog!=null){
+            ringFullscreen=false;suspendRingWindow();
+            rememberStationDetail(scroll.getScrollY());renderContent();return;
+        }
         if(screen.equals("detail")&&detailParentStation!=null){openConnection(detailParentStation,"","");return;}
         if(screen.equals("approach")){resetDepartureScope();screen="detail";renderLayout();refresh();return;}
         if(screen.equals("file-import")){pendingFile=null;cancelFileRead();filePreview=null;returnFromFileImport();return;}
@@ -1374,6 +1503,7 @@ public final class MainActivity extends Activity {
         }
         if(screen.equals("more")&&!settingsSection.isEmpty()&&!(modesFromHome&&settingsSection.equals("modes"))){
             String parent=settingsSection.startsWith("push-")?"push":
+                settingsSection.equals("import")?"favorites":
                 settingsSection.equals("radius")||settingsSection.equals("modes")?"location":"";
             section(parent);return;
         }

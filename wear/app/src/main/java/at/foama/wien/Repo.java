@@ -24,6 +24,7 @@ final class Repo {
     volatile String regionalError="";
     int regionalCycle=0;
     final ArrayList<Stop> stops=new ArrayList<>();
+    private final Map<String,Stop> stopsById=new HashMap<>();
     final ArrayList<Departure> departures=new ArrayList<>();
     final ArrayList<Favorite> favorites=new ArrayList<>();
     volatile String lastError="";
@@ -52,7 +53,7 @@ final class Repo {
         String stopKey="",rbl="",route="",towards="",mode="bus",quality="Fahrplan",platform="";
         String nextStop="",trainService="",operator="";
         List<String> calls=Collections.emptyList();
-        long when,fetchedAt,scheduled;boolean notice,offline,cancelled;
+        long when,fetchedAt,scheduled;volatile long planSeenAt;boolean notice,offline,cancelled;
         String key(){return stopKey+"|"+rbl+"|"+mode+"|"+route+"|"+towards+"|"+when;}
     }
     static final class Favorite {
@@ -87,11 +88,17 @@ final class Repo {
         s.catalogueRouteModes.putAll(s.routeModes);
         JSONArray platforms=row.optJSONArray("platforms");if(platforms!=null)for(int i=0;i<platforms.length();i++){JSONObject p=platforms.optJSONObject(i);if(p!=null)s.platformModes.put(p.optString("id"),strings(p.optJSONArray("modes")));}
         if(!s.id.isEmpty()&&Double.isFinite(s.lat)&&Double.isFinite(s.lon)) {
-            stops.add(s);return s;
+            stops.add(s);stopsById.putIfAbsent(s.id,s);return s;
         }
         return null;
     }
-    Stop findStop(String id){for(Stop s:stops)if(s.id.equals(id))return s;return null;}
+    Stop findStop(String id){
+        if(id==null||id.isEmpty())return null;
+        Stop known=stopsById.get(id);
+        if(known!=null)return known;
+        for(Stop stop:stops)if(id.equals(stop.id))return stop;
+        return null;
+    }
     JSONArray cityJourneys(){
         JSONArray out=new JSONArray(),all=journeys.all();
         for(int i=0;i<all.length();i++){JSONObject journey=all.optJSONObject(i);if(JourneyStore.matchesCity(journey,cities.current(),this))out.put(journey);}
@@ -181,6 +188,15 @@ final class Repo {
         List<Departure> result = new ArrayList<>(rows.values());
         result.sort(Comparator.comparingLong(d -> d.when));
         return result;
+    }
+
+    List<Favorite> favoritesAt(Stop station) {
+        List<Favorite> saved = new ArrayList<>();
+        for(Favorite favorite:favorites) {
+            Stop stop=findStop(favorite.stopId);
+            if(stop!=null&&railBoards.representative(stop).id.equals(station.id))saved.add(favorite);
+        }
+        return saved;
     }
 
     private static void addRows(Map<String,Departure> rows, List<List<Departure>> groups) {
@@ -358,7 +374,7 @@ final class Repo {
             d.calls=strings(row.optJSONArray("calls"));d.calls.addAll(strings(row.optJSONArray("via")));
             additions.add(d);
         }
-        synchronized(departures){departures.removeIf(d->confirmed.contains(d.stopKey)||!WearPolicy.usableDeparture(now,d.when,d.fetchedAt));departures.addAll(additions);LinkedHashMap<String,Departure> unique=new LinkedHashMap<>();for(Departure d:departures)unique.put(d.key(),d);departures.clear();departures.addAll(unique.values());departures.sort(Comparator.comparingLong(d->d.when));while(departures.size()>MAX_CACHE_ROWS)departures.remove(departures.size()-1);}
+        mergeDepartures(additions,departure->confirmed.contains(departure.stopKey),now);
         for(Stop stop:requested){List<String> routes=new ArrayList<>();Map<String,String> modes=new HashMap<>();for(Departure d:additions)if(d.stopKey.equals(stop.id)){if(!routes.contains(d.route))routes.add(d.route);modes.put(d.route,d.mode);}if(confirmed.contains(stop.id)){stop.routes=routes;stop.routeModes=modes;}}
     }
     static byte[] readBytes(InputStream input)throws IOException{try(InputStream in=input;ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1){if(out.size()+n>4*1024*1024)throw new IOException("Antwort zu groß");out.write(b,0,n);}return out.toByteArray();}}
@@ -394,21 +410,31 @@ final class Repo {
             StringBuilder url=new StringBuilder(BuildConfig.FOAMA_BASE_URL+"/api/regional/board?");for(Stop stop:regional.subList(0,Math.min(3,regional.size()))){if(!stop.id.matches("^(graz|linz|salzburg):at:[0-9]+:[0-9]+$"))throw new IOException("Ungültige Station");url.append("station=").append(URLEncoder.encode(stop.id,"UTF-8")).append('&');}
             JSONObject payload=new JSONObject(jsonHttp(url.toString(),"GET",null,scope));scope.commit(()->{mergeRegional(payload,regional,System.currentTimeMillis());regionalError=payload.optBoolean("partial")?"Einige regionale Abfahrten fehlen":"";});
         }catch(Exception e){if(scope.isCancelled())return;failed=true;scope.commit(()->regionalError="Regionale Abfahrten nicht erreichbar");}
-        final boolean hasError=failed;scope.commit(()->{if(hasError){failures++;nextFetchElapsed=SystemClock.elapsedRealtime()+WearPolicy.retryDelay(failures);}else{failures=0;lastFetch=System.currentTimeMillis();}mergeRail(selected);saveCache();});
+        final boolean hasError=failed;scope.commit(()->{if(hasError){failures++;nextFetchElapsed=SystemClock.elapsedRealtime()+WearPolicy.retryDelay(failures);}else{failures=0;lastFetch=System.currentTimeMillis();}mergeRail(selected);});
+        saveCache();
     }
     JSONObject fetchApproach(Stop stop,String route,String towards,String mode,RequestScope scope)throws Exception{
         final boolean[] reserved={false};scope.commit(()->{syncDepartureCity();long elapsed=SystemClock.elapsedRealtime();if(elapsed<nextFetchElapsed)return;requestSpacingUntil=elapsed+WearPolicy.REFRESH_MS;nextFetchElapsed=requestSpacingUntil;reserved[0]=true;});if(!reserved[0])return null;
         try{
             String url=BuildConfig.FOAMA_BASE_URL+"/api/wear/approach?route="+URLEncoder.encode(route,"UTF-8")+"&mode="+URLEncoder.encode(mode,"UTF-8")+"&stop="+URLEncoder.encode(stop.id,"UTF-8")+"&towards="+URLEncoder.encode(towards,"UTF-8");
             JSONObject payload=new JSONObject(jsonHttp(url,"GET",null,scope));
-            scope.commit(()->{JSONObject board=payload.optJSONObject("board");List<String> ids=strings(payload.optJSONArray("boardIds"));if(board!=null&&!ids.isEmpty())mergeMonitor(board,Collections.singletonList(stop),ids,System.currentTimeMillis());nextFetchElapsed=Math.max(nextFetchElapsed,SystemClock.elapsedRealtime()+Math.min(300000,Math.max(1000,payload.optLong("retryAfterMs",30000))));failures=0;lastError=payload.optBoolean("problem")?"Livedaten nicht erreichbar":"";saveCache();});return payload;
+            scope.commit(()->{JSONObject board=payload.optJSONObject("board");List<String> ids=strings(payload.optJSONArray("boardIds"));if(board!=null&&!ids.isEmpty())mergeMonitor(board,Collections.singletonList(stop),ids,System.currentTimeMillis());nextFetchElapsed=Math.max(nextFetchElapsed,SystemClock.elapsedRealtime()+Math.min(300000,Math.max(1000,payload.optLong("retryAfterMs",30000))));failures=0;lastError=payload.optBoolean("problem")?"Livedaten nicht erreichbar":"";});saveCache();return payload;
         }catch(Exception e){if(!scope.isCancelled())scope.commit(()->{failures++;lastError="Livedaten nicht erreichbar";nextFetchElapsed=SystemClock.elapsedRealtime()+WearPolicy.retryDelay(failures);});throw e;}
     }
     void mergeMonitor(JSONObject payload,List<Stop> selected,List<String> ids,long now)throws Exception{
         JSONObject data=payload.optJSONObject("data");JSONArray monitors=data==null?null:data.optJSONArray("monitors");
         JSONObject message=payload.optJSONObject("message");if(monitors==null||(message!=null&&message.optInt("value",1)!=1))throw new IOException("Ungültige API-Antwort");
         long source=payload.has("foamaMonitorAt")?parseDate(payload.optString("foamaMonitorAt")):now;long server=message==null?-1:parseDate(message.optString("serverTime"));if(server>0)source=Math.min(source,server);if(source<=0||source>now+30000||now-source>WearPolicy.CACHE_MS)throw new IOException("Ungültiger Quellenstand");
-        final List<String> acceptedIds=new ArrayList<>();for(String id:ids)if(source>=monitorSourceAt.getOrDefault(id,0L)){acceptedIds.add(id);monitorSourceAt.remove(id);monitorSourceAt.put(id,source);}while(monitorSourceAt.size()>256)monitorSourceAt.remove(monitorSourceAt.keySet().iterator().next());if(acceptedIds.isEmpty())return;
+        Set<String> covered=new HashSet<>();
+        for(int i=0;i<monitors.length();i++){
+            JSONObject monitor=monitors.getJSONObject(i),location=monitor.optJSONObject("locationStop");
+            JSONObject properties=location==null?null:location.optJSONObject("properties");
+            JSONObject attributes=properties==null?null:properties.optJSONObject("attributes");
+            if(attributes!=null&&monitor.optJSONArray("lines")!=null)covered.add(attributes.optString("rbl"));
+        }
+        Set<String> acceptedIds=new HashSet<>();
+        for(String id:ids)if((monitors.length()==0||covered.contains(id))&&source>=monitorSourceAt.getOrDefault(id,0L))acceptedIds.add(id);
+        if(acceptedIds.isEmpty())return;
         mergeLineEvidence(payload,source);
         ArrayList<Departure> additions=new ArrayList<>();
         for(int i=0;i<monitors.length();i++){
@@ -427,11 +453,38 @@ final class Repo {
                 }
             }
         }
+        for(String id:acceptedIds){monitorSourceAt.remove(id);monitorSourceAt.put(id,source);}
+        while(monitorSourceAt.size()>256)monitorSourceAt.remove(monitorSourceAt.keySet().iterator().next());
+        mergeDepartures(additions,departure->acceptedIds.contains(departure.rbl),now);
+    }
+
+    private void mergeDepartures(List<Departure> incoming,java.util.function.Predicate<Departure> covered,long now) {
         synchronized(departures){
-            departures.removeIf(d->acceptedIds.contains(d.rbl)||!WearPolicy.usableDeparture(now,d.when,d.fetchedAt));
-            departures.addAll(additions);LinkedHashMap<String,Departure> unique=new LinkedHashMap<>();for(Departure d:departures)unique.put(d.key(),d);
-            departures.clear();departures.addAll(unique.values());departures.sort(Comparator.comparingLong(d->d.when));while(departures.size()>MAX_CACHE_ROWS)departures.remove(departures.size()-1);
+            Map<String,Departure> previousLive=new HashMap<>();
+            Map<String,Departure> next=new LinkedHashMap<>();
+            for(Departure row:departures){
+                if(!WearPolicy.usableDeparture(now,row.when,row.fetchedAt))continue;
+                if(!covered.test(row)){next.put(row.key(),row);continue;}
+                if(row.scheduled>0&&row.quality.equals("Live")&&sourceRecent(row,now)){
+                    previousLive.merge(tripKey(row),row,(a,b)->a.fetchedAt>=b.fetchedAt?a:b);
+                }
+            }
+            for(Departure row:incoming){
+                Departure prior=row.scheduled>0?previousLive.get(tripKey(row)):null;
+                if(prior!=null&&!row.cancelled&&(!row.quality.equals("Live")||row.fetchedAt<prior.fetchedAt)){
+                    if(!row.quality.equals("Live"))prior.planSeenAt=Math.max(prior.planSeenAt,row.fetchedAt);
+                    next.put(prior.key(),prior);
+                }else next.put(row.key(),row);
+            }
+            departures.clear();
+            departures.addAll(next.values());
+            departures.sort(Comparator.comparingLong(d->d.when));
+            if(departures.size()>MAX_CACHE_ROWS)departures.subList(MAX_CACHE_ROWS,departures.size()).clear();
         }
+    }
+
+    private static String tripKey(Departure row) {
+        return row.stopKey+"|"+row.rbl+"|"+connectionKey(row)+"|"+row.scheduled;
     }
     static boolean hasCurrentServiceNotice(JSONObject data,JSONObject monitor,long now){
         JSONArray refs=monitor.optJSONArray("refTrafficInfoNames"),notices=data.optJSONArray("trafficInfos"),categories=data.optJSONArray("trafficInfoCategories");
@@ -486,27 +539,31 @@ final class Repo {
                 if (!d.stopKey.equals(s.id) || !mode.isEmpty() && !mode.equals(d.mode) || !route.isEmpty() && !route.equals(d.route)
                     || !towards.isEmpty() && !sameDirection(towards,d.towards) || !favoriteView && !modeAllowed(d.mode)) continue;
                 Departure current = d;
-                if (s.city.equals("salzburg") && d.quality.equals("Live") && (!OfflineTimetable.online(ctx) || !fresh(d)))
-                    current = scheduledRegional(d);
+                if (d.quality.equals("Live") &&
+                        (d.planSeenAt>0&&!sourceRecent(d,now) || s.city.equals("salzburg")&&(!OfflineTimetable.online(ctx)||!sourceRecent(d,now))))
+                    current = plannedVersion(d);
                 if (WearPolicy.usableDeparture(now,current.when,current.fetchedAt)) groups.computeIfAbsent(connectionKey(current),key -> new ArrayList<>()).add(current);
             }
         }
         HashSet<String> scheduled=new HashSet<>();
-        if(s.provider.equals("wl"))for(Departure d:timetable.departures(s.id,now)){
+        boolean exactCurrent=!route.isEmpty()&&!towards.isEmpty()&&!mode.isEmpty()&&
+            groups.values().stream().flatMap(List::stream).anyMatch(row->sourceRecent(row,now));
+        if(s.provider.equals("wl")&&!exactCurrent)for(Departure d:timetable.departures(s.id,now)){
             if(!(mode.isEmpty()||mode.equals(d.mode))||!(route.isEmpty()||route.equals(d.route))||!(towards.isEmpty()||sameDirection(towards,d.towards))||!(favoriteView||modeAllowed(d.mode)))continue;
             String key=connectionKey(d);List<Departure> existing=groups.get(key);boolean current=false;
-            if(existing!=null&&!scheduled.contains(key))for(Departure item:existing)if(fresh(item)){current=true;break;}
+            if(existing!=null&&!scheduled.contains(key))for(Departure item:existing)if(sourceRecent(item,now)){current=true;break;}
             if(current)continue;
             if(scheduled.add(key))groups.put(key,new ArrayList<>());groups.get(key).add(d);
         }
         ArrayList<List<Departure>> out=new ArrayList<>(groups.values());for(List<Departure> g:out)g.sort(Comparator.comparingLong(d->d.when));out.sort(Comparator.comparingInt((List<Departure> g)->WearPolicy.modePriority(g.get(0).mode)).thenComparingLong(g->g.get(0).when));return out;
     }
-    private static Departure scheduledRegional(Departure live) {
+    private static Departure plannedVersion(Departure live) {
         Departure d = new Departure();
-        d.stopKey = live.stopKey;d.mode = live.mode;d.route = live.route;d.towards = live.towards;d.platform = live.platform;
+        d.stopKey = live.stopKey;d.rbl=live.rbl;d.mode = live.mode;d.route = live.route;d.towards = live.towards;d.platform = live.platform;
         d.when = live.scheduled > 0 ? live.scheduled : -1;
-        d.scheduled = live.scheduled;d.fetchedAt = live.fetchedAt;d.offline = true;
+        d.scheduled = live.scheduled;d.fetchedAt = Math.max(live.fetchedAt,live.planSeenAt);d.offline = true;
         d.operator=live.operator;d.calls=live.calls;
+        d.notice=live.notice;d.nextStop=live.nextStop;d.trainService=live.trainService;
         return d;
     }
     private static String directionKey(String towards){
@@ -517,23 +574,39 @@ final class Repo {
     static boolean sameDirection(String first,String second){return directionKey(first).equals(directionKey(second));}
     private static String connectionKey(Departure d){return d.mode+"|"+d.route+"|"+directionKey(d.towards);}
     int countdown(Departure d){return WearPolicy.minutes(d.when,System.currentTimeMillis());}
-    boolean fresh(Departure d){if(d.offline)return false;Stop stop=findStop(d.stopKey);if(RailBoards.isRail(stop))return RailBoards.fresh(d,System.currentTimeMillis());return WearPolicy.fresh(System.currentTimeMillis(),d.fetchedAt,!(stop!=null&&stop.provider.equals("transitous")?regionalError:lastError).isEmpty());}
+    boolean sourceRecent(Departure d,long now){
+        if(d.offline)return false;
+        return RailBoards.isRail(findStop(d.stopKey))?RailBoards.fresh(d,now):WearPolicy.fresh(now,d.fetchedAt,false);
+    }
+    boolean fresh(Departure d){
+        if(!sourceRecent(d,System.currentTimeMillis()))return false;
+        Stop stop=findStop(d.stopKey);
+        return RailBoards.isRail(stop)||(stop!=null&&stop.provider.equals("transitous")?regionalError:lastError).isEmpty();
+    }
     String quality(Departure d){return d.cancelled?"Fällt aus":d.offline?"FAHRPLAN":fresh(d)?d.quality.toUpperCase(Locale.ROOT):"ÄLTER";}
     String feasibility(Stop s,Departure d){
         if(!reliableLocation()||!fresh(d)||airDistance(s)>2000)return "○ Ungewiss";
         double reserve=(d.when-System.currentTimeMillis())/60000.0-walkMinutes(s)-prefs.getInt("buffer",1);
         return reserve>=3?"● Erreichbar":reserve>=0?"● Knapp":"● Kaum erreichbar";
     }
+    private final Object cacheSaveLock=new Object();
     void saveCache(){
+        synchronized(cacheSaveLock){saveDepartureSnapshot();}
+    }
+    private void saveDepartureSnapshot(){
         try{
-            JSONArray rows=new JSONArray();int bytes=2;long now=System.currentTimeMillis();
+            List<Departure> snapshot;
             synchronized(departures){
+                long now=System.currentTimeMillis();
                 departures.removeIf(d->!WearPolicy.usableDeparture(now,d.when,d.fetchedAt));departures.sort(Comparator.comparingLong(d->d.when));
-                while(departures.size()>MAX_CACHE_ROWS)departures.remove(departures.size()-1);
-                for(Departure d:departures){
-                    JSONObject x=new JSONObject();x.put("stopKey",d.stopKey);x.put("rbl",d.rbl);x.put("route",d.route);x.put("towards",d.towards);x.put("mode",d.mode);x.put("quality",d.quality);x.put("when",d.when);x.put("scheduled",d.scheduled);x.put("platform",d.platform);x.put("operator",d.operator);x.put("calls",new JSONArray(d.calls));x.put("fetchedAt",d.fetchedAt);x.put("notice",d.notice);
-                    int size=x.toString().getBytes(StandardCharsets.UTF_8).length+(rows.length()==0?0:1);if(bytes+size>MAX_CACHE_BYTES)continue;rows.put(x);bytes+=size;
-                }
+                if(departures.size()>MAX_CACHE_ROWS)departures.subList(MAX_CACHE_ROWS,departures.size()).clear();
+                snapshot=new ArrayList<>(departures);
+            }
+            JSONArray rows=new JSONArray();int bytes=2;
+            for(Departure d:snapshot){
+                JSONObject x=new JSONObject();x.put("stopKey",d.stopKey);x.put("rbl",d.rbl);x.put("route",d.route);x.put("towards",d.towards);x.put("mode",d.mode);x.put("quality",d.quality);x.put("when",d.when);x.put("scheduled",d.scheduled);x.put("platform",d.platform);x.put("operator",d.operator);x.put("calls",new JSONArray(d.calls));x.put("fetchedAt",d.fetchedAt);x.put("notice",d.notice);
+                if(d.planSeenAt>0)x.put("planSeenAt",d.planSeenAt);
+                int size=x.toString().getBytes(StandardCharsets.UTF_8).length+(rows.length()==0?0:1);if(bytes+size>MAX_CACHE_BYTES)continue;rows.put(x);bytes+=size;
             }
             SharedPreferences.Editor editor=prefs.edit();if(rows.length()==0)editor.remove("departures");else editor.putString("departures",rows.toString());editor.apply();
         }catch(Exception ignored){}
@@ -545,10 +618,16 @@ final class Repo {
             for(int i=0;i<Math.min(MAX_CACHE_ROWS,rows.length());i++){
                 JSONObject x=rows.optJSONObject(i);if(x==null||!WearPolicy.usableDeparture(now,x.optLong("when"),x.optLong("fetchedAt")))continue;
                 Stop stop=findStop(x.optString("stopKey"));if(stop==null)continue;
-                Departure d=new Departure();d.stopKey=stop.id;d.rbl=x.optString("rbl");d.mode=x.optString("mode");d.route=catalogueRoute(stop,x.optString("route"),d.mode);d.towards=x.optString("towards");d.quality=x.optString("quality");d.when=x.optLong("when");d.scheduled=x.optLong("scheduled");d.platform=x.optString("platform");d.operator=x.optString("operator");d.calls=strings(x.optJSONArray("calls"));d.fetchedAt=x.optLong("fetchedAt");d.notice=x.optBoolean("notice");if(restored.add(d.key()))departures.add(d);
+                Departure d=new Departure();d.stopKey=stop.id;d.rbl=x.optString("rbl");d.mode=x.optString("mode");d.route=catalogueRoute(stop,x.optString("route"),d.mode);d.towards=x.optString("towards");d.quality=x.optString("quality");d.when=x.optLong("when");d.scheduled=x.optLong("scheduled");d.platform=x.optString("platform");d.operator=x.optString("operator");d.calls=strings(x.optJSONArray("calls"));d.fetchedAt=x.optLong("fetchedAt");d.planSeenAt=x.optLong("planSeenAt");d.notice=x.optBoolean("notice");if(restored.add(d.key()))departures.add(d);
             }
         }catch(Exception ignored){}
         saveCache(); // Remove expired/invalid persisted rows on opening, including offline starts.
     }
-    void pause(){if(!hasUsableLocation()){currentLocation=null;manualLocation=false;}saveCache();}
+    void pause(){
+        if(!hasUsableLocation()){currentLocation=null;manualLocation=false;}
+        long now=System.currentTimeMillis();
+        boolean changed;
+        synchronized(departures){changed=departures.removeIf(d->!WearPolicy.usableDeparture(now,d.when,d.fetchedAt));}
+        if(changed)saveCache();
+    }
 }

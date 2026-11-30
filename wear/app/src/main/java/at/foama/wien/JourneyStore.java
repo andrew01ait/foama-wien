@@ -7,6 +7,8 @@ import java.util.*;
 final class JourneyStore {
     static final String KEY="journeyFavorites";
     private final SharedPreferences prefs;
+    private String decodedSource;
+    private JSONArray decodedRoutes=new JSONArray();
     JourneyStore(SharedPreferences prefs){this.prefs=prefs;}
     static String text(Object value,int limit){String s=value==null||value==JSONObject.NULL?"":String.valueOf(value).trim();return s.substring(0,Math.min(limit,s.length()));}
     static JSONObject endpoint(JSONObject p)throws Exception {
@@ -36,7 +38,24 @@ final class JourneyStore {
         if(options!=null)for(int i=0;i<options.length();i++){JSONObject option=options.optJSONObject(i);if(option==null)throw new IllegalArgumentException("Ungültige Alternative");JSONObject safe=sanitize(new JSONObject().put("id",id).put("name",name).put("savedAt",saved).put("from",from).put("to",to).put("legs",option.getJSONArray("legs")));if(seen.add(pathKey(safe)))alternatives.put(new JSONObject().put("legs",safe.getJSONArray("legs")));}
         if(alternatives.length()>0)result.put("alternatives",alternatives);return result;
     }
-    JSONArray all(){JSONArray out=new JSONArray();try{String json=prefs.getString(KEY,"[]");if(json.length()>512*1024)return out;JSONArray rows=new JSONArray(json);for(int i=0;i<Math.min(30,rows.length());i++)try{out.put(sanitize(rows.getJSONObject(i)));}catch(Exception ignored){}}catch(Exception ignored){}return out;}
+    synchronized JSONArray all(){
+        String source=prefs.getString(KEY,"[]");
+        if(!source.equals(decodedSource)){
+            JSONArray decoded=new JSONArray();
+            try{
+                if(source.length()<=512*1024){
+                    JSONArray rows=new JSONArray(source);
+                    for(int i=0;i<Math.min(30,rows.length());i++)try{decoded.put(sanitize(rows.getJSONObject(i)));}
+                    catch(Exception ignored){}
+                }
+            }catch(JSONException ignored){}
+            decodedRoutes=decoded;decodedSource=source;
+        }
+        // Callers may change the collection. Templates themselves are read-only.
+        JSONArray copy=new JSONArray();
+        for(int i=0;i<decodedRoutes.length();i++)copy.put(decodedRoutes.optJSONObject(i));
+        return copy;
+    }
     JSONObject get(String id){JSONArray rows=all();for(int i=0;i<rows.length();i++){JSONObject row=rows.optJSONObject(i);if(row.optString("id").equals(id))return row;}return null;}
     static String legKey(JSONObject leg){JSONObject a=leg.optJSONObject("from"),b=leg.optJSONObject("to");return leg.optString("mode")+"|"+leg.optString("route")+"|"+a.optString("stopId",a.optString("name"))+"|"+b.optString("stopId",b.optString("name"))+"|"+direction(leg.optString("towards"))+"|"+leg.optBoolean("staySeated");}
     static String pathKey(JSONObject value){StringBuilder key=new StringBuilder();for(JSONObject leg:boardings(value))key.append(legKey(leg)).append('\n');return key.toString();}
@@ -78,7 +97,8 @@ final class JourneyStore {
     }
     static List<Repo.Departure> departures(JSONObject leg,Repo repo){
         ArrayList<Repo.Departure> out=new ArrayList<>();JSONObject origin=leg.optJSONObject("from");Repo.Stop stop=origin==null?null:repo.findStop(origin.optString("stopId"));String towards=direction(leg.optString("towards"));if(stop==null||towards.isEmpty())return out;
-        for(List<Repo.Departure> group:repo.connections(stop,leg.optString("route"),"",true,leg.optString("mode")))for(Repo.Departure d:group)if(directionMatches(towards,d.towards)&&d.when>=System.currentTimeMillis()&&(d.offline||repo.fresh(d)))out.add(d);out.sort(Comparator.comparingLong(d->d.when));return out;
+        long now=System.currentTimeMillis();
+        for(List<Repo.Departure> group:repo.connections(stop,leg.optString("route"),"",true,leg.optString("mode")))for(Repo.Departure d:group)if(directionMatches(towards,d.towards)&&d.when>=now&&(d.offline||repo.fresh(d)))out.add(d);out.sort(Comparator.comparingLong(d->d.when));return out;
     }
     static String direction(String value){return value.replaceFirst("(?i)^Wien\\s+","").trim().toLowerCase(java.util.Locale.GERMAN);}
     static String[] directionParts(String value){String label=direction(value);java.util.regex.Matcher via=java.util.regex.Pattern.compile("\\s+\\((?:über|üb\\.?|via)\\s+(.+)\\)$").matcher(label);boolean hasVia=via.find();String name=(hasVia?label.substring(0,via.start()):label).replaceFirst("\\s+(?:s\\s+u|u\\s+s|s|u)$","").trim();return new String[]{name,hasVia?via.group(1):""};}

@@ -161,6 +161,18 @@
       "version": "0.14.1",
       "bytes": 7833093,
       "sha256": "478ef36043166d672ca467334c4c04d1cb39673662ff91c572708c1826279fe1"
+    },
+    {
+      "filename": "foama-wien-wear-0.14.2.apk",
+      "version": "0.14.2",
+      "bytes": 7833093,
+      "sha256": "92339f410436e2a11ac3603033a6330545715c13218c2798cba1c3e3367bb0b8"
+    },
+    {
+      "filename": "foama-wien-wear-0.14.3.apk",
+      "version": "0.14.3",
+      "bytes": 7833093,
+      "sha256": "6ab00bc8a6119f3d648275d20b1411e0ef88c302aa0989f2e3bc11b6fa4631cd"
     }
   ]
 }

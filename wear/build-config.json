@@ -1,13 +1,14 @@
 {
   "applicationId": "at.andrew.foamawien",
-  "versionName": "0.14.1",
-  "versionCode": 40,
+  "versionName": "0.14.3",
+  "versionCode": 42,
   "minSdk": 30,
   "targetSdk": 34,
   "compileSdk": 34,
   "releaseNotes": [
-    "Die neue Update-Ansicht zeigt Zielversion, Downloadgröße und aufklappbare Neuerungen.",
-    "Ein Fortschrittsring zeigt den Download. Paketprüfung und Android-Bestätigung sind als eigene Schritte erkennbar.",
-    "Wenn die Installationsfreigabe fehlt, fragt foama-wien sie vor dem Download ab und setzt danach das Update fort."
+    "Aus PWA importieren und Ans Handy senden stehen gemeinsam unter Einstellungen → Favoriten.",
+    "Stationen, Routen und Pendler-Tafel wechseln ohne Abbruch eines laufenden Abfahrtsabrufs. Das Ring-Vollbild aktualisiert nur die sichtbare Anzeige.",
+    "Die letzte brauchbare Live-Prognose überbrückt kurze Datenlücken. Nach Ablauf gilt der Fahrplan, falls verfügbar.",
+    "Stations- und Fahrtdetails öffnen nach dem Aufwecken wieder an derselben Stelle, auch mit Ringen im Vollbild."
   ]
 }

@@ -1,3 +1,13 @@
+## Wear 0.14.3 · PWA-Import unter Favoriten · 30.11.2026
+
+232 Android-Tests bestanden. Die Tests öffnen den Sammel-, Einzel- und Dateiimport unter „Einstellungen → Favoriten → Aus PWA importieren“. Abbruch der QR-Ansicht führt zur Importauswahl und der nächste Schritt zurück zu den Favoriteneinstellungen. Die Tests prüfen den Schlüsselabbau und den Erhalt der gespeicherten Favoriten.
+
+## Wear 0.14.2 · Navigation und Datenstand · 30.11.2026
+
+232 Android-Tests, 604 Web-/Servertests und 22 Python-Tests bestanden. Die Tests prüfen den gleichen Abruf beim Wechsel zwischen Routen, Stationen und Pendler-Tafel, die Leseposition nach Display aus und an, die Rückkehr zur gleichen Station nach Neustart sowie die Wiederherstellung des Ring-Vollbilds. Ein Ring-Update erhält die Ansicht darunter. Zurück beendet zuerst das Vollbild und dann das Detail.
+
+Fehlende Echtzeit für dieselbe Fahrt, ein Abruffehler, ein teilweiser Monitor und abgelaufene Prognosen werden getrennt geprüft. WLAN aus, der Übergang auf Fahrplan und echte Bahn-Ausfälle bleiben Teil der Prüfungen. Die Messung von Reaktionszeit und Aufwecken an der OnePlus Watch 2R steht aus.
+
 ## Wear 0.14.1 · Update auf der Uhr · 30.11.2026
 
 228 Android-Tests, 604 Web-/Servertests und 22 Python-Tests bestanden. Die Android-Tests prüfen die kompakte Versionsansicht und die aufklappbaren Neuerungen, die Installationsfreigabe vor dem Download mit Rückkehr in die App, Fortschritt, Prüfsummenfehler, Abbruch und Übergabe an Android. Fehlende Versionsdaten und Serverfehler liefern einen eigenen Zustand. Die Ansichten für Angebot, Download, Paketprüfung und Installationsstart wurden auf einem Runddisplay mit 192 dp und 1,3-facher Schrift gerendert.
