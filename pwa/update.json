@@ -1,19 +1,18 @@
 {
   "version": "0.17.8",
-  "wearVersionCode": 39,
-  "wearApkUrl": "/apk/foama-wien-wear-0.14.0.apk",
-  "wearApkSha256": "4df213099966865f9195aafd69a78b1fd8ead31422f46a2139fc7698e934467d",
+  "wearVersionCode": 40,
+  "wearApkUrl": "/apk/foama-wien-wear-0.14.1.apk",
+  "wearApkSha256": "478ef36043166d672ca467334c4c04d1cb39673662ff91c572708c1826279fe1",
   "changelog": "Bahn- und Fernbusabfahrten übernehmen in den Stationskarten den gewählten Wiener-Linien-Stil. In der Punktschrift stehen die Minuten groß. Uhrzeit und Datenstatus bleiben in derselben Zeile.",
-  "wearVersion": "0.14.0",
+  "wearVersion": "0.14.1",
   "wearPackage": "at.andrew.foamawien",
-  "wearApkBytes": 7828997,
+  "wearApkBytes": 7833093,
   "wearMinSdk": 30,
-  "wearChangelog": "Ein Importmenü für Stationen, Routen und die Pendler-Tafel. Per QR zusammen oder einzeln übernehmen. Störungen öffnet aktuelle Meldungen der Wiener Linien. Push lässt sich in der Foama-PWA am Handy aktivieren. Abfahrtsanzeige getrennt für Pendler-Tafel und Stations- oder Fahrtdetails einstellen. Breitere Ringe und Live- oder Fahrplanstatus pro Fahrt, auch im Vollbild.",
+  "wearChangelog": "Die neue Update-Ansicht zeigt Zielversion, Downloadgröße und aufklappbare Neuerungen. Ein Fortschrittsring zeigt den Download. Paketprüfung und Android-Bestätigung sind als eigene Schritte erkennbar. Wenn die Installationsfreigabe fehlt, fragt foama-wien sie vor dem Download ab und setzt danach das Update fort.",
   "wearReleaseNotes": [
-    "Ein Importmenü für Stationen, Routen und die Pendler-Tafel. Per QR zusammen oder einzeln übernehmen.",
-    "Störungen öffnet aktuelle Meldungen der Wiener Linien. Push lässt sich in der Foama-PWA am Handy aktivieren.",
-    "Abfahrtsanzeige getrennt für Pendler-Tafel und Stations- oder Fahrtdetails einstellen.",
-    "Breitere Ringe und Live- oder Fahrplanstatus pro Fahrt, auch im Vollbild."
+    "Die neue Update-Ansicht zeigt Zielversion, Downloadgröße und aufklappbare Neuerungen.",
+    "Ein Fortschrittsring zeigt den Download. Paketprüfung und Android-Bestätigung sind als eigene Schritte erkennbar.",
+    "Wenn die Installationsfreigabe fehlt, fragt foama-wien sie vor dem Download ab und setzt danach das Update fort."
   ],
   "releaseNotes": [
     "Bahn- und Fernbusabfahrten übernehmen in den Stationskarten den gewählten Wiener-Linien-Stil.",

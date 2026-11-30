@@ -1,5 +1,13 @@
 # Uhr-App · Abfahrten zuerst
 
+## Uhr-App aktualisieren
+
+**Einstellungen → App & Updates → Auf Update prüfen** zeigt an, ob eine neuere Version vorliegt. Ab Wear 0.14.1 befinden sich Zielversion, vorhandene Version und Downloadgröße oberhalb der Schaltfläche **Aktualisieren**. **Was ist neu?** öffnet die Neuerungen.
+
+Falls Android eine Installationsfreigabe für foama-wien braucht, öffnet die Uhr diese vor dem Download. Nach der Freigabe und zeitnaher Rückkehr startet der bereits bestätigte Download. Der Fortschrittsring zeigt Prozent und geladene Größe. Danach prüft die Uhr Größe, SHA-256, Paket, Version und Signatur. Android zeigt anschließend den Bestätigungsdialog. Abbrechen oder ein Fehlschlag erlaubt eine neue Suche.
+
+Der Wechsel auf 0.14.1 läuft noch über die Ansichten der auf der Uhr installierten Version. Die neuen Ansichten erscheinen ab 0.14.1.
+
 ## Anzeige, Import und Störungen ab Wear 0.14.0
 
 Unter **Einstellungen → Abfahrtsanzeige** sind Klassisch, Tafel und Ringe für **Pendler-Tafel** und **Stations- & Fahrtdetails** getrennt wählbar. Die Pendler-Tafel ordnet Abfahrten mehrerer Halte nach Zeit. Die Details zeigen Abfahrten am geöffneten Halt. Nähe und Stationsfavoriten verwenden klassische Stationskarten. Beim Update gilt der bisherige gemeinsame Stil zunächst für beide Einstellungen.

@@ -1,3 +1,7 @@
+## Wear 0.14.1 / Code 40 · Update-Ansichten für Runddisplays · 30.11.2026
+
+Die Uhr zeigt die verfügbare Version, die installierte Version und die Downloadgröße in einer eigenen Ansicht. Unter „Was ist neu?“ lassen sich die Neuerungen aufklappen. Beim Download zeigt ein Ring den Fortschritt. Die Uhr benennt die anschließende Paketprüfung und die Android-Bestätigung. Eine fehlende Installationsfreigabe wird vor dem Download angefragt. Bei der Rückkehr setzt die Uhr das gestartete Update nach der erteilten Freigabe fort.
+
 ## Wear 0.14.0 / Code 39 · Übersichtliche Einstellungen und aktuelle Störungen · 30.11.2026
 
 Ein Importmenü bündelt Stationen, Routen und Pendler-Tafel. Die Abfahrtsanzeige bietet eigene Einstellungen für die Pendler-Tafel und für Stations- oder Fahrtdetails. Breitere Ringe zeigen pro Fahrt Live oder Fahrplan, auch im Vollbild. „Störungen“ öffnet die Meldungen der Wiener Linien mit Datenstand. Foama bietet Störungs-Push über die Smartphone-PWA an.

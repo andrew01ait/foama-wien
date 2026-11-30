@@ -1,6 +1,6 @@
 # Dokumentation
 
-Diese Übersicht gilt für interne Quellen und das öffentliche [GitHub-Repository](https://github.com/andrew01ait/foama-wien). Stand 30. November 2026, PWA 0.17.8 / Wear 0.14.0.
+Diese Übersicht gilt für interne Quellen und das öffentliche [GitHub-Repository](https://github.com/andrew01ait/foama-wien). Stand 30. November 2026, PWA 0.17.8 / Wear 0.14.1.
 
 | Frage | Maßgebliche Anleitung |
 | --- | --- |

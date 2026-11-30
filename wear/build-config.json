@@ -1,14 +1,13 @@
 {
   "applicationId": "at.andrew.foamawien",
-  "versionName": "0.14.0",
-  "versionCode": 39,
+  "versionName": "0.14.1",
+  "versionCode": 40,
   "minSdk": 30,
   "targetSdk": 34,
   "compileSdk": 34,
   "releaseNotes": [
-    "Ein Importmenü für Stationen, Routen und die Pendler-Tafel. Per QR zusammen oder einzeln übernehmen.",
-    "Störungen öffnet aktuelle Meldungen der Wiener Linien. Push lässt sich in der Foama-PWA am Handy aktivieren.",
-    "Abfahrtsanzeige getrennt für Pendler-Tafel und Stations- oder Fahrtdetails einstellen.",
-    "Breitere Ringe und Live- oder Fahrplanstatus pro Fahrt, auch im Vollbild."
+    "Die neue Update-Ansicht zeigt Zielversion, Downloadgröße und aufklappbare Neuerungen.",
+    "Ein Fortschrittsring zeigt den Download. Paketprüfung und Android-Bestätigung sind als eigene Schritte erkennbar.",
+    "Wenn die Installationsfreigabe fehlt, fragt foama-wien sie vor dem Download ab und setzt danach das Update fort."
   ]
 }

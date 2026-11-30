@@ -1,6 +1,8 @@
 # Aktueller Projektstand
 
-Stand 30. November 2026. **PWA 0.17.8, Wear 0.14.0 / Code 39.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
+Stand 30. November 2026. **PWA 0.17.8, Wear 0.14.1 / Code 40.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
+
+Auf der Uhr zeigt „App & Updates“ die installierte Version und das Ergebnis der Suche. Die Update-Ansicht bündelt die verfügbare Version, die Downloadgröße und ausklappbare Neuerungen. Download und Paketprüfung führen zur Android-Bestätigung. Eine fehlende Installationsfreigabe wird vor dem Download aufgelöst. [Update auf der Uhr](docs/wear-experience.md#uhr-app-aktualisieren)
 
 Der Haupttab „Tafeln“ bündelt Favoriten, Bahn, Fernbus und eigene Tafeln. „Als Tafel“ öffnet neben den Sortieroptionen die Tafel für bis zu drei Favoriten. Bahn, Fernbus und eigene Tafeln verwenden ebenfalls das aktive Stadtprofil. Pro Station lassen sich bis zu fünf Linien oder Zugnummern und fünf Ziele oder Zwischenhalte filtern. [Abfahrtstafeln und Datenquellen](docs/intercity.md)
 

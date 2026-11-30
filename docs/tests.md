@@ -1,3 +1,9 @@
+## Wear 0.14.1 · Update auf der Uhr · 30.11.2026
+
+228 Android-Tests, 604 Web-/Servertests und 22 Python-Tests bestanden. Die Android-Tests prüfen die kompakte Versionsansicht und die aufklappbaren Neuerungen, die Installationsfreigabe vor dem Download mit Rückkehr in die App, Fortschritt, Prüfsummenfehler, Abbruch und Übergabe an Android. Fehlende Versionsdaten und Serverfehler liefern einen eigenen Zustand. Die Ansichten für Angebot, Download, Paketprüfung und Installationsstart wurden auf einem Runddisplay mit 192 dp und 1,3-facher Schrift gerendert.
+
+Das Update wird unter der bestehenden Paketkennung mit dem Originalzertifikat veröffentlicht. Die Installation auf der OnePlus Watch 2R steht aus.
+
 ## Wear 0.14.0 · Import, Abfahrtsanzeige und Störungen · 30.11.2026
 
 224 native Android-Tests, 604 Web-/Servertests und 22 Python-Tests bestanden. Die nativen Tests prüfen den gemeinsamen Import-Einstieg und die Auswahl beim QR-Import, die getrennte Stilwahl für Pendler-Tafel und Stations- oder Fahrtdetails sowie die Quellenangabe pro Ring im Vollbild. Die Störungsansicht wurde mit aktuellen Meldungen, geplanten Meldungen, einem Quellenausfall und einer gültigen leeren Antwort geprüft. Die Stilwahl wurde bei 227 dp und auf einem kleinen Runddisplay mit 192 dp und 1,3-facher Schrift angesehen.
