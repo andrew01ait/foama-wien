@@ -1,4 +1,4 @@
-import {boardOperator} from './board-identity.mjs?v=0.17.8';
+import {boardOperator} from './board-identity.mjs?v=0.17.9';
 
 const text = (value, max = 90) => typeof value === 'string' ? value.trim().slice(0, max) : '';
 

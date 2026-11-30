@@ -1,3 +1,7 @@
+## PWA 0.17.9 · Hauptnavigation und eigene Tafeln · 30.11.2026
+
+604 Web-/Servertests und 22 Python-Tests bestanden. In Chromium waren die Haupttabs auf der Start- und Routenseite bei 320, 375, 430, 560, 768 und 1.270 Pixeln gleich breit und lesbar. Die Tafelsymbole und der Editor wurden auch in Hell und Retro geprüft. Bei 320 Pixeln wurden Wien Siemensstraße und Paukerwerkstraße mit einem Linienfilter für den 29B angelegt, gespeichert und nach Neuladen bearbeitet. Die Bestätigung blieb auch bei verkleinerter Ansicht erreichbar. Abbrechen erhielt die gespeicherte Tafel. Die Linienkürzel S1, S2 und 29B waren bei 320, 390, 760 und 1.536 Pixeln bündig. Die Spaltenüberschriften fluchteten in der Standard- und Punktschrift-Ansicht mit den Zeilen, auch bei eingeblendeter Karte.
+
 ## Wear 0.14.3 · PWA-Import unter Favoriten · 30.11.2026
 
 232 Android-Tests bestanden. Die Tests öffnen den Sammel-, Einzel- und Dateiimport unter „Einstellungen → Favoriten → Aus PWA importieren“. Abbruch der QR-Ansicht führt zur Importauswahl und der nächste Schritt zurück zu den Favoriteneinstellungen. Die Tests prüfen den Schlüsselabbau und den Erhalt der gespeicherten Favoriten.

@@ -1,10 +1,10 @@
 import {favoriteKey, favoriteMatches, reachability} from './core.mjs?v=0.12.18';
-import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.17.8';
-import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.17.8';
-import {createCustomBoard} from './custom-board.mjs?v=0.17.8';
+import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.17.9';
+import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.17.9';
+import {createCustomBoard} from './custom-board.mjs?v=0.17.9';
 import {createBoardCalls} from './board-calls.mjs?v=0.13.6';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
-import {isIntercityFavoriteStop} from './favorite-transit.mjs?v=0.17.8';
+import {isIntercityFavoriteStop} from './favorite-transit.mjs?v=0.17.9';
 
 const MAX_FAVORITES = 3;
 const MAX_DEPARTURES = 4;
@@ -80,7 +80,7 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
  const intercity = createIntercityBoard({dialog, getCity, onSelection: onBoardSelection, setSettings, renderCards, store});
  const custom = document.getElementById?.('customBoardTools') && createCustomBoard({
   dialog, getCity, getDepartures, getError, getSettings, loadUrban, loadConnections, quality, onTargets, renderCards, store,
-  setSettings, setBoardName,
+  setBoardName,
  });
  function selectView(value, options) {
   kind = boardKind(value);
@@ -88,7 +88,7 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
   dialog.dataset.boardView = kind;
   for (const button of views.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.boardView === kind));
   details.open = settingsOpen.get(kind) ?? false;
-  details.hidden = kind === 'local';
+  details.hidden = kind === 'local' || kind === 'custom';
   favoriteSettings.hidden = kind !== 'favorites';
   setSettings('');
   setBoardName('');

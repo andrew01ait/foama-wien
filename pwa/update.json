@@ -1,9 +1,9 @@
 {
-  "version": "0.17.8",
+  "version": "0.17.9",
   "wearVersionCode": 42,
   "wearApkUrl": "/apk/foama-wien-wear-0.14.3.apk",
   "wearApkSha256": "6ab00bc8a6119f3d648275d20b1411e0ef88c302aa0989f2e3bc11b6fa4631cd",
-  "changelog": "Bahn- und Fernbusabfahrten übernehmen in den Stationskarten den gewählten Wiener-Linien-Stil. In der Punktschrift stehen die Minuten groß. Uhrzeit und Datenstatus bleiben in derselben Zeile.",
+  "changelog": "In der Nähe, Favoriten, A nach B und Tafeln bekommen gleich breite Tabs. Die Tafelauswahl zeigt zu jedem Bereich ein Symbol. Eigene Tafeln am Handy direkt anlegen. Stationen auswählen, nach Bedarf filtern und mit sichtbaren Schaltflächen bestätigen. Die Linienkürzel von Bus und Bahn stehen bündig in einer Spalte.",
   "wearVersion": "0.14.3",
   "wearPackage": "at.andrew.foamawien",
   "wearApkBytes": 7833093,
@@ -16,7 +16,8 @@
     "Stations- und Fahrtdetails öffnen nach dem Aufwecken wieder an derselben Stelle, auch mit Ringen im Vollbild."
   ],
   "releaseNotes": [
-    "Bahn- und Fernbusabfahrten übernehmen in den Stationskarten den gewählten Wiener-Linien-Stil.",
-    "In der Punktschrift stehen die Minuten groß. Uhrzeit und Datenstatus bleiben in derselben Zeile."
+    "In der Nähe, Favoriten, A nach B und Tafeln bekommen gleich breite Tabs. Die Tafelauswahl zeigt zu jedem Bereich ein Symbol.",
+    "Eigene Tafeln am Handy direkt anlegen. Stationen auswählen, nach Bedarf filtern und mit sichtbaren Schaltflächen bestätigen.",
+    "Die Linienkürzel von Bus und Bahn stehen bündig in einer Spalte."
   ]
 }

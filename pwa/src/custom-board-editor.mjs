@@ -2,15 +2,18 @@ import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
 import {uniqueJourneyPlaces} from './journey-planning.mjs?v=0.13.0';
 import {createJourneyClient} from './journey-client.mjs?v=0.13.0';
 import {createJourneyMap} from './journey-map.mjs?v=0.13.5';
-import {escape} from './board-cards.mjs?v=0.17.8';
-import {boardSymbol} from './board-identity.mjs?v=0.17.8';
-import {boardPoint, MAX_STATIONS, sanitizeCustomBoard} from './custom-board-model.mjs?v=0.17.8';
-import {addFilterSummary} from './intercity-board.mjs?v=0.17.8';
-import {createBoardStationPicker} from './board-station-picker.mjs?v=0.17.8';
+import {escape} from './board-cards.mjs?v=0.17.9';
+import {boardSymbol} from './board-identity.mjs?v=0.17.9';
+import {boardPoint, boardQueryKey, MAX_STATIONS, sanitizeCustomBoard} from './custom-board-model.mjs?v=0.17.9';
+import {addFilterSummary} from './intercity-board.mjs?v=0.17.9';
+import {createBoardStationPicker} from './board-station-picker.mjs?v=0.17.9';
 
 export function createCustomBoardEditor({document, getCity, loadUrban, loadConnections, onSave, onDelete}) {
  const $ = id => document.getElementById(id);
  const dialog = $('boardEditor'), mapDialog = $('boardOriginMap'), name = $('boardName');
+ const editorBody = dialog.querySelector('.board-flow-body');
+ const stationList = $('boardEditorStations'), save = $('boardSave'), addStation = $('boardAddStation');
+ const viewport = document.defaultView.visualViewport;
  const client = createJourneyClient({timeoutMs: 12_000});
  const picker = createBoardStationPicker({document,loadUrban,loadConnections});
  const feedback = $('boardEditorStatus'), addressStatus = $('boardAddressStatus');
@@ -18,28 +21,53 @@ export function createCustomBoardEditor({document, getCity, loadUrban, loadConne
 
  const city = getCity;
 
+ function fitKeyboard() {
+  const reduced = viewport && viewport.scale <= 1 && document.defaultView.innerHeight - viewport.height > 100;
+  for (const sheet of [dialog, $('boardStationPicker')]) {
+   sheet.style.setProperty('--board-flow-height', reduced ? viewport.height + 'px' : '');
+   sheet.style.setProperty('--board-flow-top', reduced ? viewport.offsetTop + 'px' : '');
+  }
+ }
+
  function showOrigin(point) {
   draft.origin = boardPoint(point);
   $('boardOriginName').textContent = draft.origin?.name || '';
   $('boardRemoveOrigin').hidden = !draft.origin;
  }
 
+ function updateSaveState(message = '') {
+  const hasName = Boolean(name.value.trim()), hasStations = draft.stations.length > 0;
+  save.disabled = !hasName || !hasStations;
+  feedback.textContent = message || (!hasStations ? 'Füge mindestens eine Station hinzu.' :
+   !hasName ? 'Gib deiner Tafel einen Namen.' : '');
+ }
+
  function showEntries() {
-  $('boardEditorStations').innerHTML = draft.stations.map((entry, index) => entry.city === city() ?
-   `<li>${boardSymbol(entry.kind)}<div><strong>${escape(entry.name)}</strong><small>${escape(addFilterSummary(entry) || 'Alle Abfahrten')}</small></div>
-   <button class="small-btn" type="button" data-edit-station="${index}" aria-label="${escape(entry.name+' bearbeiten')}">Bearbeiten</button>
-   <button class="small-btn board-remove-station" type="button" data-remove-station="${index}" aria-label="${escape(entry.name+' entfernen')}">×</button></li>` : '').join('');
-  $('boardAddStation').disabled = draft.stations.length >= MAX_STATIONS;
+  stationList.innerHTML = draft.stations.map((entry, index) => {
+   if (entry.city !== city()) return '';
+   const summary = addFilterSummary(entry) || 'Alle Abfahrten';
+   return `<li><button type="button" class="board-station-choice" data-edit-station="${index}"
+    aria-label="${escape(entry.name + ' bearbeiten. ' + summary)}">
+    ${boardSymbol(entry.kind)}<span><strong>${escape(entry.name)}</strong><small>${escape(summary)}</small></span>
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+    </button><button class="small-btn board-remove-station" type="button" data-remove-station="${index}"
+    aria-label="${escape(entry.name + ' entfernen')}">×</button></li>`;
+  }).join('');
+  addStation.disabled = draft.stations.length >= MAX_STATIONS;
+  updateSaveState();
  }
 
  function openStation(index) {
   const entry = draft.stations[index];
   void picker.open({city:city(),origin:draft.origin,entry,onSelect(stop) {
+   if (draft.stations.some((existing, position) => position !== index && boardQueryKey(existing) === boardQueryKey(stop))) {
+    updateSaveState('Diese Station ist bereits mit denselben Filtern auf der Tafel.');
+    return;
+   }
    const entries = draft.stations.slice();
    entries[index ?? entries.length] = stop;
    draft.stations = sanitizeCustomBoard({...draft,name:'Tafel',stations:entries}).stations;
    showEntries();
-   feedback.textContent = stop.name + ' übernommen.';
   }});
  }
 
@@ -47,7 +75,6 @@ export function createCustomBoardEditor({document, getCity, loadUrban, loadConne
   editing = board;
   draft = board ? structuredClone(board) : {id: crypto.randomUUID(), name: '', stations: [], origin: null};
   name.value = draft.name;
-  feedback.textContent = '';
   addressStatus.textContent = '';
   $('boardOriginDetails').open = false;
   $('boardAddress').value = '';
@@ -57,16 +84,27 @@ export function createCustomBoardEditor({document, getCity, loadUrban, loadConne
   showOrigin(draft.origin);
   showEntries();
   dialog.showModal();
+  editorBody.scrollTop = 0;
+  fitKeyboard();
+  viewport?.addEventListener('resize', fitKeyboard);
+  viewport?.addEventListener('scroll', fitKeyboard);
  }
  $('closeBoardEditor').addEventListener('click', () => dialog.close());
- dialog.addEventListener('close', () => { client.abort(); picker.close(); });
- $('boardAddStation').addEventListener('click', () => openStation());
- $('boardEditorStations').addEventListener('click', event => {
+ dialog.addEventListener('close', () => {
+  viewport?.removeEventListener('resize', fitKeyboard);
+  viewport?.removeEventListener('scroll', fitKeyboard);
+  client.abort();
+  picker.close();
+ });
+ name.addEventListener('input', () => updateSaveState());
+ addStation.addEventListener('click', () => openStation());
+ stationList.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
   if (button.dataset.removeStation !== undefined) {
    draft.stations.splice(Number(button.dataset.removeStation), 1);
    showEntries();
+   addStation.focus({preventScroll:true});
   } else openStation(Number(button.dataset.editStation));
  });
  $('boardEditorForm').addEventListener('submit', event => {
@@ -90,6 +128,11 @@ export function createCustomBoardEditor({document, getCity, loadUrban, loadConne
   client.abort();
   $('boardAddressMatches').replaceChildren();
   addressStatus.textContent = '';
+ });
+ $('boardAddress').addEventListener('keydown', event => {
+  if (event.key !== 'Enter' || event.isComposing) return;
+  event.preventDefault();
+  $('boardFindAddress').click();
  });
  $('boardFindAddress').addEventListener('click', async () => {
   const query = $('boardAddress').value.trim();

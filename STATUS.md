@@ -1,6 +1,8 @@
 # Aktueller Projektstand
 
-Stand 30. November 2026. **PWA 0.17.8, Wear 0.14.3 / Code 42.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
+Stand 30. November 2026. **PWA 0.17.9, Wear 0.14.3 / Code 42.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
+
+Die Hauptnavigation nutzt vier gleich breite Tabs auf der Startseite und unter „A nach B“. „Neue Tafel“ öffnet den Editor direkt unter „Eigene Tafeln“. Am Handy erlaubt die Stationssuche das Hinzufügen von Stadtverkehr, Bahn und Fernbus mit optionalen Filtern. [Eigene Tafeln und Fahrtdetails](docs/intercity.md#eigene-tafeln-und-fahrtdetails)
 
 Beim Wechsel der Favoriten-Ansicht dürfen laufende Abfahrtsabrufe ihre Daten fertig liefern. Das Ring-Vollbild aktualisiert die sichtbaren Ringe. Die Uhr bewahrt Stations- und Fahrtdetails samt Leseposition und Ring-Vollbild für das Wiederöffnen. Kurzzeitige Datenlücken lassen bestätigte Prognosen nur innerhalb ihrer Gültigkeit sichtbar. [Anzeige und Datenstand auf der Uhr](docs/wear-experience.md#navigation-und-datenstand)
 

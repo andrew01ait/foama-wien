@@ -1,3 +1,7 @@
+## PWA 0.17.9 · Gleich breite Tabs und eigene Tafeln am Handy · 30.11.2026
+
+Die vier Haupttabs sind gleich breit. Eigene Symbole kennzeichnen Favoriten, Bahn, Fernbus und Eigene Tafeln. „Neue Tafel“ ist direkt erreichbar. Auf kleinen Displays bieten Editor und Stationsauswahl mehr Platz, die Bestätigung bleibt beim Scrollen sichtbar und Filter lassen sich bei Bedarf aufklappen. Die Linienkürzel von Stadtverkehr, Bahn und Fernbus stehen bündig in der Linienspalte.
+
 ## Wear 0.14.3 / Code 42 · Import unter Favoriten · 30.11.2026
 
 „Aus PWA importieren“ und „Ans Handy senden“ stehen gemeinsam unter „Einstellungen → Favoriten“. „Zurück“ aus der Importauswahl führt zu den Favoriteneinstellungen.

@@ -3,12 +3,12 @@ import {coordinate} from './journey-geometry.mjs?v=0.12.18';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
 import {loadWalkingRoute} from './walking-map.mjs?v=0.13.6';
 import {mountCustomBoardMap, walkingHint} from './custom-board-map.mjs?v=0.13.8';
-import {createCustomBoardEditor} from './custom-board-editor.mjs?v=0.17.8';
-import {boardQueryKey, boardStationsForCity, MAX_BOARDS, readCustomBoards, writeCustomBoards} from './custom-board-model.mjs?v=0.17.8';
-import {boardOperator} from './board-identity.mjs?v=0.17.8';
-import {matchesBoardFilters} from './board-filters.mjs?v=0.17.8';
-import {intercityRows, option} from './board-cards.mjs?v=0.17.8';
-import {addFilterSummary, BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.17.8';
+import {createCustomBoardEditor} from './custom-board-editor.mjs?v=0.17.9';
+import {boardQueryKey, boardStationsForCity, MAX_BOARDS, readCustomBoards, writeCustomBoards} from './custom-board-model.mjs?v=0.17.9';
+import {boardOperator} from './board-identity.mjs?v=0.17.9';
+import {matchesBoardFilters} from './board-filters.mjs?v=0.17.9';
+import {intercityRows, option} from './board-cards.mjs?v=0.17.9';
+import {addFilterSummary, BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.17.9';
 
 const MAX_COMBINED_DEPARTURES = 60;
 
@@ -27,7 +27,7 @@ export function mergeCustomBoardDepartures(cards) {
 }
 
 export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, getDepartures, getError, getSettings,
- quality, onTargets, renderCards, setBoardName, setSettings, store = globalThis.localStorage}) {
+ quality, onTargets, renderCards, setBoardName, store = globalThis.localStorage}) {
  const document = dialog.ownerDocument, $ = id => document.getElementById(id);
  const panel = $('customBoardTools'), picker = $('customBoardChoice'), originText = $('customBoardOrigin');
  const mapToggle = $('customBoardMapToggle'), mapPanel = $('customBoardMapPanel'), mapStatus = $('customBoardMapStatus');
@@ -142,14 +142,13 @@ export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, 
   const revision = ++generation;
   picker.innerHTML = boards.map(item => option(item.name, item.id)).join('');
   picker.closest('label').hidden = !boards.length;
-  $('customBoardEdit').hidden = !board;
+  $('customBoardActions').hidden = !board;
   const wearLink = $('customBoardWear');
   if (wearLink) wearLink.hidden = !board;
   $('customBoardNew').disabled = savedCount >= MAX_BOARDS;
+  $('customBoardLimit').hidden = savedCount < MAX_BOARDS;
   originText.textContent = board?.origin?.name || '';
   setBoardName(board?.name || '');
-  const count = stations.length;
-  setSettings(count ? count+(count === 1 ? ' Station' : ' Stationen') : '', !board);
   syncMap();
   if (board) {
    picker.value = board.id;
