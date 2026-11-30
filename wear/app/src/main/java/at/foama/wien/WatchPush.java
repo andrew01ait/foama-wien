@@ -27,6 +27,7 @@ final class WatchPush {
     private RequestScope requests=new RequestScope();
     private Future<?> operation;
     private boolean closed=true,busy;
+    private long configurationAttempt=-1;
     private JSONObject config=new JSONObject();
     private String message="Benachrichtigungsdienst wird noch eingerichtet.";
     WatchPush(Activity activity,Repo repo,ExecutorService executor,Handler handler,Runnable changed){this.activity=activity;this.repo=repo;this.executor=executor;this.handler=handler;this.changed=changed;prefs=preferences(activity);}
@@ -47,7 +48,16 @@ final class WatchPush {
         operation=executor.submit(()->{String result;try{scope.check();result=task.run(scope);}catch(Exception e){result="Nicht verbunden. Bei geöffneter App erneut versuchen.";}
             String text=result;handler.post(()->{if(!closed&&requests==scope&&!scope.isCancelled()){busy=false;message=text;changed.run();if(text.startsWith("Aktiv auf")&&enabled()&&prefs.getBoolean("dirty",false))handler.postDelayed(()->work(this::synchronize),150);}});});
     }
-    void refreshConfiguration(){work(scope->{
+    void checkAvailability(){
+        long now=SystemClock.elapsedRealtime();
+        if(closed || busy || enabled() || ready() || !OfflineTimetable.online(activity) ||
+                configurationAttempt>=0 && now-configurationAttempt<300_000) return;
+        refreshConfiguration();
+    }
+    void refreshConfiguration(){
+        if(closed||busy)return;
+        configurationAttempt=SystemClock.elapsedRealtime();
+        work(scope->{
         JSONObject value=new JSONObject(Repo.jsonHttp(BuildConfig.FOAMA_BASE_URL+"/api/push/config","GET",null,scope));scope.commit(()->config=value);
         if(!value.optBoolean("nativeAvailable",false))return "Automatische Störungsmeldungen werden noch eingerichtet.";
         if(enabled()){
@@ -56,7 +66,8 @@ final class WatchPush {
             handler.post(()->{if(!closed)getToken();});return "Geräteverbindung wird erneuert …";
         }
         return "Bereit. Aktivierung nur für diese Uhr.";
-    });}
+        });
+    }
     void enable(){
         if(prefs.getBoolean("pendingDelete",false)){message="Ausstehende Abmeldung zuerst abschließen.";removeRegistration();return;}
         if(!ready()){message="Automatische Störungsmeldungen werden noch eingerichtet.";changed.run();return;}

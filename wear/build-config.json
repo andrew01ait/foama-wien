@@ -1,14 +1,14 @@
 {
   "applicationId": "at.andrew.foamawien",
-  "versionName": "0.13.0",
-  "versionCode": 38,
+  "versionName": "0.14.0",
+  "versionCode": 39,
   "minSdk": 30,
   "targetSdk": 34,
   "compileSdk": 34,
   "releaseNotes": [
-    "Nähe und Stationsfavoriten bleiben als klassische Stationskarten gegliedert.",
-    "Auf der Pendler-Tafel siehst du kommende Abfahrten mehrerer Stationen gemeinsam.",
-    "Ringe in den Details zeigen bis zu drei Abfahrten derselben Station. Bei Linienfavoriten berücksichtigt die Uhr deine gespeicherten Linien und Richtungen.",
-    "Unter Tafeln & Details wechselst du den Stil. Ein Tipp auf die Ringe öffnet den Vollbildmonitor."
+    "Ein Importmenü für Stationen, Routen und die Pendler-Tafel. Per QR zusammen oder einzeln übernehmen.",
+    "Störungen öffnet aktuelle Meldungen der Wiener Linien. Push lässt sich in der Foama-PWA am Handy aktivieren.",
+    "Abfahrtsanzeige getrennt für Pendler-Tafel und Stations- oder Fahrtdetails einstellen.",
+    "Breitere Ringe und Live- oder Fahrplanstatus pro Fahrt, auch im Vollbild."
   ]
 }

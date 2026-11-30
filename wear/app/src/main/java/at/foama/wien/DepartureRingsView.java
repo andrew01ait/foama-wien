@@ -40,7 +40,7 @@ final class DepartureRingsView extends View {
         super.onDraw(canvas);
         float density = getResources().getDisplayMetrics().density;
         float x=getWidth()/2f, y=getHeight()/2f, outer=Math.min(x,y)-6*density;
-        paint.setStrokeWidth(6*density);
+        paint.setStrokeWidth(8*density);
         int count=Math.min(minutes.length,COLORS.length);
         for (int i=count-1;i>=0;i--) {
             float radius=ringRadius(outer,10*density,count,i);

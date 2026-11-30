@@ -1,10 +1,10 @@
 # Aktueller Projektstand
 
-Stand 30. November 2026. **PWA 0.17.8, Wear 0.13.0 / Code 38.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
+Stand 30. November 2026. **PWA 0.17.8, Wear 0.14.0 / Code 39.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
 
 Der Haupttab „Tafeln“ bündelt Favoriten, Bahn, Fernbus und eigene Tafeln. „Als Tafel“ öffnet neben den Sortieroptionen die Tafel für bis zu drei Favoriten. Bahn, Fernbus und eigene Tafeln verwenden ebenfalls das aktive Stadtprofil. Pro Station lassen sich bis zu fünf Linien oder Zugnummern und fünf Ziele oder Zwischenhalte filtern. [Abfahrtstafeln und Datenquellen](docs/intercity.md)
 
-Auf der Uhr sammelt „Favoriten → Pendler“ Abfahrten der per QR importierten Tafel in einer gemeinsamen Zeitleiste. Nähe und Stationsfavoriten zeigen klassische Stationskarten. Unter „Tafeln & Details“ lassen sich Ringe für Tafeln und Details wählen. In Stationsdetails stammen alle Ringe vom geöffneten Halt. Bei mehreren gespeicherten Linien zeigt die Uhr die erste Fahrt je Linie, bei einer Linie bis zu drei Fahrten. Ein Tipp öffnet die Ringe im Vollbild. [Bedienung auf der Uhr](docs/wear-experience.md)
+Auf der Uhr führt „Favoriten → Pendler“ Abfahrten über mehrere Stationen zeitlich zusammen. Unter „Einstellungen → Abfahrtsanzeige“ lassen sich Pendler-Tafel und Stations- oder Fahrtdetails getrennt einstellen. Nähe und Stationsfavoriten zeigen klassische Stationskarten. Die Ringe kennzeichnen jede Fahrt als Live oder Fahrplan, auch im Vollbild. „Aus PWA importieren“ bietet die drei Favoritentypen zusammen und einzeln an. „Störungen“ lädt die aktuellen Meldungen der Wiener Linien. [Bedienung auf der Uhr](docs/wear-experience.md)
 
 ## Was funktioniert?
 

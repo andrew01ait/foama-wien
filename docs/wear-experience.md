@@ -1,5 +1,15 @@
 # Uhr-App · Abfahrten zuerst
 
+## Anzeige, Import und Störungen ab Wear 0.14.0
+
+Unter **Einstellungen → Abfahrtsanzeige** sind Klassisch, Tafel und Ringe für **Pendler-Tafel** und **Stations- & Fahrtdetails** getrennt wählbar. Die Pendler-Tafel ordnet Abfahrten mehrerer Halte nach Zeit. Die Details zeigen Abfahrten am geöffneten Halt. Nähe und Stationsfavoriten verwenden klassische Stationskarten. Beim Update gilt der bisherige gemeinsame Stil zunächst für beide Einstellungen.
+
+Die Ringe sind 8 dp breit. Die Legende kennzeichnet jede Fahrt mit Live oder Fahrplan. Im Vollbild stehen diese Angaben in einer Zeile pro Ring. Die früheste Fahrt liegt innen.
+
+**Einstellungen → Aus PWA importieren** ist der gemeinsame Einstieg. „Alles importieren“ enthält Stationen und Linien, Routen und eine Pendler-Tafel. Die drei Arten sind einzeln wählbar. Eine Favoritendatei lässt sich dort öffnen. Den Export per QR findest du unter **Einstellungen → Favoriten → Ans Handy senden**.
+
+**Einstellungen → Störungen** zeigt die aktuellen Meldungen der Wiener Linien mit deren Datenstand. Aufzüge und Rolltreppen lassen sich bei Bedarf aufklappen. Die Uhr fragt beim Öffnen und bei sichtbarer Liste ungefähr alle zwei Minuten ab. „Aktualisieren“ löst einen Abruf aus. Läuft der Abruf ins Leere, siehst du den Fehler und gegebenenfalls den letzten brauchbaren Stand. Zurück, Display aus und Hintergrund beenden die Anfrage. Push lässt sich in der Smartphone-PWA unter **Einstellungen → Störungsbenachrichtigungen** aktivieren. Die Uhr zeigt eigene Push-Schalter, sobald der Dienst direkte Uhrzustellung unterstützt.
+
 ## Stationsringe ab Wear 0.13.0
 
 „Nähe“ und „Favoriten → Stationen“ zeigen klassische Karten pro Haltestelle. „Favoriten → Pendler“ reiht die Abfahrten der importierten Tafel über ihre ausgewählten Stationen hinweg. Im oberen Zahnrad unter „Tafeln & Details“ stehen Klassisch, Tafel und Ringe zur Auswahl.

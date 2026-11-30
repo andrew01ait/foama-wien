@@ -77,7 +77,7 @@ public class MainActivityTest {
     private void swipe(float fromX,float fromY,float toX,float toY,boolean cancel){long now=android.os.SystemClock.uptimeMillis();MotionEvent down=MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,fromX,fromY,0),move=MotionEvent.obtain(now,now+100,MotionEvent.ACTION_MOVE,toX,toY,0),up=MotionEvent.obtain(now,now+200,cancel?MotionEvent.ACTION_CANCEL:MotionEvent.ACTION_UP,toX,toY,0);app.dispatchTouchEvent(down);app.dispatchTouchEvent(move);app.dispatchTouchEvent(up);down.recycle();move.recycle();up.recycle();}
     private void openMenuPath(String[] path){app.returnHome();click("Einstellungen");for(String label:path)click(label);}
     @Test public void leftSwipeMatchesBackButtonForEveryMenuLevel()throws Exception {
-        for(String[] path:new String[][]{{},{"Standort & Nähe"},{"Standort & Nähe","Suchradius"},{"Standort & Nähe","Verkehrsmittel"},{"Gehen & Reserve"},{"Favoriten"},{"App & Updates"},{"Störungen"},{"Störungen","Push"},{"Störungen","Auswahl"},{"Störungen","Infos"}}){
+        for(String[] path:new String[][]{{},{"Standort & Nähe"},{"Standort & Nähe","Suchradius"},{"Standort & Nähe","Verkehrsmittel"},{"Gehen & Reserve"},{"Favoriten"},{"App & Updates"},{"Störungen"},{"Abfahrtsanzeige"},{"Aus PWA importieren"}}){
             openMenuPath(path);click("Zurück");String expected=page();openMenuPath(path);swipe(350,180,40,180,false);assertEquals(expected,page());assertFalse(app.isFinishing());
         }
         addDeparture();app.openConnection(station(),"U1","Leopoldau");swipe(350,180,40,180,false);assertEquals("home",app.screen);assertFalse(app.isFinishing());
@@ -95,15 +95,54 @@ public class MainActivityTest {
     }
     @Test public void backAtHomeExitsAndImmediatelyStopsWork()throws Exception {controller.resume();shadowOf(Looper.getMainLooper()).idle();app.onBackPressed();assertTrue(app.isFinishing());assertFalse(app.active);java.lang.reflect.Field field=MainActivity.class.getDeclaredField("requests");field.setAccessible(true);assertTrue(((RequestScope)field.get(app)).isCancelled());controller.pause();}
     @Test public void mainViewPreferenceSurvivesActivityRecreation(){click("Favoriten");controller.recreate();app=controller.get();WatchTestEnvironment.withoutTimetable(app.repo);assertEquals("fav",app.view);assertNotNull(text("Deine wichtigsten Wege"));}
-    @Test public void nativePushSettingsStayOptInAndBackFromStoredAlertsReturnsToTheirParent(){
-        click("Einstellungen");click("Störungen");assertNotNull(text("Hinweise"));assertNull(find(app.getWindow().getDecorView(),"Aktivieren"));click("Push");assertFalse(text("Aktivieren").isEnabled());assertFalse(app.push.enabled());assertNull(shadowOf(app).getLastRequestedPermission());
-        click("Zurück");click("Hinweise");assertEquals("alerts",app.screen);click("Zurück");assertEquals("more",app.screen);assertNotNull(text("Push"));click("Zurück");assertNotNull(text("App & Updates"));click("Zurück");assertEquals("home",app.screen);
+    @Test public void opensWienerLinienDisruptionsWithoutPushAndDistinguishesEmptyResultsFromErrors()throws Exception {
+        WatchTestEnvironment.offline();
+        java.util.concurrent.atomic.AtomicInteger requests=new java.util.concurrent.atomic.AtomicInteger();
+        app.alertsConnectionFactory=url->{
+            assertEquals("/api/disruptions",url.getPath());
+            int attempt=requests.incrementAndGet();
+            org.json.JSONArray rows=new org.json.JSONArray();
+            if(attempt==1){
+                rows.put(new org.json.JSONObject().put("title","U4 unterbrochen").put("lines",new org.json.JSONArray().put("U4")));
+                rows.put(new org.json.JSONObject().put("title","Aufzug gesperrt").put("category","aufzugsinfo"));
+                rows.put(new org.json.JSONObject().put("title","Künftige Bauarbeiten").put("planned",true)
+                    .put("start",java.time.Instant.now().plusSeconds(3600).toString()));
+            }
+            String data=new org.json.JSONObject().put("source","Wiener Linien").put("checkedAt",System.currentTimeMillis())
+                .put("notices",rows).toString();
+            return new TransferManagerTest.Connection(url,data){
+                @Override public int getResponseCode(){assertEquals("GET",getRequestMethod());return attempt==2?503:200;}
+            };
+        };
+        controller.resume();
+        try{
+            click("Einstellungen");assertNull(find(app.getWindow().getDecorView(),"Push"));
+            click("Störungen");assertEquals("alerts",app.screen);awaitText("U4 unterbrochen");
+            assertNotNull(text("Push am Handy"));assertFalse(app.push.enabled());assertNull(shadowOf(app).getLastRequestedPermission());
+            assertNull(find(app.getWindow().getDecorView(),"Künftige Bauarbeiten"));
+            assertNull(find(app.getWindow().getDecorView(),"Aufzug gesperrt"));
+            click("Aufzüge & Rolltreppen (1)");assertNotNull(text("Aufzug gesperrt"));
+            click("Aktualisieren");awaitText("Erneut versuchen");
+            assertNotNull(text("Meldungen konnten gerade nicht aktualisiert werden."));
+            assertNotNull(text("U4 unterbrochen"));
+            assertNull(find(app.getWindow().getDecorView(),"Keine aktuellen Betriebsstörungen gemeldet."));
+            click("Erneut versuchen");awaitText("Keine aktuellen Betriebsstörungen gemeldet.");
+            click("Zurück");assertEquals("more|",page());assertEquals(3,requests.get());
+        }finally{controller.pause();}
+    }
+    private void awaitText(String target)throws InterruptedException{
+        for(int i=0;i<200&&find(app.getWindow().getDecorView(),target)==null;i++){
+            Thread.sleep(10);shadowOf(Looper.getMainLooper()).idle();
+        }
+        assertNotNull(text(target));
     }
     @Test public void pushSelectionAndPrivacyHaveDedicatedPagesAndKeepUserChoices()throws Exception {
-        click("Einstellungen");click("Störungen");click("Auswahl");assertNotNull(text("✓ Meine Favoriten"));click("Alle Linien");assertEquals("all",app.push.scope());assertNotNull(text("✓ Alle Linien"));
-        boolean quiet=app.push.quiet(),equipment=app.push.equipment();click((quiet?"✓ ":"○ ")+"Nachtruhe");click((equipment?"✓ ":"○ ")+"Aufzüge");assertEquals(!quiet,app.push.quiet());assertEquals(!equipment,app.push.equipment());assertFalse(app.push.enabled());
+        java.lang.reflect.Field config=WatchPush.class.getDeclaredField("config");config.setAccessible(true);
+        config.set(app.push,new org.json.JSONObject().put("nativeAvailable",true).put("firebase",new org.json.JSONObject()));
+        click("Einstellungen");click("Push");click("Auswahl");assertNotNull(text("✓ Meine Favoriten"));click("Alle Linien");assertEquals("all",app.push.scope());assertNotNull(text("✓ Alle Linien"));
+        boolean quiet=app.push.quiet();click((quiet?"✓ ":"○ ")+"Nachtruhe");assertEquals(!quiet,app.push.quiet());assertFalse(app.push.enabled());
         app.onBackPressed();assertEquals("more|push",page());click("Infos");assertNotNull(text("Deine Daten"));assertNull(find(app.getWindow().getDecorView(),"Aktivieren"));app.onBackPressed();assertEquals("more|push",page());
-        click("Auswahl");assertNotNull(text("✓ Alle Linien"));assertNotNull(text((app.push.quiet()?"✓ ":"○ ")+"Nachtruhe"));app.onBackPressed();click("Push");assertEquals("more|push-delivery",page());assertFalse(text("Aktivieren").isEnabled());assertNull(shadowOf(app).getLastRequestedPermission());
+        click("Auswahl");assertNotNull(text("✓ Alle Linien"));assertNotNull(text((app.push.quiet()?"✓ ":"○ ")+"Nachtruhe"));app.onBackPressed();click("Push");assertEquals("more|push-delivery",page());assertTrue(text("Aktivieren").isEnabled());assertNull(shadowOf(app).getLastRequestedPermission());
     }
     @Test public void globalFilterShortcutPrecedesNearbyStationsAndDoesNotDuplicateFavoritesControls(){
         Repo.Stop station=station();android.location.Location fix=new android.location.Location("test");fix.setLatitude(station.lat);fix.setLongitude(station.lon);fix.setAccuracy(5);fix.setTime(System.currentTimeMillis());app.repo.acceptLocation(fix);addDeparture();app.repo.toggleFavorite(station,"U1","Leopoldau");
@@ -113,15 +152,19 @@ public class MainActivityTest {
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) public void shortDisruptionsLabelFitsOneLineOnSmallWatchWithLargeText()throws Exception {
         RuntimeEnvironment.setQualifiers("w192dp-h192dp-round-xhdpi");controller.stop().destroy();controller=Robolectric.buildActivity(MainActivity.class).create().start();app=controller.get();WatchTestEnvironment.withoutTimetable(app.repo);
         android.content.res.Configuration large=new android.content.res.Configuration(app.getResources().getConfiguration());large.fontScale=1.3f;app.getResources().updateConfiguration(large,app.getResources().getDisplayMetrics());click("Einstellungen");render(".local/wear-more-192-large.png",192);TextView heading=text("Störungen");assertEquals(1,heading.getLayout().getLineCount());assertEquals(0,heading.getLayout().getEllipsisCount(0));
+        click("Abfahrtsanzeige");render(".local/wear-0140-display-192-large.png",192);
         ViewGroup decor=(ViewGroup)app.getWindow().getDecorView();
-        for(String style:new String[]{"Klassisch","Tafel","Ringe"}){
-            TextView choice=text(style);
-            assertEquals(style,0,choice.getLayout().getEllipsisCount(0));
-            assertTrue(style,choice.getWidth()>=48*app.getResources().getDisplayMetrics().density);
-            assertTrue(style,WatchTestEnvironment.textBounds(decor,choice).bottom<decor.getHeight());
+        for(String tag:new String[]{"commuter-departure-style-picker","detail-departure-style-picker"}){
+            View picker=decor.findViewWithTag(tag);
+            for(String style:new String[]{"Klassisch","Tafel","Ringe"}){
+                TextView choice=find(picker,style);
+                assertEquals(style,0,choice.getLayout().getEllipsisCount(0));
+                assertTrue(style,choice.getWidth()>=48*app.getResources().getDisplayMetrics().density);
+            }
         }
     }
-    @Test public void notificationDeepLinkOpensStoredAlertsWithoutGpsOrDeparturePolling(){
+    @Test public void notificationDeepLinkOpensDisruptionsWithoutGpsOrDeparturePolling(){
+        WatchTestEnvironment.offline();
         shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION,android.Manifest.permission.ACCESS_COARSE_LOCATION);
         controller.stop().destroy();android.content.Intent intent=new android.content.Intent(RuntimeEnvironment.getApplication(),MainActivity.class).putExtra("foama_alerts",true);controller=Robolectric.buildActivity(MainActivity.class,intent).create().start().resume();app=controller.get();WatchTestEnvironment.withoutTimetable(app.repo);shadowOf(Looper.getMainLooper()).idle();
         assertEquals("alerts",app.screen);assertEquals(0,app.repo.nextFetchElapsed);assertTrue(shadowOf((android.location.LocationManager)app.getSystemService(android.content.Context.LOCATION_SERVICE)).getLocationUpdateListeners().isEmpty());controller.pause();
@@ -186,7 +229,11 @@ public class MainActivityTest {
         render(".local/wear-near-192.png",192);TextView number=text("4′");android.graphics.Rect where=WatchTestEnvironment.textBounds((ViewGroup)app.getWindow().getDecorView(),number);float density=app.getResources().getDisplayMetrics().density;assertTrue("Minute text must be drawn inside its column",number.getLayout().getLineLeft(0)>=0 && number.getLayout().getLineRight(0)<=number.getWidth()+1);assertTrue("Primary minutes must fit initial watch viewport: "+where,where.bottom/density<=180);
         RuntimeEnvironment.setQualifiers("w227dp-h227dp-round-xhdpi");controller.stop().destroy();controller=Robolectric.buildActivity(MainActivity.class).create().start();app=controller.get();WatchTestEnvironment.withoutTimetable(app.repo);addDeparture();android.location.Location nextPoint=new android.location.Location("test");nextPoint.setLatitude(station().lat);nextPoint.setLongitude(station().lon);nextPoint.setAccuracy(5);nextPoint.setTime(System.currentTimeMillis());app.repo.acceptLocation(nextPoint);app.renderContent();render(".local/wear-near-227.png",227);app.openConnection(station(),"U1","Leopoldau");render(".local/wear-detail-227.png",227);
         app.repo.toggleFavorite(station(),"U1","Leopoldau");app.changeView("fav");render(".local/wear-favorites-227.png",227);app.changeView("near");
-        app.returnHome();click("Einstellungen");render(".local/wear-more-227.png",227);click("Standort & Nähe");render(".local/wear-location-227.png",227);click("Verkehrsmittel");render(".local/wear-modes-227.png",227);app.onBackPressed();app.onBackPressed();click("Störungen");render(".local/wear-push-227.png",227);click("Push");render(".local/wear-push-delivery-227.png",227);click("Zurück");click("Auswahl");render(".local/wear-push-filters-227.png",227);click("Zurück");click("Infos");render(".local/wear-push-info-227.png",227);click("Zurück");click("Zurück");click("App & Updates");render(".local/wear-about-227.png",227);
+        app.returnHome();click("Einstellungen");render(".local/wear-more-227.png",227);click("Standort & Nähe");render(".local/wear-location-227.png",227);click("Verkehrsmittel");render(".local/wear-modes-227.png",227);app.onBackPressed();app.onBackPressed();
+        click("Aus PWA importieren");render(".local/wear-0140-import-227.png",227);click("Zurück");
+        click("Abfahrtsanzeige");render(".local/wear-0140-display-227.png",227);click("Zurück");
+        click("Störungen");render(".local/wear-0140-alerts-227.png",227);click("Zurück");
+        click("App & Updates");render(".local/wear-about-227.png",227);
         android.content.res.Configuration large=new android.content.res.Configuration(app.getResources().getConfiguration());large.fontScale=1.3f;app.getResources().updateConfiguration(large,app.getResources().getDisplayMetrics());app.returnHome();render(".local/wear-large-font-227.png",227);
         for(String mode:WearPolicy.MODES)app.repo.prefs.edit().putBoolean("mode_"+mode,true).commit();RuntimeEnvironment.setQualifiers("w192dp-h192dp-round-xhdpi");app.returnHome();render(".local/wear-all-filters-192.png",192);
         ViewGroup shortcut=(ViewGroup)filters(),icons=(ViewGroup)shortcut.getChildAt(shortcut.getChildCount()-1);assertTrue(icons.getChildCount()>=7);assertTrue(shortcut.getHeight()>=48*app.getResources().getDisplayMetrics().density);

@@ -21,7 +21,8 @@ import java.util.List;
 final class DepartureRingDialog extends Dialog {
     private final FrameLayout frame;
     private final DepartureRingsView dial;
-    private final TextView countdown, destination, legend;
+    private final TextView countdown, destination;
+    private final TextView[] legend = new TextView[DepartureRingsView.COLORS.length];
 
     DepartureRingDialog(MainActivity activity) {
         super(activity, android.R.style.Theme_Material_NoActionBar_Fullscreen);
@@ -39,16 +40,23 @@ final class DepartureRingDialog extends Dialog {
         words.setGravity(Gravity.CENTER);
         countdown=label(46,MainActivity.WHITE,true);
         destination=label(14,MainActivity.WHITE,true);
-        legend=label(12,MainActivity.MUTED,false);
         int width=Math.min(activity.getResources().getDisplayMetrics().widthPixels,
             activity.getResources().getDisplayMetrics().heightPixels);
-        FrameLayout.LayoutParams centre=new FrameLayout.LayoutParams(Math.round(width*.57f),-2,Gravity.CENTER);
+        FrameLayout.LayoutParams centre=new FrameLayout.LayoutParams(Math.round(width*.62f),-2,Gravity.CENTER);
         frame.addView(words,centre);
-        words.addView(countdown,new LinearLayout.LayoutParams(-1,dp(65)));
+        words.addView(countdown,new LinearLayout.LayoutParams(-1,dp(56)));
         words.addView(destination,new LinearLayout.LayoutParams(-1,-2));
-        LinearLayout.LayoutParams labels=new LinearLayout.LayoutParams(-1,-2);
-        labels.topMargin=dp(7);
-        words.addView(legend,labels);
+        for (int i=0;i<legend.length;i++) {
+            TextView row=label(11,MainActivity.MUTED,true);
+            row.setTag("ring-fullscreen-source-"+i);
+            row.setSingleLine(true);
+            row.setHorizontallyScrolling(false);
+            row.setAutoSizeTextTypeUniformWithConfiguration(9,11,1,TypedValue.COMPLEX_UNIT_SP);
+            LinearLayout.LayoutParams labels=new LinearLayout.LayoutParams(-1,-2);
+            labels.topMargin=dp(i==0?5:1);
+            words.addView(row,labels);
+            legend[i]=row;
+        }
         words.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
 
         frame.setOnClickListener(view -> dismiss());
@@ -69,21 +77,28 @@ final class DepartureRingDialog extends Dialog {
         Repo.Departure first=rows.isEmpty()?null:rows.get(0);
         countdown.setText(first==null?"—":minutes[0]+"′");
         destination.setText(first==null?"Keine kommende Abfahrt":first.route+" · "+first.towards);
-        SpannableStringBuilder details=new SpannableStringBuilder();
         StringBuilder description=new StringBuilder("Abfahrtsringe");
-        for (int i=0;i<rows.size();i++) {
+        for (int i=0;i<legend.length;i++) {
+            TextView label=legend[i];
+            if(i>=rows.size()){label.setVisibility(View.GONE);continue;}
             Repo.Departure row=rows.get(i);
+            String quality=MainActivity.ringQuality(repo.quality(row));
             description.append(". Linie ").append(row.route).append(" Richtung ").append(row.towards)
-                .append(" in ").append(minutes[i]).append(" Minuten");
-            if (rows.size()==1) continue;
-            if (i>0) details.append("  ");
-            int start=details.length();
-            details.append(row.route).append(" ").append(String.valueOf(minutes[i])).append("′");
-            details.setSpan(new ForegroundColorSpan(DepartureRingsView.COLORS[i]),start,details.length(),
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                .append(" in ").append(minutes[i]).append(" Minuten, ").append(quality);
+            SpannableStringBuilder details=new SpannableStringBuilder();
+            if (rows.size()>1) {
+                details.append(row.route).append(" ").append(String.valueOf(minutes[i])).append("′");
+                details.setSpan(new ForegroundColorSpan(DepartureRingsView.COLORS[i]),0,details.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                details.append(" · ");
+            }
+            int source=details.length();
+            details.append(quality);
+            details.setSpan(new ForegroundColorSpan(quality.equals("Live")?MainActivity.MINT:MainActivity.MUTED),
+                source,details.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            label.setText(details);
+            label.setVisibility(View.VISIBLE);
         }
-        legend.setText(details);
-        legend.setVisibility(details.length()==0?View.GONE:View.VISIBLE);
         frame.setContentDescription(description.append(". Vollbild schließen").toString());
     }
 

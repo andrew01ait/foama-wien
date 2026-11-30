@@ -1,3 +1,7 @@
+## Wear 0.14.0 / Code 39 · Übersichtliche Einstellungen und aktuelle Störungen · 30.11.2026
+
+Ein Importmenü bündelt Stationen, Routen und Pendler-Tafel. Die Abfahrtsanzeige bietet eigene Einstellungen für die Pendler-Tafel und für Stations- oder Fahrtdetails. Breitere Ringe zeigen pro Fahrt Live oder Fahrplan, auch im Vollbild. „Störungen“ öffnet die Meldungen der Wiener Linien mit Datenstand. Foama bietet Störungs-Push über die Smartphone-PWA an.
+
 ## PWA 0.17.8 · Einheitliche Bahnzeilen in Stationskarten · 30.11.2026
 
 Der Wiener-Linien-Stil gilt in Favoriten und „In der Nähe“ auch für die Bahnzeilen und für gespeicherte Fernbusabfahrten. Linie und Richtung nutzen die Punktschrift. Über der Uhrzeit stehen die Minuten bis zur Abfahrt. Die Zeilen unterscheiden Live, Fahrplan und Ausfälle. Tafel-Link und Favoritenstern sind getrennte Tippflächen.

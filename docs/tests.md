@@ -1,3 +1,9 @@
+## Wear 0.14.0 · Import, Abfahrtsanzeige und Störungen · 30.11.2026
+
+224 native Android-Tests, 604 Web-/Servertests und 22 Python-Tests bestanden. Die nativen Tests prüfen den gemeinsamen Import-Einstieg und die Auswahl beim QR-Import, die getrennte Stilwahl für Pendler-Tafel und Stations- oder Fahrtdetails sowie die Quellenangabe pro Ring im Vollbild. Die Störungsansicht wurde mit aktuellen Meldungen, geplanten Meldungen, einem Quellenausfall und einer gültigen leeren Antwort geprüft. Die Stilwahl wurde bei 227 dp und auf einem kleinen Runddisplay mit 192 dp und 1,3-facher Schrift angesehen.
+
+APK mit Originalzertifikat, Paketkennung und Versionscode 39 geprüft. Die Geräteprüfung auf der OnePlus Watch 2R steht aus.
+
 ## PWA 0.17.8 · Bahnzeilen im Wiener-Linien-Stil · 30.11.2026
 
 604 Web-/Servertests und 22 Python-Tests bestanden. Der Vorschaubrowser zeigt bei 375 Pixeln Fensterbreite in Siemensstraße die gleiche Punktschrift und Hintergrundfarbe für Bahn- und Stadtlinien. Große Minuten, Uhrzeit, Fahrplanstatus, Umbrüche sowie die getrennten Felder für Tafel und Favoritenstern geprüft. Der Wechsel in die Standardanzeige zeigt weiterhin die Uhrzeit. Der Regressionstest prüft Countdown, Uhrzeit und Status für Fahrplan, Live-Prognose und Ausfall.

@@ -136,16 +136,26 @@ public class CommuterBoardTest {
             tap(app,"Kagraner Platz");
             quality=decor(app).findViewWithTag("departure-quality");
             assertEquals("FAHRPLAN",quality.getText().toString());
-            app.navigateBack();tap(app,"Einstellungen");assertNotNull(label(decor(app),"Tafeln & Details"));tap(app,"Tafel");
-            assertEquals("board",app.repo.prefs.getString(DepartureStyle.KEY,""));
-            tap(app,"Einstellungen");tap(app,"Ringe");
-            assertEquals("rings",app.repo.prefs.getString(DepartureStyle.KEY,""));
+            app.navigateBack();tap(app,"Einstellungen");tap(app,"Abfahrtsanzeige");
+            View details=decor(app).findViewWithTag("detail-departure-style-picker");
+            assertNotNull(label(decor(app),"Mehrere Halte"));
+            assertNotNull(label(decor(app),"Geöffneter Halt"));
+            assertTrue(label(details,"Tafel").performClick());
+            assertEquals("board",app.repo.prefs.getString(DepartureStyle.DETAIL_KEY,""));
+            assertFalse(app.repo.prefs.contains(DepartureStyle.COMMUTER_KEY));
+            View commuter=decor(app).findViewWithTag("commuter-departure-style-picker");
+            assertTrue(label(commuter,"Ringe").performClick());
+            assertEquals("rings",app.repo.prefs.getString(DepartureStyle.COMMUTER_KEY,""));
+            assertEquals("board",app.repo.prefs.getString(DepartureStyle.DETAIL_KEY,""));
+            app.navigateBack();app.navigateBack();
             assertEquals("home",app.screen);
             layout(decor(app),227);
             ViewGroup rings=decor(app).findViewWithTag("departure-rings");
             assertNotNull(rings);
             assertNotNull(label(rings,"Vollkreis = 30 Min."));
             assertNotNull(label(rings,"Seestadt"));
+            assertNotNull(label(rings,"Live"));
+            assertNotNull(label(rings,"Fahrplan"));
             assertNull(decor(app).findViewWithTag("commuter-departures"));
             assertEquals(48f,DepartureRingsView.sweep(4),.01f);
             assertEquals(360f,DepartureRingsView.sweep(59),.01f);
@@ -165,8 +175,13 @@ public class CommuterBoardTest {
             String summary=full.getContentDescription().toString();
             assertTrue(summary.indexOf("Linie U4")<summary.indexOf("Linie 31A"));
             assertTrue(summary.indexOf("Linie 31A")<summary.indexOf("Linie U2"));
+            TextView firstSource=full.findViewWithTag("ring-fullscreen-source-0"),secondSource=full.findViewWithTag("ring-fullscreen-source-1");
+            assertEquals("U4 4′ · Live",firstSource.getText().toString());
+            assertEquals("31A 8′ · Fahrplan",secondSource.getText().toString());
+            assertTrue(summary.contains("8 Minuten, Fahrplan"));
             layout(full,227);
-            screenshot(full,227,".local/wear-0120-full-rings.png");
+            assertEquals(0,secondSource.getLayout().getEllipsisCount(0));
+            screenshot(full,227,".local/wear-0140-full-rings.png");
             assertTrue(full.performClick());
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             assertFalse(dialog.isShowing());
@@ -175,6 +190,7 @@ public class CommuterBoardTest {
             tap(app,"Kagraner Platz");
             layout(decor(app),227);
             assertEquals("8′",((TextView)decor(app).findViewWithTag("departure-countdown")).getText().toString());
+            assertNull(decor(app).findViewWithTag("departure-rings"));
         } finally {controller.stop().destroy();}
     }
 
