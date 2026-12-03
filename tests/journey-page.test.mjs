@@ -46,9 +46,10 @@ test('invalid disruption data preserves the previous departure and notice caches
 });
 test('editing a route endpoint discards earlier alternatives before they can be saved under different endpoints',()=>{
  const state={from:{name:'Old start'},journeys:[{old:true}],stops:[{name:'New station'}]},input={value:'New',dataset:{chosen:'true'},setAttribute(){}};let cleared=0,rows=[];
- const ctx=vm.createContext({state,placesUI:null,$:id=>id==='journeyResults'?{replaceChildren(){cleared++;}}:input,cancelSearch(){},choices(kind,values){rows=values;}});
+ const display={hidden:false};
+ const ctx=vm.createContext({state,placesUI:null,$:id=>id==='journeyResultList'?{replaceChildren(){cleared++;}}:id==='journeyDisplayChoices'?display:input,cancelSearch(){},choices(kind,values){rows=values;}});
  vm.runInContext(source.slice(source.indexOf('function invalidateResults('),source.indexOf('function selectPoint('))+source.slice(source.indexOf('function localChoices('),source.indexOf('function choices(')),ctx);
- ctx.localChoices('from');assert.equal(state.from,null);assert.equal(state.journeys.length,0);assert.equal(cleared,1);assert.equal(rows[0].name,'New station');assert.equal(input.dataset.chosen,undefined);
+ ctx.localChoices('from');assert.equal(state.from,null);assert.equal(state.journeys.length,0);assert.equal(cleared,1);assert.equal(display.hidden,true);assert.equal(rows[0].name,'New station');assert.equal(input.dataset.chosen,undefined);
 });
 test('switching from a route to its station cancels the narrower request even while the selected route remains the same',async()=>{
  const h=harness(),selected=h.state.selected,pending=h.monitor();await tick();await tick();h.pause();h.state.station=h.state.stops[0];h.calls[0].resolve(h.response());await pending;assert.equal(h.renders,0);assert.equal(h.state.departures.length,0);assert.equal(h.state.selected,selected);

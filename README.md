@@ -25,7 +25,8 @@
 - Lokale Favoriten für ganze Haltestellen, einzelne Linien/Richtungen und A-nach-B-Wege.
 - In Google Maps einen Ort teilen oder auf einer Webseite eine Adresse markieren und „Teilen“ wählen. Die installierte Android-PWA zeigt in A nach B den geteilten Pin und die mitgesendete Adresse mit Hausnummer, PLZ und Ort. Kopierte Adressen und Kartenlinks lassen sich direkt ins Zielfeld einfügen. [Hilfe zum Android-Teilen](https://foama-wien.endruuu.chatgpt.site/willkommen.html#android-teilen)
 - Routenplanung mit vollständigen Adressangaben, eigenen Orten als Start/Ziel, Karten, Alternativen vor dem Fußweg und Weiterfahrtssuche an jeder Umsteigestation. Die Reiseübersicht zeigt Gesamtzeit, Linien und Umstiege als Schema.
-- Import gespeicherter Wege auf die Uhr per Datei oder verschlüsselter QR-Übertragung. Eine eigene Tafel lässt sich per QR als Pendler-Tafel mit den nächsten Abfahrten aller ausgewählten Halte übernehmen.
+- Die Zeitachse in „A nach B“ vergleicht Verbindungen mit Fahrten, Fußwegen und Wartezeiten. [Anzeige umschalten](docs/journey-planning.md#zeitachse)
+- Unter Einstellungen → Favoriten & Uhr lassen sich Stationen, Linien, Routen und eine eigene Tafel per QR übertragen. Der Dateiimport für Favoriten und Routen liegt ebenfalls bei den Favoriteneinstellungen.
 - Dezente spätere Live-Zeitkorrekturen und Rollstuhl-Symbol bei ausdrücklich gemeldeter Fahrzeug-Barrierefreiheit in der PWA.
 - Optionale PWA-Störungshinweise für Favoriten einschließlich Routen und Alternativen; ohne Aufzüge/Fahrtreppen.
 - Tagesfahrpläne für 173 Wiener Linien mit Heute-Auswahl, farbiger aktueller Stunde und bewusster Offline-Sicherung ganzer Linien sowie PDF-Download für Tagesfahrplan oder ganze Linie.
@@ -33,9 +34,9 @@
 - Fahrzeuge im Anflug: Fahrzeugschätzung für 165 Wiener Linien: Karte, Schema und horizontaler Stationsausschnitt mit temporären IDs. „Fahrzeuge im Anflug“ in Stations- und A-nach-B-Einstiegsdetails mit umschaltbarem Schema/Kartenausschnitt und lesbaren Kennungen wie U6 · 01.
 - Teilbarer Städtevergleich mit grünen Haken, roten Kreuzen und aufklappbaren FAQ.
 - Kompakte Einstellungen mit aufklappbaren Themen und Erklärungen direkt bei der Option.
-- Uhr mit einheitlicher Favoritenansicht für Routen, Stationen und Pendler-Tafel, Vollbild-Abfahrtsringen, Einstellungen oben und Updatevorschau.
+- Uhr mit einheitlicher Favoritenansicht für Stationen, Routen und Tafeln, Vollbild-Abfahrtsringen, Einstellungen oben und Updatevorschau.
 
-Aktueller App-Stand **PWA 0.17.9 und Wear 0.14.3**, nativer Versionscode **42**. Versionen stehen verbindlich in [PWA-Konfiguration](pwa/config.json), [Uhr-Konfiguration](wear/build-config.json) und [Updatefeed](pwa/update.json). [STATUS.md](STATUS.md) nennt Grenzen und offene Arbeiten.
+Aktueller App-Stand **PWA 0.18.0 und Wear 0.14.5**, nativer Versionscode **44**. Versionen stehen verbindlich in [PWA-Konfiguration](pwa/config.json), [Uhr-Konfiguration](wear/build-config.json) und [Updatefeed](pwa/update.json). [STATUS.md](STATUS.md) nennt Grenzen und offene Arbeiten.
 
 ## Entwicklung starten
 

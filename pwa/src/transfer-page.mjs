@@ -1,5 +1,5 @@
-import {readCustomBoards} from './custom-board-model.mjs?v=0.17.9';
-import {commuterSelection,watchImportMode,watchImportPayload} from './commuter-transfer.mjs?v=0.17.9';
+import {readCustomBoards} from './custom-board-model.mjs?v=0.18.0';
+import {commuterSelection,watchImportMode,watchImportPayload} from './commuter-transfer.mjs?v=0.18.0';
 import {jsonExportName} from './export-file.mjs?v=0.12.18';
 import {transferLink,transferBundle,mergeTransferBundle,encryptTransfer,decryptTransfer} from './transfer.mjs?v=0.13.0';
 const $=id=>document.getElementById(id),escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -89,7 +89,7 @@ async function check(){
    const waiting=value.status==='waiting';
    $('transferTitle').textContent=({
     all:'Alles auf die Uhr',stations:'Stationen und Linien auf die Uhr',
-    routes:'Routen auf die Uhr',commuter:'Pendler-Tafel auf die Uhr',
+    routes:'Routen auf die Uhr',commuter:'Abfahrtstafel auf die Uhr',
    })[importMode]||'Vom Handy auf die Uhr';
    $('transferUpload').hidden=!waiting;
    $('transferFavorites').hidden=importMode==='commuter';
@@ -152,7 +152,7 @@ function startFromHash(){
  try{link=transferLink(location.hash);history.replaceState(null,'',location.pathname+location.search);try{source=localFavorites();}catch{}choices();status('Transfer wird geöffnet …');void check();}catch(error){history.replaceState(null,'',location.pathname);status(error.message,true);}
 }
 if(!location.hash && new URLSearchParams(location.search).get('pendler')==='1'){
- $('transferTitle').textContent='Pendler-Tafel auf die Uhr';
- status('Öffne auf der Uhr Favoriten → Pendler → Per QR importieren. Scanne den QR-Code mit der Kamera deines Handys. Danach kannst du deine Tafel auswählen.');
+ $('transferTitle').textContent='Abfahrtstafel auf die Uhr';
+ status('Öffne auf der Uhr „Einstellungen → Favoriten → Aus PWA importieren → Abfahrtstafeln“. Scanne den QR-Code mit der Handykamera und wähle deine Tafel.');
 }
 window.addEventListener('hashchange',startFromHash);startFromHash();

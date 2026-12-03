@@ -1,3 +1,21 @@
+## PWA 0.18.0 · Zeitachse für A nach B · 03.12.2026
+
+610 Web-/Server- und 22 Python-Tests bestanden. Die neuen Tests prüfen die gemeinsame Skala, Wartezeiten, Linienwechsel im selben Fahrzeug, Datumswechsel und die gespeicherte Anzeige. Die Browservorschau mit Westbahnhof–Karlsplatz bestätigt den Wechsel zwischen Standard und Zeitachse, das Öffnen derselben Verbindung, die Rückkehr zur Scrollposition sowie die Anzeige in den Einstellungen. Bei 320 und 390 Pixeln Fensterbreite bleiben die Verbindungen seitlich scrollbar und die Uhrzeitskala sichtbar.
+
+## PWA 0.17.11 · Bahn- und Fernbuszeilen in Stationskarten · 30.11.2026
+
+606 Web-/Server- und 22 Python-Tests bestanden. Die Stationszeilen wurden in der Standard- und Punktschriftanzeige bei 320, 360, 390, 430 und 820 Pixeln in Chromium geprüft. S1, S2 und Regionalzüge behalten dasselbe Raster bei kurzen und langen Zielen, ein- bis vierstelligen Minuten, Ausfällen und gemischten Zeilen mit und ohne Favoritenstern.
+
+## Wear 0.14.5 · Wachhalten und Dimmen · 30.11.2026
+
+233 Android-Tests bestanden. Die Prüfungen decken das Dimmen nach 15 Sekunden trotz Inhaltsaktualisierung, das Wiederaufhellen bei Bedienung, die Freigabe bei Zurück und App-Wechsel sowie das erneute Öffnen der Detailansicht ab. Der Abfahrtsring im Vollbild wird beim ersten Tipp aufgehellt. Ein Ausschalten des Displays gibt das Fenster frei und erhält die offene Ansicht für die Rückkehr. Die Dimmung auf einem physischen Gerät steht aus.
+
+## PWA 0.17.10 und Wear 0.14.4 · Tafeln und Datenaustausch · 30.11.2026
+
+606 Web-/Servertests, 22 Python-Tests und 232 Android-Tests bestanden. Bei 320 Pixeln ließ sich eine Tafel anlegen, speichern und über „Tafel einstellen“ bearbeiten. Nach Wechsel zu „Bahn“ und zurück blieb die aufgeklappte Auswahl erhalten. „Mit der Uhr übertragen“ öffnete die QR-Anleitung aus „Favoriten & Uhr“.
+
+Die Android-Tests prüfen Stationen vor Routen und Tafeln, den Erhalt einer gewählten Ansicht und den QR-Import einer Abfahrtstafel über die Favoriteneinstellungen. Die Tabs passen bei 227 dp und 192 dp mit 1,3-facher Schrift. APK mit Paket, Originalzertifikat und Versionscode 43 geprüft. Die physische Installation steht aus.
+
 ## PWA 0.17.9 · Hauptnavigation und eigene Tafeln · 30.11.2026
 
 604 Web-/Servertests und 22 Python-Tests bestanden. In Chromium waren die Haupttabs auf der Start- und Routenseite bei 320, 375, 430, 560, 768 und 1.270 Pixeln gleich breit und lesbar. Die Tafelsymbole und der Editor wurden auch in Hell und Retro geprüft. Bei 320 Pixeln wurden Wien Siemensstraße und Paukerwerkstraße mit einem Linienfilter für den 29B angelegt, gespeichert und nach Neuladen bearbeitet. Die Bestätigung blieb auch bei verkleinerter Ansicht erreichbar. Abbrechen erhielt die gespeicherte Tafel. Die Linienkürzel S1, S2 und 29B waren bei 320, 390, 760 und 1.536 Pixeln bündig. Die Spaltenüberschriften fluchteten in der Standard- und Punktschrift-Ansicht mit den Zeilen, auch bei eingeblendeter Karte.

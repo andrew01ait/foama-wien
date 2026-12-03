@@ -1,4 +1,4 @@
-import {sanitizeCustomBoard} from './custom-board-model.mjs?v=0.17.9';
+import {sanitizeCustomBoard} from './custom-board-model.mjs?v=0.18.0';
 import {transferBundle} from './transfer.mjs?v=0.13.0';
 
 export const COMMUTER_CAPABILITY = 'commuter-board-v1';

@@ -109,6 +109,44 @@ public class MainActivityTest {
         assertFalse(app.repo.prefs.contains("openStationDetail"));
     }
 
+    @Test public void detailDimmingPreservesTheViewAndReleasesTheDisplayOnLeave() {
+        WatchTestEnvironment.offline();
+        controller.resume();
+        Window window=app.getWindow();
+        WindowManager.LayoutParams brightness=window.getAttributes();
+        brightness.screenBrightness=.60f;
+        window.setAttributes(brightness);
+        ShadowLooper clock=shadowOf(Looper.getMainLooper());
+        clock.idleFor(DetailDisplay.DIM_DELAY_MS,TimeUnit.MILLISECONDS);
+        assertFalse(window.getDecorView().getKeepScreenOn());
+        assertEquals(.60f,window.getAttributes().screenBrightness,.001f);
+
+        app.openConnection(station(),"U1","Leopoldau");
+        assertTrue(window.getDecorView().getKeepScreenOn());
+        clock.idleFor(DetailDisplay.DIM_DELAY_MS-1,TimeUnit.MILLISECONDS);
+        assertEquals(.60f,window.getAttributes().screenBrightness,.001f);
+        clock.idleFor(1,TimeUnit.MILLISECONDS);
+        assertEquals(.10f,window.getAttributes().screenBrightness,.001f);
+        assertTrue(window.getDecorView().getKeepScreenOn());
+        assertEquals("detail",app.screen);
+        app.onUserInteraction();
+        assertEquals(.60f,window.getAttributes().screenBrightness,.001f);
+
+        clock.idleFor(DetailDisplay.DIM_DELAY_MS,TimeUnit.MILLISECONDS);
+        controller.pause();
+        assertFalse(window.getDecorView().getKeepScreenOn());
+        assertEquals(.60f,window.getAttributes().screenBrightness,.001f);
+        assertEquals("detail",app.screen);
+        controller.resume();
+        assertTrue(window.getDecorView().getKeepScreenOn());
+        clock.idleFor(DetailDisplay.DIM_DELAY_MS,TimeUnit.MILLISECONDS);
+        app.navigateBack();
+        assertEquals("home",app.screen);
+        assertFalse(window.getDecorView().getKeepScreenOn());
+        clock.idleFor(DetailDisplay.DIM_DELAY_MS,TimeUnit.MILLISECONDS);
+        assertEquals(.60f,window.getAttributes().screenBrightness,.001f);
+    }
+
     @Test public void fullScreenRingsUpdateWithoutRebuildingAndReopenAfterScreenOff() throws Exception {
         WatchTestEnvironment.offline();
         app.repo.prefs.edit().putString(DepartureStyle.DETAIL_KEY,"rings").commit();
@@ -125,9 +163,24 @@ public class MainActivityTest {
         app.renderContent();
         assertSame(face,app.getWindow().getDecorView().findViewWithTag("departure-rings-open"));
         assertTrue(original.isShowing());
+        Window ringWindow=original.getWindow();
+        assertTrue(ringWindow.getDecorView().getKeepScreenOn());
+        ShadowLooper clock=shadowOf(Looper.getMainLooper());
+        clock.idleFor(DetailDisplay.DIM_DELAY_MS,TimeUnit.MILLISECONDS);
+        assertTrue(ringWindow.getAttributes().screenBrightness>0f && ringWindow.getAttributes().screenBrightness<=.10f);
+        long at=android.os.SystemClock.uptimeMillis();
+        for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}) {
+            MotionEvent event=MotionEvent.obtain(at,at,action,100f,100f,0);
+            try { assertTrue(original.dispatchTouchEvent(event)); } finally { event.recycle(); }
+        }
+        assertTrue(original.isShowing());
+        assertEquals(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE,ringWindow.getAttributes().screenBrightness,.001f);
+        clock.idleFor(DetailDisplay.DIM_DELAY_MS,TimeUnit.MILLISECONDS);
 
         screenPower(android.content.Intent.ACTION_SCREEN_OFF);
         assertFalse(original.isShowing());
+        assertFalse(ringWindow.getDecorView().getKeepScreenOn());
+        assertEquals(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE,ringWindow.getAttributes().screenBrightness,.001f);
         screenPower(android.content.Intent.ACTION_SCREEN_ON);
         assertEquals("detail",app.screen);
         DepartureRingDialog resumed=(DepartureRingDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();

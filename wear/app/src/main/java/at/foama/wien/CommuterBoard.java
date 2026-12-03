@@ -49,7 +49,7 @@ final class CommuterBoard {
     }
 
     static Preview preview(JSONObject payload, Repo repo) throws JSONException {
-        if (!FORMAT.equals(payload.optString("format"))) throw new IllegalArgumentException("Keine Pendler-Tafel");
+        if (!FORMAT.equals(payload.optString("format"))) throw new IllegalArgumentException("Keine Abfahrtstafel");
         return parse(payload.getJSONObject("board"),repo);
     }
 
@@ -57,7 +57,7 @@ final class CommuterBoard {
         String id = value.optString("id"), name = cleanText(value.opt("name"),55);
         JSONArray rows = value.optJSONArray("stations");
         if (!id.matches("(?i)[a-z0-9-]{1,50}") || name.isEmpty() || rows == null || rows.length()>MAX_STATIONS)
-            throw new IllegalArgumentException("Ungültige Pendler-Tafel");
+            throw new IllegalArgumentException("Ungültige Abfahrtstafel");
         List<Entry> parsed = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (int i=0;i<rows.length();i++) {

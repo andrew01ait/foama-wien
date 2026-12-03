@@ -1,14 +1,13 @@
 {
   "applicationId": "at.andrew.foamawien",
-  "versionName": "0.14.3",
-  "versionCode": 42,
+  "versionName": "0.14.5",
+  "versionCode": 44,
   "minSdk": 30,
   "targetSdk": 34,
   "compileSdk": 34,
   "releaseNotes": [
-    "Aus PWA importieren und Ans Handy senden stehen gemeinsam unter Einstellungen → Favoriten.",
-    "Stationen, Routen und Pendler-Tafel wechseln ohne Abbruch eines laufenden Abfahrtsabrufs. Das Ring-Vollbild aktualisiert nur die sichtbare Anzeige.",
-    "Die letzte brauchbare Live-Prognose überbrückt kurze Datenlücken. Nach Ablauf gilt der Fahrplan, falls verfügbar.",
-    "Stations- und Fahrtdetails öffnen nach dem Aufwecken wieder an derselben Stelle, auch mit Ringen im Vollbild."
+    "Stations- und Fahrtdetails bleiben sichtbar. Das Display dimmt nach 15 Sekunden Inaktivität.",
+    "Im Ring-Vollbild bringt der erste Tipp die normale Helligkeit zurück und die Ansicht bleibt offen.",
+    "Beim Zurückgehen oder App-Wechsel übernimmt die Uhr wieder die normale Displaysteuerung."
   ]
 }

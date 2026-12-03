@@ -35,6 +35,7 @@ public final class MainActivity extends Activity {
     private final Runnable transferTimeout=new Runnable(){public void run(){if(active&&screen.equals("transfer")&&transfer!=null&&!transfer.closed)finishTransfer("Code abgelaufen. Zurück und neuen Code öffnen.");}};
 
     private final Handler handler=new Handler(Looper.getMainLooper());
+    private final DetailDisplay detailDisplay=new DetailDisplay(handler);
     private final ExecutorService network=Executors.newSingleThreadExecutor();
     private final ExecutorService timetableNetwork=Executors.newSingleThreadExecutor();
     private final ExecutorService railNetwork=Executors.newSingleThreadExecutor();
@@ -161,10 +162,12 @@ public final class MainActivity extends Activity {
         resumeUpdateAfterPermission();
         if(screen.equals("home")||screen.equals("detail"))renderContent();
         if(ringFullscreen&&ringDialog==null)showFullScreenRings();
+        else syncDetailDisplay();
     }
     private void stopForegroundWork(){stopForegroundWork(true);}
     private void stopForegroundWork(boolean stopUpdate){
         if(active)rememberStationDetail(scrollRestoreY>=0?scrollRestoreY:scroll.getScrollY());
+        detailDisplay.show(null);
         suspendRingWindow();
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if(batteryRegistered){unregisterReceiver(batteryReceiver);batteryRegistered=false;}
@@ -442,16 +445,27 @@ public final class MainActivity extends Activity {
     }
 
     private void showFullScreenRings(){
-        DepartureRingDialog dialog=new DepartureRingDialog(this);
+        DepartureRingDialog dialog=new DepartureRingDialog(this,detailDisplay);
         ringDialog=dialog;
         dialog.setOnDismissListener(closed->{
             if(ringDialog!=dialog)return;
             ringDialog=null;ringFullscreen=false;
+            syncDetailDisplay();
             rememberStationDetail(scroll.getScrollY());
             renderContent();
         });
         dialog.update(monitorRows,repo);
         dialog.show();
+        syncDetailDisplay();
+    }
+
+    private void syncDetailDisplay(){
+        Window target=null;
+        if(active){
+            if(ringDialog!=null&&ringDialog.isShowing())target=ringDialog.getWindow();
+            else if(screen.equals("detail"))target=getWindow();
+        }
+        detailDisplay.show(target);
     }
 
     private void suspendRingWindow(){
@@ -537,6 +551,7 @@ public final class MainActivity extends Activity {
             ringFullscreen=false;
             suspendRingWindow();
         }
+        syncDetailDisplay();
         if(scroll!=null&&!renderedPage.isEmpty())readingPositions.put(renderedPage,scroll.getScrollY());
         pendingReadingPosition=readingPositions.getOrDefault(next,0);renderedPage=next;
         rememberStationDetail(pendingReadingPosition);
@@ -621,7 +636,7 @@ public final class MainActivity extends Activity {
         if (showingCommuter()) stopLocation();
         refresh();
     }
-    private boolean favoriteRoutes(){return favoriteView.equals("routes")||favoriteView.isEmpty()&&repo.cityJourneys().length()>0;}
+    private boolean favoriteRoutes(){return favoriteView.equals("routes");}
     private boolean showingCommuter(){return screen.equals("home") && view.equals("fav") && favoriteView.equals("commuter");}
     private void changeFavoriteView(String name) {
         if (!Arrays.asList("routes","stations","commuter").contains(name) || name.equals(favoriteView)) return;
@@ -638,9 +653,9 @@ public final class MainActivity extends Activity {
         row.setPadding(0,0,0,0);
         String selectedView=showingCommuter()?"commuter":favoriteRoutes()?"routes":"stations";
         WatchLayout layout=WatchLayout.of(getResources());
-        String[] keys={"routes","stations","commuter"};
-        String[] labels={"Routen",layout.largeText&&layout.width<212?"Halte":"Stationen","Pendler"};
-        String[] names={"Gespeicherte Routen","Haltestellen & Linien","Pendler-Tafel"};
+        String[] keys={"stations","routes","commuter"};
+        String[] labels={layout.largeText&&layout.width<212?"Halte":"Stationen","Routen","Tafeln"};
+        String[] names={"Haltestellen & Linien","Gespeicherte Routen","Abfahrtstafeln"};
         for (int i=0;i<keys.length;i++) {
             String name=keys[i];
             boolean selected=selectedView.equals(name);
@@ -979,7 +994,7 @@ public final class MainActivity extends Activity {
     }
     private void renderFavorites(){
         if (showingCommuter()) {
-            favoriteHeading(repo.commuterBoard==null?"Pendler-Tafel":repo.commuterBoard.name);
+            favoriteHeading(repo.commuterBoard==null?"Abfahrtstafeln":repo.commuterBoard.name);
             renderCommuter();
             return;
         }
@@ -1019,9 +1034,7 @@ public final class MainActivity extends Activity {
     private void renderCommuter() {
         CommuterBoard board = repo.commuterBoard;
         if (board==null) {
-            centered(content,"Wähle auf dem Handy eine eigene Tafel mit deinen Haltestellen.",12,MUTED,false);
-            space(content,7);
-            fullButton(content,"Per QR importieren","primary",() -> openTransfer("to-watch",TransferManager.ImportMode.COMMUTER));
+            centered(content,"Lege eine Tafel in der PWA an. Importiere sie unter Einstellungen → Favoriten.",12,MUTED,false);
             return;
         }
         List<Repo.Departure> departures=board.departures(repo);
@@ -1037,7 +1050,6 @@ public final class MainActivity extends Activity {
             list.setPadding(dp(6),dp(3),dp(6),dp(5));
             for (Repo.Departure row : next) departureRow(list,row,null,false,true);
         }
-        fullButton(content,"Per QR neu importieren","quiet",() -> openTransfer("to-watch",TransferManager.ImportMode.COMMUTER));
     }
 
     private void favoriteShortcut(LinearLayout parent, Repo.Favorite favorite) {
@@ -1080,10 +1092,8 @@ public final class MainActivity extends Activity {
     private void renderRouteFavorites(){
         if (repo.cityJourneys().length()==0) {
             placeholder(repo.journeys.all().length()==0?"Noch keine Routen":"Noch keine Routen in "+CityProfiles.name(repo.cities.current()),
-                "Plane eine Route am Handy und speichere sie als Favorit.");
+                "Speichere eine Route in der PWA und importiere sie unter Einstellungen → Favoriten.");
         } else renderJourneyCards();
-        fullButton(content,"Aus PWA übernehmen","quiet",()->openTransfer("to-watch",TransferManager.ImportMode.ROUTES));
-        fullButton(content,"Datei importieren","quiet",this::chooseFavoriteFile);
     }
     private void renderJourneyCards(){
         JSONArray journeys=repo.cityJourneys();
@@ -1296,7 +1306,7 @@ public final class MainActivity extends Activity {
         }
     }
     private void renderDepartureStyles(boolean commuter) {
-        String scope=commuter?"Pendler-Tafel":"Stations- & Fahrtdetails";
+        String scope=commuter?"Abfahrtstafeln":"Stations- & Fahrtdetails";
         TextView title=centered(content,scope,14,WHITE,true);
         title.setAccessibilityHeading(true);space(content,6);
         centered(content,commuter?"Mehrere Halte":"Geöffneter Halt",12,MUTED,false);
@@ -1397,7 +1407,7 @@ public final class MainActivity extends Activity {
             fullButton(content,"Alles importieren","primary",()->openTransfer("to-watch",TransferManager.ImportMode.ALL));
             fullButton(content,"Stationen & Linien",()->openTransfer("to-watch",TransferManager.ImportMode.STATIONS));
             fullButton(content,"Routen",()->openTransfer("to-watch",TransferManager.ImportMode.ROUTES));
-            fullButton(content,"Pendler-Tafel",()->openTransfer("to-watch",TransferManager.ImportMode.COMMUTER));
+            fullButton(content,"Abfahrtstafeln",()->openTransfer("to-watch",TransferManager.ImportMode.COMMUTER));
             fullButton(content,"Datei importieren","quiet",this::chooseFavoriteFile);
             if(!operationMessage.isEmpty()){space(content,8);centered(content,operationMessage,12,MINT,false);}
         }else if(settingsSection.equals("about")){
@@ -1420,7 +1430,7 @@ public final class MainActivity extends Activity {
             centered(content,"Optional: Standort höchstens alle 5 Minuten als einzelne Ortung, Abfahrten alle 90 Sekunden, Anzeige alle 30 Sekunden. Eine manuelle Standortsuche bleibt möglich. Alte Positionen und Abfahrten werden weiterhin als unsicher markiert.",12,MUTED,false);space(content,8);centered(content,"Ab 25 % Akku automatisch zurück zum Normalbetrieb mit Hinweis. Keine Abfragen im Hintergrund. QR-Übertragung und bestätigter Update-Download bleiben sichtbar wach.",12,MUTED,false);
         }else{
             menuRow("Favoriten",repo.favorites.size()+" Station/Linie · "+repo.journeys.all().length()+" Routen","☆",()->section("favorites"));
-            menuRow("Abfahrtsanzeige","Pendler & Details","◉",()->section("display"));
+            menuRow("Abfahrtsanzeige","Tafeln & Details","◉",()->section("display"));
             menuRow("Störungen","Wiener Linien","⚠︎",()->openAlerts(""));
             if(push.ready()||push.enabled())menuRow("Push","Hinweise auf dieser Uhr","◉",()->section("push"));
             menuRow("Stadtprofil",CityProfiles.name(repo.cities.current())+(repo.cities.preference.equals("auto")?" · automatisch":" · manuell"),"⌖",()->section("city"));
@@ -1483,6 +1493,7 @@ public final class MainActivity extends Activity {
         if(updateDialog!=null){cancelUpdate();return;}
         if(ringDialog!=null){
             ringFullscreen=false;suspendRingWindow();
+            syncDetailDisplay();
             rememberStationDetail(scroll.getScrollY());renderContent();return;
         }
         if(screen.equals("detail")&&detailParentStation!=null){openConnection(detailParentStation,"","");return;}
@@ -1511,7 +1522,8 @@ public final class MainActivity extends Activity {
         stopForegroundWork();finish();
     }
     @Override public void onBackPressed(){navigateBack();}
-    @Override public boolean onGenericMotionEvent(android.view.MotionEvent event){if(event.getAction()==MotionEvent.ACTION_SCROLL&&event.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER)){scroll.smoothScrollBy(0,Math.round(-event.getAxisValue(MotionEvent.AXIS_SCROLL)*dp(72)));return true;}return super.onGenericMotionEvent(event);}
+    @Override public void onUserInteraction(){super.onUserInteraction();detailDisplay.wake();}
+    @Override public boolean onGenericMotionEvent(android.view.MotionEvent event){if(event.getAction()==MotionEvent.ACTION_SCROLL&&event.isFromSource(InputDevice.SOURCE_ROTARY_ENCODER)){detailDisplay.wake();scroll.smoothScrollBy(0,Math.round(-event.getAxisValue(MotionEvent.AXIS_SCROLL)*dp(72)));return true;}return super.onGenericMotionEvent(event);}
     @Override public boolean dispatchTouchEvent(MotionEvent event){
         int action=event.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){touchX=event.getX();touchY=event.getY();swipeConsumed=false;verticalGesture=false;}
@@ -1562,7 +1574,7 @@ public final class MainActivity extends Activity {
         if(imported.isEmpty())return;
         closeTransfer();favoriteView=imported;repo.prefs.edit().putString("favoriteView",imported).apply();settingsSection="";detailFromJourney=false;dataPausedForAlerts=false;
         resetDepartureScope();changeView("fav");if(active&&locationScreen())startLocation(false);
-        Toast.makeText(this,imported.equals("commuter")?"Pendler-Tafel übernommen":"Favoriten übernommen",Toast.LENGTH_SHORT).show();
+        Toast.makeText(this,imported.equals("commuter")?"Abfahrtstafel übernommen":"Favoriten übernommen",Toast.LENGTH_SHORT).show();
     }
     static android.graphics.Bitmap qrBitmap(String url)throws Exception{
         java.util.Map<com.google.zxing.EncodeHintType,Object> hints=new java.util.EnumMap<>(com.google.zxing.EncodeHintType.class);hints.put(com.google.zxing.EncodeHintType.MARGIN,4);hints.put(com.google.zxing.EncodeHintType.ERROR_CORRECTION,com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M);
@@ -1572,7 +1584,7 @@ public final class MainActivity extends Activity {
     private void renderTransfer(){
         updateTransferScreenAwake();
         status.setVisibility(View.GONE);
-        if(transferQr!=null){ImageView image=new ImageView(this);image.setImageBitmap(transferQr);image.setContentDescription(transfer!=null&&transfer.mode==TransferManager.ImportMode.COMMUTER?"QR-Code für die Pendler-Tafel":"QR-Code zur privaten Favoritenübertragung");int width=Math.round(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density),size=dp(Math.min(156,Math.round(width*.69f)));LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(size,size);params.gravity=Gravity.CENTER_HORIZONTAL;content.addView(image,params);space(content,10);}
+        if(transferQr!=null){ImageView image=new ImageView(this);image.setImageBitmap(transferQr);image.setContentDescription(transfer!=null&&transfer.mode==TransferManager.ImportMode.COMMUTER?"QR-Code für die Abfahrtstafel":"QR-Code zur privaten Favoritenübertragung");int width=Math.round(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density),size=dp(Math.min(156,Math.round(width*.69f)));LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(size,size);params.gravity=Gravity.CENTER_HORIZONTAL;content.addView(image,params);space(content,10);}
         centered(content,transferMessage,12,MINT,true);space(content,10);
         if(transfer!=null&&!transfer.closed){centered(content,"Display bleibt während der Übertragung an.",12,MUTED,false);space(content,8);}
         if(transferPreview!=null)renderTransferPreview(transferPreview,transfer.mode);
@@ -1648,7 +1660,7 @@ public final class MainActivity extends Activity {
                     if (completed) {completeTransfer("Übertragung abgeschlossen.");return;}
                     if (preview!=null) {
                         transferPreview=preview;
-                        transferMessage=current.mode==TransferManager.ImportMode.COMMUTER?"Pendler-Tafel prüfen":"Import prüfen";
+                        transferMessage=current.mode==TransferManager.ImportMode.COMMUTER?"Abfahrtstafel prüfen":"Import prüfen";
                         if (transferQr!=null) {transferQr.recycle();transferQr=null;}
                     } else handler.postDelayed(transferTicker,4000);
                     renderContent();

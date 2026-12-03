@@ -77,6 +77,9 @@
 }
 
 :root[data-departure-display="matrix"] :is(.favorite-transit-row, .nearby-rail-entry) {
+  --transit-countdown-size: clamp(1.125rem, 9cqi, var(--departure-number-size, 28px));
+  /* Reserve enough width for four monospace digits and the minute mark. */
+  --transit-time-width: max(4rem, calc(3.05 * var(--transit-countdown-size)));
   margin-block: .2rem;
   padding-inline: .35rem;
   border-bottom: 1px solid var(--display-border);
@@ -86,7 +89,7 @@
 
 :root[data-departure-display="matrix"] .transit-preview-countdown {
   display: block;
-  font: 900 var(--departure-number-size, 28px)/1 var(--display-type);
+  font: 900 var(--transit-countdown-size)/1 var(--display-type);
 }
 
 :root[data-departure-display="matrix"] .nearby-rail-time time {
@@ -107,6 +110,12 @@
   color: var(--display-light);
   background: transparent;
   font: 850 1rem/1.15 var(--display-type);
+}
+
+:root[data-departure-display="matrix"] .transit-row-label .route-pill {
+  min-width: 0;
+  padding: 0;
+  text-align: start;
 }
 
 :root[data-departure-display="matrix"] :is(.station-next-connection > span:last-child,

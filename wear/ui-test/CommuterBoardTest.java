@@ -63,7 +63,7 @@ public class CommuterBoardTest {
         assertTrue(url.contains("linie=S1"));assertTrue(url.contains("ziel=Wien+Floridsdorf"));assertTrue(url.contains("betreiber=%C3%96BB"));
     }
 
-    @Test public void qrFromThePendlerTabPreviewsAnEncryptedTableAndCommitsOnlyWhenConfirmed() throws Exception {
+    @Test public void qrFromFavoriteSettingsPreviewsAnEncryptedTableAndCommitsOnlyWhenConfirmed() throws Exception {
         ActivityController<MainActivity> controller=Robolectric.buildActivity(MainActivity.class).create().start().resume();
         MainActivity app=controller.get();
         JSONObject payload=payload("Für das Büro",entry(BUS,"local","31A"),entry(RAIL,"rail","S1"),entry("coach:unknown","coach","N1"));
@@ -88,8 +88,13 @@ public class CommuterBoardTest {
         try {
             app.repo.toggleFavorite(app.repo.findStop(METRO),"","");
             app.changeView("fav");
-            tap(app,"Pendler");
-            tap(app,"Per QR importieren");
+            tap(app,"Tafeln");
+            assertNotNull(label(decor(app),"Abfahrtstafeln"));
+            assertNull(label(decor(app),"Per QR importieren"));
+            tap(app,"Einstellungen");
+            tap(app,"Favoriten");
+            tap(app,"Aus PWA importieren");
+            tap(app,"Abfahrtstafeln");
             until(() -> label(decor(app),"Mit der Handy-Kamera scannen")!=null);
             assertEquals(TransferManager.ImportMode.COMMUTER,app.transfer.mode);
             tap(app,"Übernahme prüfen");
@@ -103,7 +108,7 @@ public class CommuterBoardTest {
             assertEquals(2,app.repo.commuterBoard.stops().size());
             assertEquals(1,app.repo.favorites.size());
             assertEquals(Arrays.asList("POST","GET","DELETE"),methods);
-            assertNotNull(label(decor(app),"Per QR neu importieren"));
+            assertNull(label(decor(app),"Per QR neu importieren"));
         } finally {controller.pause().stop().destroy();}
     }
 
@@ -116,7 +121,7 @@ public class CommuterBoardTest {
             departure(app.repo,BUS,"31A","Kagraner Platz","bus",8,"Fahrplan");
             departure(app.repo,METRO,"U2","Seestadt","metro",18,"Live");
             app.repo.saveCommuterBoard(CommuterBoard.preview(payload("Arbeitsweg",entry(BUS,"local","31A"),entry(METRO,"local","U4, U2")),app.repo).board);
-            app.changeView("fav");tap(app,"Pendler");
+            app.changeView("fav");tap(app,"Tafeln");
             ViewGroup list=decor(app).findViewWithTag("commuter-departures");
             assertNotNull(list);
             assertTrue(list.indexOfChild(touch(label(list,"Heiligenstadt"))) < list.indexOfChild(touch(label(list,"Kagraner Platz"))));

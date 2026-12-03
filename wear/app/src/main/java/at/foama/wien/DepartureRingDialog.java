@@ -9,6 +9,8 @@ import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -19,14 +21,17 @@ import java.util.List;
 
 /** A focused view of the same departures as the ring card beneath it. */
 final class DepartureRingDialog extends Dialog {
+    private final DetailDisplay detailDisplay;
     private final FrameLayout frame;
     private final DepartureRingsView dial;
     private final TextView countdown, destination;
     private final TextView[] legend = new TextView[DepartureRingsView.COLORS.length];
     private String displayed;
+    private boolean wakingTouch;
 
-    DepartureRingDialog(MainActivity activity) {
+    DepartureRingDialog(MainActivity activity, DetailDisplay detailDisplay) {
         super(activity, android.R.style.Theme_Material_NoActionBar_Fullscreen);
+        this.detailDisplay=detailDisplay;
         Window window=getWindow();
         window.setBackgroundDrawable(new ColorDrawable(MainActivity.BG));
         frame=new FrameLayout(activity);
@@ -70,6 +75,24 @@ final class DepartureRingDialog extends Dialog {
     @Override public void show() {
         super.show();
         getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.MATCH_PARENT);
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        int action=event.getActionMasked();
+        if (action==MotionEvent.ACTION_DOWN) wakingTouch=detailDisplay.wake();
+        if (!wakingTouch) return super.dispatchTouchEvent(event);
+        if (action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL) wakingTouch=false;
+        return true;
+    }
+
+    @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getAction()==KeyEvent.ACTION_DOWN&&event.getKeyCode()!=KeyEvent.KEYCODE_BACK) detailDisplay.wake();
+        return super.dispatchKeyEvent(event);
+    }
+
+    @Override public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (event.getActionMasked()==MotionEvent.ACTION_SCROLL) detailDisplay.wake();
+        return super.dispatchGenericMotionEvent(event);
     }
 
     void update(List<Repo.Departure> rows, Repo repo) {

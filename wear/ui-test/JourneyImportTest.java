@@ -10,8 +10,29 @@ public class JourneyImportTest {
  private TextView find(View v,String label){if(v instanceof TextView&&((TextView)v).getText().toString().equals(label))return (TextView)v;if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){TextView t=find(((ViewGroup)v).getChildAt(i),label);if(t!=null)return t;}return null;}
  private void click(MainActivity app,String label){View v="Einstellungen".equals(label)?WatchTestEnvironment.settingsEntry(app):find(app.getWindow().getDecorView(),label);assertNotNull(label,v);while(!v.isClickable()&&v.getParent() instanceof View)v=(View)v.getParent();assertTrue(v.performClick());}
  private void completeIo(MainActivity app,String field)throws Exception{java.lang.reflect.Field f=MainActivity.class.getDeclaredField(field);f.setAccessible(true);((Future<?>)f.get(app)).get(5,TimeUnit.SECONDS);org.robolectric.Shadows.shadowOf(Looper.getMainLooper()).idle();}
- @Test public void routesAreDiscoverableWithNoFavoritesAndBothImportChoicesAreAvailable(){
-  ActivityController<MainActivity> c=Robolectric.buildActivity(MainActivity.class).create().start();MainActivity app=c.get();try{click(app,"Favoriten");click(app,"Routen");assertEquals("home",app.screen);assertEquals("fav",app.view);assertNotNull(find(app.getWindow().getDecorView(),"Noch keine Routen"));assertNotNull(find(app.getWindow().getDecorView(),"Aus PWA übernehmen"));click(app,"Datei importieren");Intent intent=org.robolectric.Shadows.shadowOf(app).getNextStartedActivityForResult().intent;assertEquals(Intent.ACTION_OPEN_DOCUMENT,intent.getAction());assertEquals("application/json",intent.getType());assertTrue(intent.hasCategory(Intent.CATEGORY_OPENABLE));assertTrue(app.repo.journeys.all().length()==0);app.navigateBack();assertEquals("home",app.screen);assertEquals("fav",app.view);assertNotNull(find(app.getWindow().getDecorView(),"Meine Routen"));assertFalse(app.isFinishing());}finally{c.stop().destroy();}
+ @Test public void routesAreDiscoverableAndBothImportChoicesAreInFavoriteSettings(){
+  ActivityController<MainActivity> controller=Robolectric.buildActivity(MainActivity.class).create().start();
+  MainActivity app=controller.get();
+  try{
+   click(app,"Favoriten");
+   click(app,"Routen");
+   assertEquals("home",app.screen);
+   assertEquals("fav",app.view);
+   assertNotNull(find(app.getWindow().getDecorView(),"Noch keine Routen"));
+   assertNull(find(app.getWindow().getDecorView(),"Aus PWA übernehmen"));
+   assertNull(find(app.getWindow().getDecorView(),"Datei importieren"));
+   click(app,"Einstellungen");
+   click(app,"Favoriten");
+   click(app,"Aus PWA importieren");
+   assertNotNull(find(app.getWindow().getDecorView(),"Routen"));
+   click(app,"Datei importieren");
+   Intent intent=org.robolectric.Shadows.shadowOf(app).getNextStartedActivityForResult().intent;
+   assertEquals(Intent.ACTION_OPEN_DOCUMENT,intent.getAction());
+   assertEquals("application/json",intent.getType());
+   assertTrue(intent.hasCategory(Intent.CATEGORY_OPENABLE));
+   assertEquals(0,app.repo.journeys.all().length());
+   assertFalse(app.isFinishing());
+  }finally{controller.stop().destroy();}
  }
  @Test public void importedRoutesArePreviewedBeforeSavingAndRemainAvailableWithCurrentTimesAfterRestart()throws Exception{
   ActivityController<MainActivity> c=Robolectric.buildActivity(MainActivity.class).create().start();MainActivity app=c.get();try{
@@ -81,7 +102,7 @@ public class JourneyImportTest {
    app.repo.nextFetchElapsed=Long.MAX_VALUE;c.resume();
    app.transferConnectionFactory=url->new Fake(url,"{\"expiresAt\":"+(System.currentTimeMillis()+600000)+",\"status\":\"waiting\"}");
    click(app,"Einstellungen");click(app,"Favoriten");click(app,"Aus PWA importieren");
-   String[] labels={"Stationen & Linien","Routen","Pendler-Tafel"};
+   String[] labels={"Stationen & Linien","Routen","Abfahrtstafeln"};
    TransferManager.ImportMode[] modes={TransferManager.ImportMode.STATIONS,TransferManager.ImportMode.ROUTES,TransferManager.ImportMode.COMMUTER};
    for(int i=0;i<labels.length;i++){
     click(app,labels[i]);completeIo(app,"transferRequest");

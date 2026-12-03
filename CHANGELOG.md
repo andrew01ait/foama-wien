@@ -1,3 +1,19 @@
+## PWA 0.18.0 · Zeitachse für A nach B · 03.12.2026
+
+Die Zeitachse zeigt die gefundenen Verbindungen nebeneinander auf einer gemeinsamen Uhrzeitskala. Farbe und Muster unterscheiden Fahrten, Fußwege und Wartezeiten. Tippe auf eine Spalte für die Reisedetails. Unter „Einstellungen → Darstellung → Verbindungsanzeige für A nach B“ und direkt über den Suchergebnissen kannst du zwischen Standard und Zeitachse wechseln. Foama speichert deine Auswahl auf dem Gerät.
+
+## PWA 0.17.11 · Einheitliche Bahn- und Fernbuszeilen · 30.11.2026
+
+Die Stationskarten in „In der Nähe“ und „Favoriten“ verwenden für Bahn und Fernbus feste Bereiche für Linie, Ziel, Zeit und Favoritenstern. Auf schmalen Karten steht das Ziel unter der Linie. Auf breiten Karten stehen beide nebeneinander. Minutenangaben und Datenstatus bleiben auch in Zeilen ohne Stern bündig.
+
+## Wear 0.14.5 / Code 44 · Detailansicht dimmen · 30.11.2026
+
+Stations- und Fahrtdetails sowie das Ring-Vollbild bleiben im Vordergrund sichtbar. Nach 15 Sekunden ohne Eingabe dimmt das Display. In der Vollbildansicht hellt der erste Tipp die Ringe auf. Beim Verlassen des Details oder der App geht die Displaysteuerung an die Uhr zurück.
+
+## PWA 0.17.10 und Wear 0.14.4 / Code 43 · Tafeln und Datenaustausch · 30.11.2026
+
+„Eigene Tafeln“ nutzt „Tafel einstellen“ für die Auswahl und Bearbeitung gespeicherter Tafeln. „Neue Tafel“ ist direkt erreichbar. Die Übertragung zur Uhr liegt unter „Einstellungen → Favoriten & Uhr“. Auf der Uhr zeigen die Favoriten Stationen, Routen und Tafeln in dieser Reihenfolge. In ausgeschriebenen Menüs steht „Abfahrtstafeln“. QR- und Dateiübertragung sind unter „Einstellungen → Favoriten“ erreichbar.
+
 ## PWA 0.17.9 · Gleich breite Tabs und eigene Tafeln am Handy · 30.11.2026
 
 Die vier Haupttabs sind gleich breit. Eigene Symbole kennzeichnen Favoriten, Bahn, Fernbus und Eigene Tafeln. „Neue Tafel“ ist direkt erreichbar. Auf kleinen Displays bieten Editor und Stationsauswahl mehr Platz, die Bestätigung bleibt beim Scrollen sichtbar und Filter lassen sich bei Bedarf aufklappen. Die Linienkürzel von Stadtverkehr, Bahn und Fernbus stehen bündig in der Linienspalte.

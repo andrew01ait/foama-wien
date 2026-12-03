@@ -1,3 +1,7 @@
+## Zeitachse
+
+Unter „Einstellungen → Darstellung → Verbindungsanzeige für A nach B“ oder direkt über den Suchergebnissen wechselst du zwischen Standard und Zeitachse. Foama speichert die Auswahl auf dem Gerät. Die Spalten verwenden dieselbe Wiener Uhrzeitskala. Linienfarben kennzeichnen Fahrten, Schraffur kennzeichnet Fußwege und gestrichelte Flächen zeigen Wartezeiten. Bei einem Datumswechsel zeigt die Skala den jeweiligen Tag. Auf schmalen Displays kannst du seitlich durch die Verbindungen wischen. Tippe auf eine Spalte für die Reisedetails.
+
 # Aktuell: PWA 0.4.2 / Wear 0.4.2
 Live-Abnahme: Bei 29B nach Großfeldsiedlung nennt der Planer das Ziel ohne U-Bahn-Suffix, der Monitor mit „U (über Leopoldau S U)“. PWA und Uhr vergleichen vollständige Zielnamen nach Entfernen reiner S/U-Suffixe. Zusätzliche Monitor-via-Angaben sind bei allgemeinem Planerziel erlaubt; eine ausdrücklich geplante via-Angabe muss übereinstimmen. Keine Teilwort-/Gegenrichtungszuordnung. Gespeicherte Variantenidentitäten bleiben davon getrennt. Zwei Web- und ein nativer Regressionsfall sichern echte Schreibweisen, zweite Etappe und verspätete Detaildaten ab.
 

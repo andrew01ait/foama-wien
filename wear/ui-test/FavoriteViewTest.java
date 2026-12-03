@@ -26,11 +26,18 @@ public class FavoriteViewTest {
     private Repo.Stop station(){for(Repo.Stop s:app.repo.stops)if(s.name.equals("Stephansplatz U"))return s;throw new AssertionError();}
     @Test public void switchingSeparatesCollectionsAndKeepsTheRequestAndFetchBudget()throws Exception{
         JSONObject route=route();app.repo.journeys.merge(new JSONArray().put(route));app.repo.toggleFavorite(station(),"U1","Leopoldau");app.changeView("fav");
+        ViewGroup tabs=app.getWindow().getDecorView().findViewWithTag("favorite-switch");
+        assertSame(text("Stationen"),tabs.getChildAt(0));
+        assertSame(text("Routen"),tabs.getChildAt(1));
+        assertSame(text("Tafeln"),tabs.getChildAt(2));
+        assertEquals("Abfahrtstafeln",text("Tafeln").getContentDescription());
+        assertTrue(text("Stationen").isSelected());
+        click("Routen");
         assertTrue(text("Routen").isSelected());assertNotNull(text("Arbeitsweg"));assertNull(find(app.getWindow().getDecorView(),station().name));
         Repo.Stop first=app.repo.findStop(JourneyStore.boardings(route).get(0).getJSONObject("from").getString("stopId"));assertEquals(Collections.singletonList(first),targets());
         java.lang.reflect.Field field=MainActivity.class.getDeclaredField("requests");field.setAccessible(true);RequestScope old=(RequestScope)field.get(app);app.repo.nextFetchElapsed=Long.MAX_VALUE;
         click("Stationen");assertSame(old,field.get(app));assertFalse(old.isCancelled());assertTrue(text("Stationen").isSelected());assertNotNull(text("Meine Stationen"));assertNotNull(text(station().name));assertNull(find(app.getWindow().getDecorView(),"Arbeitsweg"));assertEquals(Collections.singletonList(station()),targets());assertEquals(Long.MAX_VALUE,app.repo.nextFetchElapsed);
-        click("Pendler");assertSame(old,field.get(app));assertFalse(old.isCancelled());assertTrue(text("Pendler").isSelected());
+        click("Tafeln");assertSame(old,field.get(app));assertFalse(old.isCancelled());assertTrue(text("Tafeln").isSelected());
         click("Stationen");assertSame(old,field.get(app));
         app.openConnection(station(),"U1","Leopoldau");app.navigateBack();assertTrue(text("Stationen").isSelected());assertEquals(1,app.repo.favorites.size());assertEquals(1,app.repo.journeys.all().length());
     }
@@ -44,7 +51,7 @@ public class FavoriteViewTest {
         app.repo.journeys.merge(new JSONArray().put(route()));app.repo.toggleFavorite(station(),"U1","Leopoldau");
         for(int size:new int[]{227,192}){RuntimeEnvironment.setQualifiers("w"+size+"dp-h"+size+"dp-round-xhdpi");android.content.res.Configuration config=new android.content.res.Configuration(app.getResources().getConfiguration());config.fontScale=size==192?1.3f:1f;app.getResources().updateConfiguration(config,app.getResources().getDisplayMetrics());
             String stations=size==192?"Halte":"Stationen";
-            for(String label:new String[]{"Routen",stations,"Pendler"}){app.changeView("fav");click(label);render(size,".local/wear-favorite-"+label.toLowerCase()+"-"+size+".png");if(!label.equals("Pendler"))assertHeaderFitsCircle(size);assertCompactFilterGap(label);for(String name:new String[]{"Routen",stations,"Pendler"}){TextView tab=text(name);float density=app.getResources().getDisplayMetrics().density;String note=size+" "+name+" size="+tab.getWidth()/density+"x"+tab.getHeight()/density+" line="+tab.getLayout().getLineLeft(0)+".."+tab.getLayout().getLineRight(0);assertTrue(note,tab.getHeight()/density>=48);assertTrue(note,tab.getWidth()/density>=48);assertEquals(note,1,tab.getLayout().getLineCount());assertEquals(note,0,tab.getLayout().getEllipsisCount(0));assertTrue(note,tab.getLayout().getLineLeft(0)>=0&&tab.getLayout().getLineRight(0)<=tab.getWidth()-tab.getPaddingLeft()-tab.getPaddingRight()+1);}}
+            for(String label:new String[]{stations,"Routen","Tafeln"}){app.changeView("fav");click(label);render(size,".local/wear-favorite-"+label.toLowerCase()+"-"+size+".png");if(!label.equals("Tafeln"))assertHeaderFitsCircle(size);assertCompactFilterGap(label);for(String name:new String[]{stations,"Routen","Tafeln"}){TextView tab=text(name);float density=app.getResources().getDisplayMetrics().density;String note=size+" "+name+" size="+tab.getWidth()/density+"x"+tab.getHeight()/density+" line="+tab.getLayout().getLineLeft(0)+".."+tab.getLayout().getLineRight(0);assertTrue(note,tab.getHeight()/density>=48);assertTrue(note,tab.getWidth()/density>=48);assertEquals(note,1,tab.getLayout().getLineCount());assertEquals(note,0,tab.getLayout().getEllipsisCount(0));assertTrue(note,tab.getLayout().getLineLeft(0)>=0&&tab.getLayout().getLineRight(0)<=tab.getWidth()-tab.getPaddingLeft()-tab.getPaddingRight()+1);}}
         }
     }
     private void assertHeaderFitsCircle(int size){

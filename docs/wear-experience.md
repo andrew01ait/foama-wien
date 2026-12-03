@@ -2,6 +2,8 @@
 
 ## Navigation und Datenstand
 
+Ein offenes Stations- oder Fahrtdetail und das Ring-Vollbild halten das Display im Vordergrund wach. Nach 15 Sekunden ohne Eingabe dimmt das Display. Bedienen stellt die normale Helligkeit wieder her. Im Ring-Vollbild hellt der erste Tipp die Anzeige auf und lässt sie geöffnet. Beim Zurückgehen, beim App-Wechsel oder einer Displaysperre wird die Helligkeit wieder der Uhr überlassen.
+
 Beim Wechsel zwischen Stationen, Routen und Pendler-Tafel lässt die Uhr einen laufenden Abfahrtsabruf im Vordergrund fertiglaufen. Im Ring-Vollbild aktualisiert sie die Ringe und die Legende. Die Stationsliste darunter wird beim Schließen des Vollbilds aktualisiert.
 
 Beim Wiederöffnen zeigt die Uhr das Stations- oder Fahrtdetail an der letzten Leseposition, auch mit offenem Ring-Vollbild. Zurück beendet das Vollbild und führt dann aus dem Detail. Das Display folgt der Wear-OS-Einstellung. Wenn es ausgeht, pausieren Ortung und Abfragen.
@@ -22,13 +24,15 @@ Unter **Einstellungen → Abfahrtsanzeige** sind Klassisch, Tafel und Ringe für
 
 Die Ringe sind 8 dp breit. Die Legende kennzeichnet jede Fahrt mit Live oder Fahrplan. Im Vollbild stehen diese Angaben in einer Zeile pro Ring. Die früheste Fahrt liegt innen.
 
+**Favoriten** zeigt ab Wear 0.14.4 zuerst Stationen, danach Routen und Tafeln. Eine gespeicherte Wahl wird beim Wiederöffnen geladen.
+
 **Einstellungen → Favoriten → Aus PWA importieren** ist ab Wear 0.14.3 der gemeinsame Einstieg. „Alles importieren“ enthält Stationen und Linien, Routen und eine Pendler-Tafel. Die drei Arten sind einzeln wählbar. Eine Favoritendatei lässt sich dort öffnen. Den Export per QR findest du im selben Menü unter **Ans Handy senden**.
 
 **Einstellungen → Störungen** zeigt die aktuellen Meldungen der Wiener Linien mit deren Datenstand. Aufzüge und Rolltreppen lassen sich bei Bedarf aufklappen. Die Uhr fragt beim Öffnen und bei sichtbarer Liste ungefähr alle zwei Minuten ab. „Aktualisieren“ löst einen Abruf aus. Läuft der Abruf ins Leere, siehst du den Fehler und gegebenenfalls den letzten brauchbaren Stand. Zurück, Display aus und Hintergrund beenden die Anfrage. Push lässt sich in der Smartphone-PWA unter **Einstellungen → Störungsbenachrichtigungen** aktivieren. Die Uhr zeigt eigene Push-Schalter, sobald der Dienst direkte Uhrzustellung unterstützt.
 
 ## Stationsringe ab Wear 0.13.0
 
-„Nähe“ und „Favoriten → Stationen“ zeigen klassische Karten pro Haltestelle. „Favoriten → Pendler“ reiht die Abfahrten der importierten Tafel über ihre ausgewählten Stationen hinweg. Im oberen Zahnrad unter „Tafeln & Details“ stehen Klassisch, Tafel und Ringe zur Auswahl.
+„Nähe“ und „Favoriten → Stationen“ zeigen klassische Karten pro Haltestelle. „Favoriten → Tafeln“ reiht die Abfahrten der importierten Tafel über ihre ausgewählten Stationen hinweg. Im oberen Zahnrad unter „Tafeln & Details“ stehen Klassisch, Tafel und Ringe zur Auswahl.
 
 Im Stil Ringe stehen in den Stationsdetails die nächsten drei Abfahrten des geöffneten Halts. Bei mehreren gespeicherten Linien erscheint je Linie die nächste passende Fahrt, insgesamt bis zu drei. Bei einer gespeicherten Linie erscheinen bis zu drei Fahrten in den gewählten Richtungen. Bei einem Favoriten für die gesamte Station zählen alle Linien. Die Fahrtansicht behält den großen Minutenwert, die Uhrzeit und den Datenstatus und ergänzt den Ringmonitor derselben Station. Ein Tipp auf die Grafik öffnet das Vollbild. Der innerste Ring zeigt die früheste Abfahrt.
 
@@ -38,7 +42,7 @@ Oben neben „Nähe“ und „Favoriten“ sitzt das Zahnrad. Auf der ersten Ein
 
 ## Pendler-Tafel und Abfahrtsanzeige ab Wear 0.11.0
 
-„Favoriten → Pendler“ zeigt kommende Abfahrten mehrerer ausgewählter Halte in einer gemeinsamen Liste. Die eigene Tafel lässt sich aus der PWA per QR übernehmen. Unter „Einstellungen → Abfahrtsanzeige“ stehen „Klassisch“, „Tafel“ und „Ringe“ zur Wahl. Ein Tipp auf eine Fahrt zeigt Minuten, Uhrzeit und den Datenstatus. [Anleitung für Wear 0.11.0](wear-os-release-0.11.0.md)
+„Favoriten → Tafeln“ zeigt kommende Abfahrten mehrerer ausgewählter Halte in einer gemeinsamen Liste. Die eigene Tafel lässt sich aus der PWA per QR übernehmen. Unter „Einstellungen → Abfahrtsanzeige“ stehen „Klassisch“, „Tafel“ und „Ringe“ zur Wahl. Ein Tipp auf eine Fahrt zeigt Minuten, Uhrzeit und den Datenstatus. [Anleitung für Wear 0.11.0](wear-os-release-0.11.0.md)
 
 ## Stationskarten ab Wear 0.10.0
 

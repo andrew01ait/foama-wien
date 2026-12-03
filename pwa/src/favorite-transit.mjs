@@ -1,9 +1,9 @@
 import {favoriteKey} from './core.mjs?v=0.12.18';
 import {stopCity} from './city-profiles.mjs?v=0.13.0';
-import {boardFilters, stationWords} from './board-filters.mjs?v=0.17.9';
-import {intercityRows} from './board-cards.mjs?v=0.17.9';
-import {BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard} from './intercity-board.mjs?v=0.17.9';
-import {linkedRailStations} from './nearby-rail.mjs?v=0.17.9';
+import {boardFilters, stationWords} from './board-filters.mjs?v=0.18.0';
+import {intercityRows} from './board-cards.mjs?v=0.18.0';
+import {BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard} from './intercity-board.mjs?v=0.18.0';
+import {linkedRailStations} from './nearby-rail.mjs?v=0.18.0';
 
 export function isIntercityFavoriteStop(stop) {
  return stop?.kind === 'rail' || stop?.kind === 'coach';
