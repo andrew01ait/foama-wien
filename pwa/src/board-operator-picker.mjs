@@ -1,5 +1,5 @@
-import {escape} from './board-cards.mjs?v=0.18.0';
-import {boardOperators} from './board-filters.mjs?v=0.18.0';
+import {escape} from './board-cards.mjs?v=0.18.2';
+import {boardOperators} from './board-filters.mjs?v=0.18.2';
 
 export function createFilterPicker(field, {selector, normalize, limit = Infinity}) {
  const list = field?.querySelector?.(selector);

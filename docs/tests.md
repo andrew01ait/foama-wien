@@ -1,3 +1,13 @@
+## PWA 0.18.2 · Zeitachsen-Favoriten und Abschnittsbreite · 04.12.2026
+
+614 Web-/Server- und 22 Python-Tests bestanden. Die S2-Regression prüft, dass ein kurzer Fahrtblock ein passendes Label innerhalb seines Zeitintervalls erhält. Im 320-Pixel-Beispiel waren Fußweg und Wartezeit jeweils genau 75 Prozent so breit wie der Fahrtblock. Die Uhrzeitskala blieb beim seitlichen Scrollen bündig.
+
+Mit Westbahnhof–Karlsplatz wurde bei 390 Pixeln eine geplante Verbindung gespeichert. „Meine Routen“ öffnete die Zeitachse mit Abfahrten ab jetzt. Eine reguläre Suche verwendete danach wieder die gewählte Standardansicht. Der hinterlegte Weg ließ sich über das Favoritenmenü öffnen. Der Export- und Importtest prüft, dass die Öffnungsansicht in PWA-Sicherungen erhalten bleibt.
+
+## PWA 0.18.1 · Fahrtlabels und Darstellungsvorschauen · 04.12.2026
+
+612 Web-/Server- und 22 Python-Tests bestanden. Der neue Zeitachsentest prüft drei dicht aufeinanderfolgende Kurzfahrten einschließlich einer Fahrt mit identischer Start- und Endzeit. Verkehrsmittel, Linie und zeitliche Position bleiben erkennbar. Ein weiterer Test prüft die Vorschauen für alle zehn Optionen. Im Browser wurden die Vorschaukarten bei 320 und 390 Pixeln Fensterbreite geprüft. Das Antippen der Vorschau wählt die Option und die Punktschrift bleibt auch bei aktiver Standardanzeige als Vorschau sichtbar.
+
 ## PWA 0.18.0 · Zeitachse für A nach B · 03.12.2026
 
 610 Web-/Server- und 22 Python-Tests bestanden. Die neuen Tests prüfen die gemeinsame Skala, Wartezeiten, Linienwechsel im selben Fahrzeug, Datumswechsel und die gespeicherte Anzeige. Die Browservorschau mit Westbahnhof–Karlsplatz bestätigt den Wechsel zwischen Standard und Zeitachse, das Öffnen derselben Verbindung, die Rückkehr zur Scrollposition sowie die Anzeige in den Einstellungen. Bei 320 und 390 Pixeln Fensterbreite bleiben die Verbindungen seitlich scrollbar und die Uhrzeitskala sichtbar.

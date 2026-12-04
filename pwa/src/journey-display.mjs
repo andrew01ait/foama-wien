@@ -13,7 +13,8 @@ function localStore() {
 }
 
 export function mountJourneyDisplay(choices, {storage = localStore(), onChange = () => {}} = {}) {
-  let value = storedDisplay(storage);
+  let preference = storedDisplay(storage);
+  let value = preference;
   const buttons = [...choices.querySelectorAll('button[data-journey-display-choice]')];
 
   function paint() {
@@ -31,17 +32,28 @@ export function mountJourneyDisplay(choices, {storage = localStore(), onChange =
   for (const button of buttons) {
     button.addEventListener('click', () => {
       const next = button.dataset.journeyDisplayChoice;
+      preference = next;
       try { storage.setItem(JOURNEY_DISPLAY_KEY, next); } catch { /* Use the selection for this page. */ }
       select(next);
     });
   }
+  function refreshPreference() {
+    preference = storedDisplay(storage);
+    select(preference);
+  }
   window.addEventListener('storage', event => {
-    if (event.key === JOURNEY_DISPLAY_KEY || event.key === null) select(storedDisplay(storage));
+    if (event.key === JOURNEY_DISPLAY_KEY || event.key === null) refreshPreference();
   });
   window.addEventListener('pageshow', event => {
-    if (event.persisted) select(storedDisplay(storage));
+    if (event.persisted) refreshPreference();
   });
   paint();
 
-  return {get value() { return value; }};
+  return {
+    get value() { return value; },
+    showForSearch(override = preference) {
+      value = override;
+      paint();
+    },
+  };
 }

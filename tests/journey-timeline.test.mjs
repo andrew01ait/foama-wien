@@ -59,6 +59,46 @@ test('the selectable lanes show Vienna dates across midnight and retain the jour
   assert.match(markup, /Fahrplan/);
 });
 
+test('very short and instantaneous rides retain their line and mode without overlapping labels', () => {
+  const shortRides = journey(
+    leg('walk', '', 0, 2),
+    leg('sbahn', 'S1', 2, 2.1),
+    leg('bus', '29B', 2.1, 2.3),
+    leg('tram', '18', 2.3, 2.3),
+    leg('walk', '', 2.3, 6),
+  );
+  const later = journey(leg('metro', 'U6', 90, 110));
+  const markup = journeyTimelineMarkup([shortRides, later], [0, 1], {
+    clock: () => '08:00', date: () => '04.12.', escape: String, summary: () => '',
+  });
+  const labels = [...markup.matchAll(/class="journey-timeline-ride-label" data-callout="true" style="--at:([\d.]+)%;--label-height:[\d.]+rem" title="([^"]+)"/g)];
+  const plotHeight = Number(markup.match(/--plot-height:([\d.]+)rem/)[1]) * 16;
+
+  assert.deepEqual(labels.map(label => label[2].split(' · ').slice(0, 2)), [
+    ['S-Bahn', 'S1'], ['Bus', '29B'], ['Tram', '18'],
+  ]);
+  for (let index = 1; index < labels.length; index++) {
+    assert.ok((Number(labels[index][1]) - Number(labels[index - 1][1])) / 100 * plotHeight >= 23);
+  }
+  assert.match(markup, /S-Bahn S1 → Bus 29B → Tram 18/);
+  assert.match(markup, /data-instant style="--at:[\d.]+%;--length:0\.0000%"/);
+  assert.match(markup, /journey-timeline-leader route-pill bus/);
+});
+
+test('a short S-Bahn label that fits stays within its exact ride interval', () => {
+  const shortS2 = journey(leg('walk', '', 0, 3), leg('sbahn', 'S2', 4, 7), leg('walk', '', 7, 12));
+  const later = journey(leg('metro', 'U6', 85, 90));
+  const markup = journeyTimelineMarkup([shortS2, later], [0, 1], {
+    clock: () => '08:00', date: () => '04.12.', escape: String, summary: () => '',
+  });
+  const label = markup.match(/data-callout="false" style="--at:([\d.]+)%;--label-height:([\d.]+)rem" title="S-Bahn · S2/);
+  const band = markup.match(/data-kind="ride" style="--at:([\d.]+)%;--length:([\d.]+)%" title="[^"]* · S2/);
+  assert.ok(label && band);
+  const height = Number(markup.match(/--plot-height:([\d.]+)rem/)[1]);
+  assert.ok(Number(label[2]) <= Number(band[2]) / 100 * height + .0002);
+  assert.ok(Math.abs(Number(label[1]) - Number(band[1]) - Number(band[2]) / 2) < .001);
+});
+
 test('the result and settings controls default to Standard and share the saved choice', () => {
   const previousWindow = globalThis.window;
   globalThis.window = new EventTarget();
@@ -76,6 +116,12 @@ test('the result and settings controls default to Standard and share the saved c
     const choice = mountJourneyDisplay(result, {storage, onChange: value => changes.push(value)});
     assert.equal(choice.value, 'standard');
     assert.equal(result.buttons[0]['aria-pressed'], 'true');
+
+    choice.showForSearch('timeline');
+    assert.equal(result.buttons[1]['aria-pressed'], 'true');
+    assert.equal(values.has(JOURNEY_DISPLAY_KEY), false);
+    choice.showForSearch();
+    assert.equal(choice.value, 'standard');
 
     result.buttons[1].dispatchEvent(new Event('click'));
     assert.equal(values.get(JOURNEY_DISPLAY_KEY), 'timeline');

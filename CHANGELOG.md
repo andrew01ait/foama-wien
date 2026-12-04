@@ -1,3 +1,15 @@
+## PWA 0.18.2 · Zeitachse merken und Fahrtblöcke klarer abgrenzen · 04.12.2026
+
+Fußwege und Wartezeiten sind drei Viertel so breit wie Fahrten. Kurze Linienlabels wie S2 stehen innerhalb ihres Blocks, wenn sie hineinpassen. Für noch kürzere Abschnitte gibt es ein eigenes Label. Beim seitlichen Scrollen bleibt die Uhrzeitskala am linken Rand.
+
+Mit dem Stern neben der Zeitachse lässt sich die Verbindung unter „Meine Routen“ speichern. Beim Öffnen berechnet Foama die Abfahrten ab jetzt und zeigt die Zeitachse.
+
+## PWA 0.18.1 · Lesbare Fahrtabschnitte und Darstellungsvorschauen · 04.12.2026
+
+Jede Fahrt auf der Zeitachse trägt ein Verkehrsmittelsymbol und ihre Linie. Kurze Abschnitte bekommen eigene Labels. Dicht aufeinanderfolgende Labels rücken auseinander und sind mit ihrem Abschnitt verbunden.
+
+Unter „Darstellung“ zeigen alle Optionen ein kleines Beispiel mit kurzer Erklärung. Die Vorschauen für Farbschemata, Stationskarten, Abfahrten und A-nach-B-Ergebnisse stehen direkt nebeneinander.
+
 ## PWA 0.18.0 · Zeitachse für A nach B · 03.12.2026
 
 Die Zeitachse zeigt die gefundenen Verbindungen nebeneinander auf einer gemeinsamen Uhrzeitskala. Farbe und Muster unterscheiden Fahrten, Fußwege und Wartezeiten. Tippe auf eine Spalte für die Reisedetails. Unter „Einstellungen → Darstellung → Verbindungsanzeige für A nach B“ und direkt über den Suchergebnissen kannst du zwischen Standard und Zeitachse wechseln. Foama speichert deine Auswahl auf dem Gerät.

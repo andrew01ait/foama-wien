@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {journeyFamily,journeyBranch,journeyPathKey} from '../pwa/src/journey-variants.mjs';
-import {saveJourneyFavorite,sanitizeJourneyFavorites,mergeJourneyFavorites,transferableJourneys,savedJourney} from '../pwa/src/journey-favorites.mjs';
+import {saveJourneyFavorite,sanitizeJourneyFavorites,mergeJourneyFavorites,transferableJourneys,savedJourney,timelineFavorite} from '../pwa/src/journey-favorites.mjs';
 import {transferBundle,mergeTransferBundle,decryptTransfer} from '../pwa/src/transfer.mjs';
 const at=minute=>new Date(Date.UTC(2026,10,9,7,minute)).toISOString();
 const leg=(route,from,to,minute=0)=>({mode:'metro',route,towards:to,from:{stopId:from,name:from},to:{stopId:to,name:to},durationSeconds:300,startTime:at(minute),endTime:at(minute+5),quality:'live'});
@@ -17,6 +17,26 @@ test('receiving new alternatives merges into the same route, preserves its name 
  const old=save(base,[]);old.name='My commute';const incoming=save();const merged=mergeJourneyFavorites([old],[incoming]);assert.equal(merged.added,0);assert.equal(merged.updated,1);assert.equal(merged.favorites[0].id,old.id);assert.equal(merged.favorites[0].name,'My commute');assert.equal(merged.favorites[0].alternatives.length,2);
  const resaved=saveJourneyFavorite(merged.favorites,{from,to,journey:alt,alternatives:[base,alt,different],id:'other',now:456});assert.equal(resaved.favorites.length,1);assert.equal(resaved.favorite.name,'My commute');assert.equal(resaved.favorite.alternatives.length,2);
  const again=mergeTransferBundle({favorites:[],journeys:[old]},{format:'foama-favorites-v2',favorites:[],journeys:[incoming]});assert.equal(again.updatedJourneys,1);
+});
+test('saving the timeline keeps a matching route and name, and its opening view survives a PWA backup',()=>{
+ const previouslySaved=save(base,[]);
+ previouslySaved.name='Mein Arbeitsweg';
+ const result=saveJourneyFavorite([previouslySaved],{from,to,journey:base,openingView:'timeline',id:'second',now:456});
+ assert.equal(result.favorites.length,1);
+ assert.equal(result.favorite.id,previouslySaved.id);
+ assert.equal(result.favorite.name,'Mein Arbeitsweg');
+ assert.equal(timelineFavorite(result.favorites,{kind:'current',name:'GPS'},to)?.openingView,'timeline');
+ assert.equal(timelineFavorite(result.favorites,from,{...to,lon:16.5}),null);
+ const restored=mergeTransferBundle({favorites:[],journeys:[previouslySaved]},{
+  format:'foama-favorites-v2',favorites:[],journeys:transferableJourneys(result.favorites),
+ });
+ assert.equal(restored.updatedJourneys,1);
+ assert.equal(restored.journeys[0].openingView,'timeline');
+ assert.equal(savedJourney(restored.journeys[0]).savedPath,true);
+ const differentPath=saveJourneyFavorite(restored.journeys,{from,to,journey:different,openingView:'timeline',id:'third',now:789});
+ assert.equal(differentPath.favorites.length,1);
+ assert.equal(differentPath.favorite.id,previouslySaved.id);
+ assert.doesNotMatch(JSON.stringify(differentPath.favorite),/startTime|endTime|48\.123456/);
 });
 test('malformed alternatives reject the whole incoming route and variant limits cannot discard stored choices silently',()=>{
  const good=save();assert.deepEqual(sanitizeJourneyFavorites([{...good,alternatives:[{legs:[]}]}]),[]);assert.throws(()=>mergeJourneyFavorites([],[{...good,alternatives:Array(16).fill({legs:base.legs})}]),/ungültig/);

@@ -11,9 +11,13 @@ export function vehicleSymbolMarkup(mode){
  const kind=mode==='bus'?'bus':mode==='tram'?'tram':mode==='long'?'long':'regional';
  return `<svg class="vehicle-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[kind]}</svg>`;
 }
+export function modeIconMarkup(mode){
+ const path=paths[mode];if(!path)return '';
+ return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+}
 export function modeButtonMarkup(mode,enabled,{compact=false}={}){
  const choice=MODE_CHOICES.find(([key])=>key===mode);if(!choice)return '';
- const label=choice[1],icon=`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${paths[mode]}</svg>`;
+ const label=choice[1],icon=modeIconMarkup(mode);
  return `<button type="button" class="${compact?'compact-mode':'chip'} ${enabled?'enabled':''}" data-mode="${mode}" aria-label="${label}" title="${label} ${enabled?'ausschalten':'einschalten'}" aria-pressed="${Boolean(enabled)}">${icon}${compact?'<span class="mode-check" aria-hidden="true">✓</span>':`<span>${label}</span>`}</button>`;
 }
 export function compactFiltersMarkup(modes,radius){

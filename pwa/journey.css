@@ -163,9 +163,13 @@
 .journey-schematic-stop strong { font-size: .95rem; }
 .journey-schematic .route-pill { min-width: 2.65rem; font-size: .875rem; }
 
-.journey-display-switch { margin: 0 0 .75rem; }
+.journey-results-toolbar { display: flex; align-items: center; gap: .45rem; }
+.journey-results-toolbar:has(.journey-display-switch:not([hidden])) { margin-bottom: .75rem; }
+.journey-display-switch { flex: 1; min-width: 0; margin: 0; }
 .journey-display-switch[hidden] { display: none; }
 .journey-display-switch button { font-size: .875rem; }
+.journey-results-toolbar .journey-star { flex: none; width: 44px; margin: 0; }
+.journey-results-toolbar .journey-star[hidden] { display: none; }
 
 .journey-timeline {
   min-width: 0;
@@ -207,7 +211,7 @@
   --lane-gap: .35rem;
   overflow-x: auto;
   margin: 0 .4rem;
-  padding: .15rem .15rem .5rem;
+  padding: .15rem 0 .5rem;
   scroll-padding-inline-start: calc(var(--axis-width) + var(--lane-gap));
 }
 .journey-timeline-grid {
@@ -258,6 +262,7 @@
 .journey-timeline-header > span { color: var(--muted); font-size: .75rem; font-weight: 600; }
 .journey-timeline-plot {
   position: relative;
+  isolation: isolate;
   display: block;
   flex: none;
   block-size: var(--plot-height);
@@ -275,13 +280,17 @@
 .journey-timeline-tick small { display: block; color: var(--mint); }
 .journey-timeline-gridline { inset-inline: 0; border-top: 1px solid var(--stroke); }
 .journey-timeline-stage {
+  --side-inset: 0px;
   display: grid;
   align-items: center;
-  inset-inline: .15rem .45rem;
+  inset-inline: calc(.15rem + var(--side-inset)) calc(.45rem + var(--side-inset));
   block-size: var(--length);
   overflow: hidden;
   border-radius: .32rem;
   background: var(--surface2);
+}
+.journey-timeline-stage:is([data-kind=walk], [data-kind=wait]) {
+  --side-inset: calc((100% - .6rem) / 8);
 }
 .journey-timeline-stage[data-kind=walk] { color: var(--muted); }
 .journey-timeline-stage[data-kind=wait] {
@@ -289,6 +298,7 @@
   background: var(--surface);
   color: var(--muted);
 }
+.journey-timeline-stage[data-instant] { block-size: 2px; }
 .journey-timeline-stage-label {
   padding-inline: .48rem .2rem;
   overflow: hidden;
@@ -307,6 +317,41 @@
   border: 0;
   border-radius: 0;
 }
+.journey-timeline-leader.route-pill {
+  position: absolute;
+  inset-block-start: var(--at);
+  inset-inline-start: .29rem;
+  inline-size: .15rem;
+  min-inline-size: 0;
+  block-size: var(--length);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.journey-timeline-ride-label {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: var(--at);
+  inset-inline-start: .44rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+  max-inline-size: calc(100% - .85rem);
+  block-size: var(--label-height);
+  padding-inline: .24rem .35rem;
+  transform: translateY(-50%);
+  border-radius: .25rem;
+  color: var(--text);
+  font-size: .75rem;
+  font-weight: 750;
+  line-height: 1;
+}
+.journey-timeline-ride-label[data-callout=true] {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--stroke);
+}
+.journey-timeline-ride-label svg { inline-size: .86rem; block-size: .86rem; flex: none; }
+.journey-timeline-ride-label > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .journey-timeline-point {
   inset-inline-end: 0;
   inline-size: .4rem;

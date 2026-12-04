@@ -21,13 +21,24 @@ export function sanitizeJourneyFavorites(input){
   if(row.alternatives!==undefined&&(!Array.isArray(row.alternatives)||row.alternatives.length>15))return [];
   const alternatives=[],seen=new Set([journeyPathKey(legs)]);
   for(const alternative of row.alternatives||[]){const [safe]=sanitizeJourneyFavorites([{id:row.id,name:row.name,savedAt:row.savedAt,from:row.from,to:row.to,legs:alternative?.legs}]);if(!safe)return [];const key=journeyPathKey(safe.legs);if(!seen.has(key)){seen.add(key);alternatives.push({legs:safe.legs});}}
-  return [{id:text(row.id,80),name:text(row.name)||from.name+' → '+to.name,savedAt:row.savedAt,from,to,legs,...(alternatives.length?{alternatives}:{})}];
+  return [{id:text(row.id,80),name:text(row.name)||from.name+' → '+to.name,savedAt:row.savedAt,from,to,legs,
+   ...(row.openingView==='timeline'?{openingView:'timeline'}:{}),...(alternatives.length?{alternatives}:{})}];
  });
 }
 // Display context must not split an existing physical endpoint into duplicate favourites.
 const endpointKey=f=>JSON.stringify([f.from,f.to].map(({detail,...point})=>point));
 const paths=f=>[f,...(f.alternatives||[])];
 const sharesPath=(a,b)=>endpointKey(a)===endpointKey(b)&&paths(a).some(x=>paths(b).some(y=>journeyPathKey(x)===journeyPathKey(y)));
+export function timelineFavorite(favorites,from,to){
+ const start=endpoint(from),goal=endpoint(to);
+ if(!start||!goal)return null;
+ const key=endpointKey({from:start,to:goal});
+ return favorites.find(favorite=>favorite.openingView==='timeline'&&endpointKey(favorite)===key)??null;
+}
+function matchingFavoriteIndex(favorites,incoming){
+ const timeline=incoming.openingView==='timeline'?timelineFavorite(favorites,incoming.from,incoming.to):null;
+ return timeline?favorites.indexOf(timeline):favorites.findIndex(row=>sharesPath(row,incoming));
+}
 function combined(base,others){const choices=journeyFamily(others.flatMap(paths),base,{limit:17});if(choices.length>16)throw Error('Höchstens 16 unterschiedliche Wege pro Route.');return {...base,...(choices.length>1?{alternatives:choices.slice(1).map(row=>({legs:row.legs}))}:{})};}
 export function transferableJourneys(favorites){
  const strip=legs=>legs.map(({geometry,...leg})=>({...leg,from:{name:leg.from.name,stopId:leg.from.stopId,platform:leg.from.platform},to:{name:leg.to.name,stopId:leg.to.stopId,platform:leg.to.platform}}));
@@ -38,14 +49,31 @@ export function mergeJourneyFavorites(existing,incoming){
  const additions=sanitizeJourneyFavorites(incoming);if(additions.length!==incoming.length)throw Error('Eine gespeicherte Route ist ungültig.');
  const next=sanitizeJourneyFavorites(existing);let added=0,updated=0;
  const ids=new Set(next.map(f=>f.id));
- for(const f of additions){const index=next.findIndex(row=>sharesPath(row,f));if(index>=0){const prior=next[index],merged=combined(prior,[prior,f]);if((merged.alternatives?.length||0)>(prior.alternatives?.length||0)){next[index]=merged;updated++;}continue;}if(next.length===30)throw Error('Auf diesem Gerät sind höchstens 30 Routen möglich.');if(ids.has(f.id))f.id=globalThis.crypto.randomUUID();next.push(f);ids.add(f.id);added++;}
+ for(const f of additions){
+  const index=matchingFavoriteIndex(next,f);
+  if(index>=0){
+   const prior=next[index],merged=combined(prior,[prior,f]);
+   if(f.openingView)merged.openingView=f.openingView;
+   if(merged.openingView!==prior.openingView||(merged.alternatives?.length||0)>(prior.alternatives?.length||0)){
+    next[index]=merged;updated++;
+   }
+   continue;
+  }
+  if(next.length===30)throw Error('Auf diesem Gerät sind höchstens 30 Routen möglich.');
+  if(ids.has(f.id))f.id=globalThis.crypto.randomUUID();next.push(f);ids.add(f.id);added++;
+ }
  return {favorites:next,added,updated};
 }
-export function saveJourneyFavorite(favorites,{from,to,journey,alternatives=[],now=Date.now(),id=globalThis.crypto.randomUUID()}={}){
- const family=journeyFamily(alternatives,journey),[item]=sanitizeJourneyFavorites([{id,savedAt:now,from,to,legs:journey?.legs,alternatives:family.slice(1).map(row=>({legs:row.legs}))}]);
+export function saveJourneyFavorite(favorites,{from,to,journey,alternatives=[],openingView,now=Date.now(),id=globalThis.crypto.randomUUID()}={}){
+ const family=journeyFamily(alternatives,journey),[item]=sanitizeJourneyFavorites([{id,savedAt:now,from,to,legs:journey?.legs,openingView,alternatives:family.slice(1).map(row=>({legs:row.legs}))}]);
  if(!item)throw Error('Dieser Weg kann nicht gespeichert werden.');
  item.legs[0].from.name=item.from.name;item.legs.at(-1).to.name=item.to.name;
- const prior=sanitizeJourneyFavorites(favorites),same=prior.find(row=>sharesPath(row,item));let favorite=same?combined(item,[item,same]):item;if(same){favorite.id=same.id;favorite.name=same.name;}
+ const prior=sanitizeJourneyFavorites(favorites),same=prior[matchingFavoriteIndex(prior,item)];
+ const favorite=same?combined(item,[item,same]):item;
+ if(same){
+  favorite.id=same.id;favorite.name=same.name;
+  if(same.openingView)favorite.openingView=same.openingView;
+ }
  return {favorite,favorites:[favorite,...prior.filter(row=>row.id!==favorite.id)].slice(0,30)};
 }
 export function savedJourney(favorite){

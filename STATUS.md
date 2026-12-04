@@ -1,8 +1,10 @@
 # Aktueller Projektstand
 
-Stand 3. Dezember 2026. **PWA 0.18.0, Wear 0.14.5 / Code 44.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
+Stand 4. Dezember 2026. **PWA 0.18.2, Wear 0.14.5 / Code 44.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
 
-„A nach B“ bietet die Zeitachse als zusätzliche Ergebnisansicht. Sie stellt Fahrten, Fußwege und Wartezeiten auf einer gemeinsamen Uhrzeitskala dar. Die Auswahl zwischen Standard und Zeitachse steht in den Einstellungen unter „Darstellung“ und direkt über den Ergebnissen. [Reiseplanung](docs/journey-planning.md#zeitachse)
+„A nach B“ bietet die Zeitachse als zusätzliche Ergebnisansicht. Auch kurze Fahrten tragen ein Verkehrsmittelsymbol und ihre Linie. Fußwege und Wartezeiten sind schmaler als Fahrten. Über den Stern speichert Foama die Verbindung unter „Meine Routen“ und öffnet dort beim Antippen eine Zeitachse mit Verbindungen ab jetzt. [Reiseplanung](docs/journey-planning.md#zeitachse)
+
+In den Darstellungseinstellungen stehen zu allen Farbschemata, Stationskarten, Abfahrtsanzeigen und A-nach-B-Ansichten Vorschauen mit kurzen Beschreibungen.
 
 Die Hauptnavigation nutzt vier gleich breite Tabs auf der Startseite und unter „A nach B“. „Tafel einstellen“ öffnet die Auswahl und Bearbeitung gespeicherter Tafeln. „Neue Tafel“ öffnet den Editor direkt. Am Handy erlaubt die Stationssuche das Hinzufügen von Stadtverkehr, Bahn und Fernbus mit optionalen Filtern. [Eigene Tafeln und Fahrtdetails](docs/intercity.md#eigene-tafeln-und-fahrtdetails)
 

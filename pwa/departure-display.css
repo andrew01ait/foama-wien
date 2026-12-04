@@ -20,11 +20,11 @@
     U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-.departure-display-preview, .transit-preview-countdown {
+.transit-preview-countdown {
   display: none;
 }
 
-:root[data-departure-display="matrix"] {
+:root[data-departure-display="matrix"], .departure-display-preview {
   --display-light: #e9f381;
   --display-background: #171a14;
   --display-hover: #22271b;
@@ -33,10 +33,11 @@
   --display-type: Doto, ui-monospace, monospace;
 }
 
-:root[data-departure-display="matrix"] :is(.departure-display-preview,
+:root[data-departure-display="matrix"] :is(
   .station-departures:has(.station-next-connection), .line-row, .favorite-station-line,
   .connection-countdown, .connection-following li, .route-station-row,
-  .compact-trip, .compact-journey, .favorite-transit-row, .nearby-rail-entry) {
+  .compact-trip, .compact-journey, .favorite-transit-row, .nearby-rail-entry),
+.departure-display-preview {
   color: var(--display-light);
   background: var(--display-background);
   border-color: var(--display-border);
@@ -47,23 +48,9 @@
   --red: #ffabab;
 }
 
-:root[data-departure-display="matrix"] .departure-display-preview {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: .7rem;
-  min-height: 3rem;
-  padding: .55rem .75rem;
-  border: 1px solid var(--display-border);
-  border-radius: .5rem;
+.departure-display-preview {
   font-family: var(--display-type);
-  font-size: clamp(.9rem, 4vw, 1.1rem);
   font-weight: 850;
-  overflow-wrap: anywhere;
-}
-
-:root[data-departure-display="matrix"] .departure-display-preview span:last-child {
-  font-size: 1.35rem;
 }
 
 :root[data-departure-display="matrix"] :is(.station-departures:has(.station-next-connection), .compact-trip):hover {
