@@ -49,13 +49,103 @@ test('labeled places keep physical addresses for route identity, reject dynamic 
 });
 test('renamed favorites and the top route summary always show boarding and final alighting stations',()=>{
  const source=readFileSync(new URL('../pwa/src/journey-page.mjs',import.meta.url),'utf8'),elements=new Map(),$=id=>{if(!elements.has(id))elements.set(id,{});return elements.get(id);};
- const route={name:'AIT nach Hause',favoriteId:'saved',savedPath:true,from,to,legs:[{mode:'metro',route:'U6',from:{name:'Thaliastraße U'},to:{name:'Floridsdorf S U'}}]},state={stops:[],selected:route,from,to,favorites:[{...route,id:'saved',alternatives:[]}]};
+ const route={name:'AIT nach Hause',favoriteId:'saved',savedPath:true,from,to,legs:[{mode:'metro',route:'U6',towards:'Floridsdorf',durationSeconds:540,from:{name:'Thaliastraße U'},to:{name:'Floridsdorf S U'}}]},state={stops:[],selected:route,from,to,favorites:[{...route,id:'saved',alternatives:[]}]};
  const places=[{id:'work',label:'Arbeit',address:from.name,lat:from.lat,lon:from.lon},{id:'home',label:'Zu Hause',address:to.name,lat:to.lat,lon:to.lon}],original=JSON.stringify(state.favorites);
- const ctx=vm.createContext({state,$,placesUI:{describe:p=>p.name,describeParts:p=>journeyEndpointLabel(places,p)},escape:s=>s,routeMenus:{close(){}},rides:j=>j.legs.filter(l=>l.mode!=='walk'),boardingPreview:()=>'',renderTimelineStar(){},journeyOverviewMarkup,badge:leg=>leg.route,clock:null,date:null,minutes:null});
+ const ctx=vm.createContext({state,$,placesUI:{describe:p=>p.name,describeParts:p=>journeyEndpointLabel(places,p)},escape:s=>s,routeMenus:{close(){}},journeyOverviewMarkup,badge:leg=>leg.route,date:null,minutes:seconds=>Math.ceil(seconds/60)});
  vm.runInContext(source.slice(source.indexOf('function stationName('),source.indexOf('function comparisonMarkup('))+source.slice(source.indexOf('function renderFavorites('),source.indexOf('function refreshSavedJourneys(')),ctx);ctx.renderRouteOverview();ctx.renderFavorites();
  assert.equal($('journeyRouteTitle').textContent,'AIT nach Hause');assert.equal($('journeyRouteFrom').textContent,'Arbeit');assert.equal($('journeyRouteFromDetail').textContent,'Westbahnhof');assert.equal($('journeyRouteTo').textContent,'Zu Hause');assert.equal($('journeyRouteToDetail').textContent,'Karlsplatz');assert.match($('journeySummary').innerHTML,/Einstieg.*Thaliastraße U.*U6.*Ausstieg.*Floridsdorf S U/);assert.equal(JSON.stringify(state.favorites),original,'display labels must not change saved physical endpoints');
- assert.match($('journeyFavoriteList').innerHTML,/AIT nach Hause/);assert.match($('journeyFavoriteList').innerHTML,/Thaliastraße U → Floridsdorf S U/);assert.match($('journeyFavoriteList').innerHTML,/Rückfahrt planen/);
+ assert.match($('journeyFavoriteList').innerHTML,/AIT nach Hause.*9 Min\..*Fahr- und Gehzeit/s);
+ assert.match($('journeyFavoriteList').innerHTML,/journey-schematic.*Thaliastraße U.*U6.*Richtung Floridsdorf.*Ausstieg.*Floridsdorf S U/s);
+ assert.match($('journeyFavoriteList').innerHTML,/Rückfahrt planen/);
  state.favorites[0].name=from.name+' → '+to.name;ctx.renderRouteOverview();assert.equal($('journeyRouteTitle').textContent,'Deine Reise','an automatic endpoint title is not repeated');
  state.favorites[0].from={...from,name:'Ein sehr langer Start '.repeat(7)};state.favorites[0].name=(state.favorites[0].from.name+' → '+to.name).slice(0,160);ctx.renderRouteOverview();assert.equal($('journeyRouteTitle').textContent,'Deine Reise','legacy truncated automatic titles are not duplicated either');
  assert.deepEqual(journeyEndpointLabel(places,{kind:'current',name:'Dein Standort'}),{name:'Dein Standort',detail:''});assert.deepEqual(journeyEndpointLabel(places,{...from,lat:48.3}),{name:'Westbahnhof',detail:''},'a matching name at another coordinate does not inherit an unrelated place label');
+});
+
+for(const display of ['standard','timeline'])test(`${display} comparisons stay in results and the selected journey has a single return entry`,()=>{
+ const source=readFileSync(new URL('../pwa/src/journey-page.mjs',import.meta.url),'utf8');
+ const slice=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));
+ const elements=new Map(),historyEntries=[null],shows=[];
+ const element=id=>{
+  if(!elements.has(id))elements.set(id,{
+   addEventListener(_type,listener){this.click=listener;},
+   querySelector(){return null;}
+  });
+  return elements.get(id);
+ };
+ const journeys=[trip('10:00','10:20',1),trip('10:00','10:24',0,'U4')];
+ const state={journeys,selected:null,routeView:'list',favorites:[],overviewMode:'search'};
+ const window={scrollY:240,scrollTo(){},addEventListener(_type,listener){this.popstate=listener;}};
+ const history={
+  get state(){return historyEntries.at(-1);},
+  pushState(entry){historyEntries.push(entry);},
+  replaceState(entry){historyEntries[historyEntries.length-1]=entry;}
+ };
+ function noop(){}
+ const ctx=vm.createContext({
+  state,history,window,$:element,rankedJourneyIndices,journeyDisplay:{value:display},
+  localStorage:{setItem(){}},document:{querySelectorAll:()=>[]},
+  showResults:()=>shows.push(rankedJourneyIndices(journeys,{preference:state.preference})[0]),
+  onwardSearch:{close:noop},pauseMonitor:noop,cancelSearch:noop,closePicker:noop,clearWalkMaps:noop,
+  journeyFamily:(_list,base)=>[base],showSteps:noop,updateTimelineClock:noop,status:noop,top:noop,
+  setRouteView:view=>{state.routeView=view;},resumeMonitor:noop,requestAnimationFrame:noop,
+  setOverviewMode:()=>{element('journeyResults').hidden=false;}
+ });
+ vm.runInContext(
+  slice('function setJourneyPreference(', 'async function reverseRoute(')+
+  slice('function showJourney(', 'function openStation(')+
+  slice("$('journeyResults').addEventListener(", 'const persistNotice=')+
+  slice("window.addEventListener('popstate'", 'function pause(){'),ctx
+ );
+ const choice=value=>({target:{closest:selector=>selector==='[data-journey-choice]'?{dataset:{journeyChoice:value}}:null}});
+ element('journeyResults').click(choice('transfers'));
+ assert.equal(shows.at(-1),1);
+ assert.equal(ctx.journeyDisplay.value,display);
+ assert.equal(state.selected,null);
+ assert.equal(historyEntries.length,1);
+ element('journeyResults').click(choice('fastest'));
+ assert.equal(shows.at(-1),0);
+ assert.equal(state.selected,null);
+ assert.equal(historyEntries.length,1);
+ element('journeyResults').click({target:{closest:selector=>selector==='[data-journey]'?{dataset:{journey:'1'}}:null}});
+ assert.equal(state.selected,journeys[1]);
+ assert.equal(state.searchScroll,240);
+ assert.equal(historyEntries.length,2);
+ assert.equal(history.state.foamaJourney,1);
+ assert.equal(elements.has('journeyDetailComparison'),false);
+ historyEntries.pop();
+ window.popstate();
+ assert.equal(state.selected,null);
+ assert.equal(element('journeyResults').hidden,false);
+ assert.equal(ctx.journeyDisplay.value,display);
+});
+
+test('the settings dialog opens and closes over the loaded journey without navigating',()=>{
+ const source=readFileSync(new URL('../pwa/src/journey-page.mjs',import.meta.url),'utf8');
+ const dialog=new EventTarget(),open=new EventTarget(),cancel=new EventTarget(),window=new EventTarget();
+ const loading={hidden:false},frame={contentWindow:{},focus(){this.focused=true;},remove(){this.removed=true;}},messages=[];
+ const elements={journeySettingsDialog:dialog,journeySettingsLoading:loading,journeySettings:open,journeySettingsCancel:cancel};
+ dialog.append=element=>{assert.equal(element,frame);};
+ dialog.showModal=()=>{dialog.open=true;};
+ dialog.close=()=>{dialog.open=false;dialog.dispatchEvent(new Event('close'));};
+ vm.runInNewContext(source.slice(source.indexOf('const settingsDialog='),source.indexOf('placesUI=mountJourneyPlaces')),{
+  $:id=>elements[id],window,document:{createElement:()=>frame},location:{origin:'https://app.example'},
+  pauseMonitor:()=>messages.push('pause'),resumeMonitor:()=>messages.push('resume'),refreshJourneySettings:()=>messages.push('settings')
+ });
+ open.dispatchEvent(new Event('click'));
+ assert.equal(dialog.open,true);
+ assert.equal(frame.src,'./?settings=journey');
+ assert.equal(frame.hidden,true);
+ const notify=(data,origin='https://app.example')=>window.dispatchEvent(Object.assign(new Event('message'),{source:frame.contentWindow,origin,data}));
+ notify('foama-journey-settings-close','https://unrelated.example');
+ assert.equal(dialog.open,true);
+ notify('foama-journey-settings-ready');
+ assert.equal(frame.hidden,false);
+ assert.equal(frame.focused,true);
+ assert.equal(loading.hidden,true);
+ notify('foama-journey-settings-close');
+ assert.equal(dialog.open,false);
+ assert.equal(frame.removed,true);
+ assert.equal(loading.hidden,false);
+ assert.deepEqual(messages,['pause','settings','resume']);
 });

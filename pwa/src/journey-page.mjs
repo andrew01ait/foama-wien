@@ -7,12 +7,12 @@ import {mountOnwardSearch} from './journey-onward.mjs?v=0.12.18';
 import {journeyFamily,journeyPathKey,journeyBranch,journeyTransfers} from './journey-variants.mjs?v=0.12.18';
 import {mergeSettings,parseWlMonitors,countdownMinutes,availableDeparts} from './core.mjs?v=0.12.18';
 import {applyDepartureDisplay,createThemeController} from './theme.mjs?v=0.12.18';
-import {MODE_CHOICES,modeButtonMarkup,bindModeToggles} from './transport-controls.mjs?v=0.18.2';
+import {MODE_CHOICES,modeButtonMarkup,bindModeToggles} from './transport-controls.mjs?v=0.18.8';
 import {createJourneyClient,createJourneyComparisonClient,viennaInput,viennaTime,upcomingBoardings,focusedJourneyBoardings,journeyWarningTargets,journeyMonitorIds} from './journey-client.mjs?v=0.13.0';
 import {rankedJourneyIndices,compareJourneyOptions,reverseJourneyEndpoints} from './journey-options.mjs?v=0.12.18';
-import {mountJourneyPlaces} from './journey-places-ui.mjs?v=0.12.18';
+import {mountJourneyPlaces} from './journey-places-ui.mjs?v=0.18.8';
 import {journeyLineDepartures,uniqueJourneyPlaces} from './journey-planning.mjs?v=0.13.0';
-import {sanitizeJourneyFavorites,saveJourneyFavorite,savedJourney,timelineFavorite} from './journey-favorites.mjs?v=0.18.2';
+import {sanitizeJourneyFavorites,saveJourneyFavorite,savedJourney} from './journey-favorites.mjs?v=0.18.8';
 import {createFavoriteMenuController} from './favorite-menu.mjs?v=0.12.18';
 import {createJourneyMap} from './journey-map.mjs?v=0.12.18';
 import {currentMapPosition,publishMapPosition} from './map-position.mjs?v=0.12.18';
@@ -25,19 +25,22 @@ import {retainDepartures} from './departure-cache.mjs?v=0.12.18';
 import {vehicleAccessibilityMarkup,departureCorrectionMarkup} from './departure-indicators.mjs?v=0.12.18';
 import {jsonExportName} from './export-file.mjs?v=0.12.18';
 import {bindAppShare} from './app-share.mjs?v=0.12.18';
-import {mountAppMasthead} from './app-masthead.mjs?v=0.18.2';
-import {journeyOverviewMarkup} from './journey-overview.mjs?v=0.12.18';
-import {mountJourneyDisplay} from './journey-display.mjs?v=0.18.2';
-import {journeyTimelineMarkup} from './journey-timeline.mjs?v=0.18.2';
+import {mountAppMasthead} from './app-masthead.mjs?v=0.18.8';
+import {journeyOverviewMarkup} from './journey-overview.mjs?v=0.18.8';
+import {mountJourneyDisplay} from './journey-display.mjs?v=0.18.8';
+import {journeyTimelineMarkup,updateJourneyTimelineNow} from './journey-timeline.mjs?v=0.18.8';
+import {mountRecentDestinations} from './journey-recents.mjs?v=0.18.8';
 
 const $=id=>document.getElementById(id),escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
-const settings=mergeSettings(get('foama.settings.v1',{})),client=createJourneyComparisonClient(),placeClient=createJourneyClient(),walkClient=createJourneyClient();
+let sharedSettings=mergeSettings(get('foama.settings.v1',{}));
+const settings={...sharedSettings,modes:{...sharedSettings.modes}};
+const client=createJourneyComparisonClient(),placeClient=createJourneyClient(),walkClient=createJourneyClient();
 let placesUI=null;
 const timetable=createTimetable();let plannedDepartures=[],scheduleRequest=null,regionalRequest=null,regionalCycle=0,regionalRetry=0;
 function displayDepartures(){return mergeTimetableDepartures(state.departures,plannedDepartures,state.stops);}
 async function loadPlanned(stops){scheduleRequest?.abort();const controller=new AbortController(),revision=state.monitorRevision;scheduleRequest=controller;try{const rows=await timetable.load(stops,{signal:controller.signal});if(document.hidden||controller.signal.aborted||revision!==state.monitorRevision)return;plannedDepartures=rows;renderCurrent();}catch{}finally{if(scheduleRequest===controller)scheduleRequest=null;}}
-createThemeController({preference:settings.theme});
+const themeControl=createThemeController({preference:settings.theme});
 applyDepartureDisplay(settings.departureDisplay);
 bindAppShare();
 mountAppMasthead(document.querySelector('.app-masthead'));
@@ -51,6 +54,11 @@ const routeMenus=createFavoriteMenuController({root:$('journeyFavoriteList')});
 state.preference=get('foama.journeyPreference.v1','fastest')==='transfers'?'transfers':'fastest';state.planContext=null;
 state.favorites=sanitizeJourneyFavorites(get('foama.journeyFavorites.v1',[]));
 const journeyDisplay=mountJourneyDisplay($('journeyDisplayChoices'),{onChange:showResults});
+const recentDestinations=mountRecentDestinations({
+ input:$('journeyTo'),panel:$('toRecent'),list:$('toRecentList'),clear:$('toRecentClear'),
+ onChoose:point=>{cancelSearch();invalidateResults();selectPoint('to',point);},
+});
+let timelineClock=null;
 const clock=value=>new Date(value).toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour:'2-digit',minute:'2-digit'});
 const date=value=>new Date(value).toLocaleDateString('de-AT',{timeZone:'Europe/Vienna',day:'2-digit',month:'2-digit'});
 const minutes=value=>Math.max(0,Math.ceil(value/60));
@@ -66,10 +74,9 @@ function cancelSearch(){state.revision++;client.abort();placeClient.abort();walk
 function invalidateResults(){
  state.journeys=[];state.planContext=null;
  $('journeyDisplayChoices').hidden=true;
- $('journeyTimelineFavorite').hidden=true;
  $('journeyResultList').replaceChildren();
 }
-function setOverviewMode(mode){cancelSearch();state.overviewMode=mode;$('journeyForm').hidden=mode==='saved';$('journeyFavorites').hidden=mode!=='saved';$('journeyModeSearch').setAttribute('aria-pressed',String(mode==='search'));$('journeyModeSaved').setAttribute('aria-pressed',String(mode==='saved'));$('journeyResults').hidden=mode==='saved';status('');state.share?.visibility();}
+function setOverviewMode(mode){cancelSearch();state.overviewMode=mode;$('journeyForm').hidden=mode==='saved';$('journeyFavorites').hidden=mode!=='saved';$('journeyModeSearch').setAttribute('aria-pressed',String(mode==='search'));$('journeyModeSaved').setAttribute('aria-pressed',String(mode==='saved'));$('journeyResults').hidden=mode==='saved';recentDestinations.close();updateTimelineClock();status('');state.share?.visibility();}
 function pointControls(){
  for(const kind of ['from','to']){
   const point=state[kind],key=kind==='from'?'From':'To',input=$('journey'+key),context=$('journey'+key+'Context');
@@ -81,9 +88,12 @@ function pointControls(){
  }
  const current=state.from?.kind==='current';$('journeyGps').setAttribute('aria-pressed',String(current));$('journeyGpsHint').hidden=!current;
  $('journeyGpsHint').textContent=state.from?.fixedAt?'Standort als Start gesetzt. „Verbindungen suchen“ startet die Planung.':'GPS wird beim Tippen auf „Verbindungen suchen“ ermittelt.';
- placesUI?.renderChoices();
+ const swap=$('journeySwap');
+ swap.disabled=!(state.from&&state.to);
+ swap.title=swap.disabled?'Start und Ziel auswählen':'Start und Ziel tauschen';
 }
 function selectPoint(kind,point){
+ if(kind==='to')recentDestinations.close();
  state[kind]={name:point.name,kind:point.kind==='current'?'current':'point',...(coordinate(point)||{}),...(point.kind!=='current'&&typeof point.detail==='string'&&point.detail.trim()?{detail:point.detail.trim().slice(0,160)}:{}),...(point.fixedAt?{fixedAt:point.fixedAt}:{}),...(point.placeId?{placeId:point.placeId}:{})};
  const input=$('journey'+(kind==='from'?'From':'To'));input.value=point.name;input.dataset.chosen='true';$(kind+'Choices').replaceChildren();$('journeyGps').setAttribute('aria-pressed',String(state.from?.kind==='current'));pointControls();state.share?.pointChanged(kind,state[kind]);status('');
 }
@@ -133,18 +143,24 @@ function renderFavorites(){
  routeMenus.close();
  $('journeyFavoriteCount').textContent=String(state.favorites.length);$('journeyFavoriteEmpty').hidden=!!state.favorites.length;
  $('journeyFavoriteList').innerHTML=state.favorites.map(f=>{
-  const id=escape(f.id),opensTimeline=f.openingView==='timeline';
+  const id=escape(f.id);
+  const endpoints=[f.from,f.to].map(place=>[place.name,place.detail].filter(Boolean).join(', ')).join(' → ');
+  const duration=minutes(f.legs.reduce((seconds,leg)=>seconds+leg.durationSeconds,0));
+  const path=journeyOverviewMarkup(f,{stationName,badge,escape,preview:true});
+  const alternatives=f.alternatives?.length||0;
   return `<article class="journey-favorite">
     <button type="button" class="journey-favorite-open" data-route-favorite="${id}">
-      <strong>${escape(f.name)}</strong>
-      <small class="journey-favorite-stations">${opensTimeline?'Zeitachse · Ab jetzt planen':escape(journeyStations(f))}</small>
-      <small>${escape([f.from.name,f.from.detail].filter(Boolean).join(", "))} → ${escape([f.to.name,f.to.detail].filter(Boolean).join(", "))}${!opensTimeline&&f.alternatives?.length?' · '+f.alternatives.length+' Alternativen':''}</small>
-      ${opensTimeline?'':`<span>${rides(f).map(boardingPreview).join('')}</span>`}
+      <span class="journey-favorite-head">
+        <strong>${escape(f.name)}</strong>
+        <span class="journey-favorite-duration">${duration} Min.<small>Fahr- und Gehzeit</small></span>
+      </span>
+      ${f.name===endpoints?'':`<small class="journey-favorite-endpoints">${escape(endpoints)}</small>`}
+      ${path}
+      ${alternatives?`<small class="journey-favorite-alternatives">${alternatives} Alternative${alternatives===1?'':'n'}</small>`:''}
     </button>
     <details class="journey-favorite-menu favorite-menu" data-favorite-menu="${id}">
       <summary aria-label="${escape(f.name)} bearbeiten">⋯</summary>
       <div>
-        ${opensTimeline?`<button type="button" data-route-path="${id}">Gespeicherten Weg ansehen</button>`:''}
         <button type="button" data-route-reverse="${id}">Rückfahrt planen</button>
         <button type="button" data-route-rename="${id}">Umbenennen</button>
         <button type="button" data-route-remove="${id}">Entfernen</button>
@@ -152,31 +168,36 @@ function renderFavorites(){
     </details>
   </article>`;
  }).join('');
- renderTimelineStar();
 }
 function refreshSavedJourneys(){const next=sanitizeJourneyFavorites(get('foama.journeyFavorites.v1',[]));if(JSON.stringify(next)!==JSON.stringify(state.favorites)){state.favorites=next;renderFavorites();if(state.selected&&!state.station)showSteps();}}
 function persistFavorites(){try{localStorage.setItem('foama.journeyFavorites.v1',JSON.stringify(state.favorites));renderFavorites();return true;}catch{state.favorites=sanitizeJourneyFavorites(get('foama.journeyFavorites.v1',[]));renderFavorites();status('Die Route konnte auf diesem Gerät nicht gespeichert werden.');return false;}}
-function renderTimelineStar(){
- const button=$('journeyTimelineFavorite'),saved=Boolean(timelineFavorite(state.favorites,state.from,state.to));
- const label=saved?'Zeitachse in „Meine Routen“ gespeichert':'Zeitachse speichern';
- button.textContent=saved?'★':'☆';
- button.title=label;
- button.setAttribute('aria-label',label);
- button.setAttribute('aria-pressed',String(saved));
- button.setAttribute('aria-disabled',String(saved));
+function updateTimelineClock(){
+ clearTimeout(timelineClock);
+ timelineClock=null;
+ if(document.hidden||$('journeyResults').hidden)return;
+ if(updateJourneyTimelineNow($('journeyResultList'),clock))timelineClock=setTimeout(updateTimelineClock,15000);
 }
 function showResults(){
  const order=rankedJourneyIndices(state.journeys,{preference:state.preference,arriveBy:state.planContext?.arriveBy});
  $('journeyDisplayChoices').hidden=!order.length;
  const useTimeline=journeyDisplay.value==='timeline';
- const timeline=useTimeline?journeyTimelineMarkup(state.journeys,order,{escape,clock,date,summary}):'';
- $('journeyTimelineFavorite').hidden=!timeline;
- renderTimelineStar();
+ const timeline=useTimeline?journeyTimelineMarkup(state.journeys,order,{escape,clock,date,summary,referenceTime:state.planContext?.referenceTime}):'';
  const fallback=useTimeline&&order.length&&!timeline?'<p class="fineprint">Für diese Verbindungen fehlen Zeitangaben für die Zeitachse.</p>':'';
- $('journeyResultList').innerHTML=comparisonMarkup()+(timeline||fallback+order.map(index=>{const journey=state.journeys[index];return `<button type="button" class="journey-result" data-journey="${index}"><span class="journey-result-head"><strong>${escape(clock(journey.startTime))} → ${escape(clock(journey.endTime))}</strong><span>${minutes(journey.durationSeconds)} Min.</span></span><span class="journey-result-lines">${rides(journey).map(boardingPreview).join('')||'Zu Fuß'}</span><span>${escape(summary(journey))}</span><small>${escape(date(journey.startTime))}${date(journey.endTime)!==date(journey.startTime)?' → '+escape(date(journey.endTime)):''} · ${rides(journey).some(leg=>leg.quality==='live')?'Mit Echtzeitangaben':'Fahrplan'} · Reise ansehen →</small></button>`;}).join(''));
+ $('journeyResultList').innerHTML=comparisonMarkup()+(timeline||fallback+order.map(index=>{
+  const journey=state.journeys[index];
+  const path=journeyOverviewMarkup(journey,{stationName,badge,escape,preview:true});
+  const firstDay=date(journey.startTime),lastDay=date(journey.endTime);
+  const quality=rides(journey).some(leg=>leg.quality==='live')?'Mit Echtzeitangaben':'Fahrplan';
+  return `<button type="button" class="journey-result" data-journey="${index}">
+    <span class="journey-result-head"><strong>${escape(clock(journey.startTime))} → ${escape(clock(journey.endTime))}</strong><span>${minutes(journey.durationSeconds)} Min.</span></span>
+    ${path}
+    <span class="journey-result-details">${escape(summary(journey))}</span>
+    <small>${escape(firstDay)}${firstDay!==lastDay?' → '+escape(lastDay):''} · ${quality} · Reise ansehen →</small>
+  </button>`;
+ }).join(''));
+ updateTimelineClock();
 }
 function stationName(place){return state.stops.find(stop=>stop.id===place?.stopId)?.name||place?.name||'';}
-function journeyStations(journey){const legs=rides(journey);return legs.length?stationName(legs[0].from)+' → '+stationName(legs.at(-1).to):'Zu Fuß';}
 function renderRouteOverview(){
  if(!state.selected)return;const from=state.from||state.openedFavorite?.from,to=state.to||state.openedFavorite?.to;
  for(const [key,point] of [['From',from],['To',to]]){
@@ -189,23 +210,20 @@ function renderRouteOverview(){
  $('journeyRouteTitle').textContent=favorite?.name&&favorite.name!==automatic&&favorite.name!==automatic.slice(0,160)?favorite.name:'Deine Reise';
  $('journeySummary').innerHTML=journeyOverviewMarkup(state.selected,{stationName,badge,escape,date,minutes});
 }
-function comparisonMarkup({detail=false}={}){
- if(!state.planContext||!state.journeys.length||(detail&&state.selected?.savedPath))return '';
+function comparisonMarkup(){
+ if(!state.planContext||!state.journeys.length)return '';
  const comparison=compareJourneyOptions(state.journeys,state.planContext);if(!comparison)return '';
- const chosen=detail?state.selected:null,selectedKey=chosen&&journeyPathKey(chosen)+'|'+chosen.startTime+'|'+chosen.endTime;
  const cards=[['fastest','Schnellste Route',comparison.fastest],['transfers','Wenig Umstiege',comparison.fewest]].map(([choice,label,index])=>{
-  const journey=state.journeys[index],pressed=detail?selectedKey===journeyPathKey(journey)+'|'+journey.startTime+'|'+journey.endTime:state.preference===choice;
+  const journey=state.journeys[index],pressed=state.preference===choice;
   return `<button type="button" class="journey-comparison-choice" data-journey-choice="${choice}" aria-pressed="${pressed}"><strong>${label}</strong><span>${escape(clock(journey.startTime))} → ${escape(clock(journey.endTime))}</span><small>${minutes(journey.durationSeconds)} Min. · ${journey.transfers===0?'Direkt':journey.transfers+' Umstieg'+(journey.transfers===1?'':'e')}</small></button>`;
  }).join('');
  const difference=comparison.same?'Schnellste Route hat bereits die wenigsten Umstiege.':comparison.fewerTransfers===0?'Beide Optionen haben gleich viele Umstiege.':`${comparison.fewerTransfers} Umstieg${comparison.fewerTransfers===1?'':'e'} weniger · ${comparison.minutes?comparison.minutes+' Min. '+(comparison.arriveBy?'früher los':'später am Ziel'):'gleiche '+(comparison.arriveBy?'Abfahrtszeit':'Ankunftszeit')}`;
  return `<section class="journey-comparison" aria-label="Routen vergleichen"><div class="journey-comparison-choices">${cards}</div><p class="fineprint">${difference}${state.planContext.comparisonComplete?'':' Vergleich unvollständig; angezeigt werden die verfügbaren Verbindungen.'}</p></section>`;
 }
-function setJourneyPreference(value,{open=false}={}){
+function setJourneyPreference(value){
  if(!['fastest','transfers'].includes(value))return;state.preference=value;try{localStorage.setItem('foama.journeyPreference.v1',JSON.stringify(value));}catch{}
  for(const button of document.querySelectorAll('[data-journey-preference]'))button.setAttribute('aria-pressed',String(button.dataset.journeyPreference===value));
- if(!state.journeys.length)return;
- if(open||state.selected&&!state.selected.savedPath){const index=rankedJourneyIndices(state.journeys,{preference:value,arriveBy:state.planContext?.arriveBy})[0];if(index===undefined)return;const favoriteId=state.familyFavoriteId,view=state.routeView;showJourney(index);if(favoriteId){state.familyFavoriteId=favoriteId;state.selected.favoriteId=favoriteId;state.renderedJourney=null;showSteps();}if(view==='map')void setRouteView('map');}
- else showResults();
+ if(state.journeys.length)showResults();
 }
 async function reverseRoute(favorite=null){
  try{
@@ -216,7 +234,6 @@ async function reverseRoute(favorite=null){
   await search({openFirst:true});
  }catch(error){status(error.message);}
 }
-function boardingPreview(leg){return `<span class="journey-boarding"><strong class="journey-boarding-station">${escape(stationName(leg.from))}</strong><span class="journey-boarding-line">${badge(leg)}<span>→ ${escape(leg.towards||leg.to.name)}</span></span></span>`;}
 function stopName(place){return place?.stopId&&state.stops.some(stop=>stop.id===place.stopId)?`<button class="journey-stop-link" type="button" data-journey-station="${escape(place.stopId)}">${escape(stationName(place))}</button>`:escape(place?.name);}
 function focusLeg(index){
  const leg=state.selected?.legs[index];if(!leg)return;state.focusedLeg=index;
@@ -228,8 +245,26 @@ function liveMarkup(leg,index){
  const target={stopId:leg.from.stopId,route:leg.route,mode:leg.mode,towards:leg.towards},active=focusedJourneyBoardings(state.selected,state.focusedLeg).some(t=>t.stopId===target.stopId&&t.route===target.route&&t.towards===target.towards);
  if(!leg.from.stopId||!state.stops.some(stop=>stop.id===leg.from.stopId))return '<p class="fineprint">Für diese Station ist noch kein Abfahrtsmonitor zugeordnet.</p>';
  if(!active)return `<button type="button" class="small-btn" data-journey-leg="${index}">Aktuelle Abfahrten dieser Verbindung</button>`;
- const departures=journeyLineDepartures(target,displayDepartures(),state.stops,{earliest:state.selected.savedPath?Date.now():Math.max(Date.now(),Date.parse(leg.startTime)),now:Date.now()});
- return `<div class="journey-live"><strong>Aktuelle Abfahrten dieser Richtung</strong><div class="journey-live-list">${departures.length?departures.map(d=>`<button type="button" class="journey-departure" data-journey-leg="${index}" aria-label="${escape(d.route)} Richtung ${escape(leg.towards)} in ${countdownMinutes(d.actual)} Minuten: Verbindungsdetails von ${escape(leg.from.name)} öffnen"><strong>${countdownMinutes(d.actual)}′</strong><span>${d.quality==='live'?'LIVE':'Fahrplan'}${vehicleAccessibilityMarkup(d)}<br><small>${escape(clock(d.actual))}</small>${departureCorrectionMarkup(d,{compact:true})}</span></button>`).join(''):escape(state.error||(state.monitor?'Wird geladen …':'Keine aktuelle Abfahrt für diese Richtung bestätigt.'))}</div><p class="fineprint">Gleiche Linie und Richtung; die geplante Fahrt oder der Anschluss sind damit nicht bestätigt.</p></div>`;
+ const now=Date.now();
+ const saved=state.selected.savedPath;
+ const boardingTime=saved?now:Date.parse(leg.startTime);
+ const earliest=Number.isFinite(boardingTime)?Math.max(now,boardingTime):now;
+ const heading=earliest>now?'Abfahrten dieser Richtung ab '+clock(earliest):'Aktuelle Abfahrten dieser Richtung';
+ const departures=journeyLineDepartures(target,displayDepartures(),state.stops,{earliest,now});
+ const buttons=departures.map(departure=>{
+  const time=clock(departure.actual);
+  const quality=departure.quality==='live'?'LIVE':'Fahrplan';
+  const remaining=saved?`in ${countdownMinutes(departure.actual,now)} Min.`:'';
+  const label=`${departure.route} Richtung ${leg.towards}, Abfahrt um ${time}${remaining?', '+remaining:''}, ${quality}. Verbindungsdetails von ${leg.from.name} öffnen`;
+  const countdown=remaining?`<br><small>${remaining}</small>`:'';
+  return `<button type="button" class="journey-departure" data-journey-leg="${index}" aria-label="${escape(label)}">
+   <strong>${escape(time)}</strong>
+   <span>${quality}${vehicleAccessibilityMarkup(departure)}${countdown}${departureCorrectionMarkup(departure,{compact:true})}</span>
+  </button>`;
+ }).join('');
+ const empty=state.error||(state.monitor?'Wird geladen …':'Keine aktuelle Abfahrt für diese Richtung bestätigt.');
+ const note=saved?'':'<p class="fineprint">Die geplante Fahrt und der Anschluss können sich ändern.</p>';
+ return `<div class="journey-live"><strong>${escape(heading)}</strong><div class="journey-live-list">${buttons||escape(empty)}</div>${note}</div>`;
 }
 function variantChoices(){
  const choices=[];
@@ -302,7 +337,7 @@ function showSteps(){
  const currentStart=state.from?.kind==='current'||!state.from,walkAction=currentStart?'Standort & Gehweg aktualisieren':'Gehweg zum Einstieg aktualisieren';
  $('journeyWalkRefresh').hidden=!cached;$('journeyWalkRefreshLabel').textContent=currentStart?'Standort':'Fußweg';$('journeyWalkRefresh').setAttribute('aria-label',walkAction);$('journeyWalkRefresh').setAttribute('title',walkAction);
  if(state.renderedJourney===journey&&state.renderedWalk===state.walk&&state.renderedName===name){for(const slot of $('journeySteps').querySelectorAll('[data-live-leg]'))slot.innerHTML=liveMarkup(journey.legs[Number(slot.dataset.liveLeg)],Number(slot.dataset.liveLeg));return;}
- renderRouteOverview();$('journeyDetailComparison').innerHTML=comparisonMarkup({detail:true});
+ renderRouteOverview();
  const choices=variantChoices(),transfers=new Set(journeyTransfers(journey));
  const openSlots=new Set(state.renderedJourney===journey?Array.from($('journeySteps').querySelectorAll('details[data-variant-slot][open]'),item=>item.dataset.variantSlot):[]);
  clearWalkMaps();state.renderedJourney=journey;state.renderedWalk=state.walk;state.renderedName=name;
@@ -361,7 +396,22 @@ function showJourney(index,{historyChange=true,variantIndex=0,focusLegIndex=null
  const favorite=typeof index==='string'?state.favorites.find(f=>f.id===index):null,base=favorite?savedJourney(favorite):Number.isInteger(index)?state.journeys[index]:null;state.openedFavorite=favorite;
  state.family=base?(favorite?[base,...(favorite.alternatives||[]).map(option=>savedJourney({...favorite,legs:option.legs,alternatives:[]}))]:journeyFamily(state.journeys,base)):[];state.currentJourneyKey=index;state.variantIndex=state.family[variantIndex]?variantIndex:0;state.familyFavoriteId=favorite?.id||keepBundle||null;const journey=state.family[state.variantIndex];if(journey&&state.familyFavoriteId)journey.favoriteId=state.familyFavoriteId;
  if(favorite){invalidateResults();setTime('now');for(const kind of ['from','to'])selectPoint(kind,favorite[kind]);}
- if(journey){$('journeyIntro').hidden=true;state.searchScroll=window.scrollY;state.selected=journey;$('journeySearch').hidden=true;$('journeyResults').hidden=true;$('journeyDetail').hidden=false;status('');showSteps();if(historyChange)history.pushState(favorite?{foamaJourneyFavorite:favorite.id,foamaJourneyVariant:state.variantIndex}:{foamaJourney:index,foamaJourneyVariant:state.variantIndex},'','#reise');setRouteView('list');state.share?.visibility();
+ if(journey){
+  if(!state.selected)state.searchScroll=window.scrollY;
+  state.selected=journey;
+  $('journeyIntro').hidden=true;
+  $('journeySearch').hidden=true;
+  $('journeyResults').hidden=true;
+  $('journeyDetail').hidden=false;
+  updateTimelineClock();
+  status('');
+  showSteps();
+  if(historyChange){
+   const entry={foamaJourneyVariant:state.variantIndex,...(favorite?{foamaJourneyFavorite:favorite.id}:{foamaJourney:index})};
+   history.pushState(entry,'','#reise');
+  }
+  setRouteView('list');
+  state.share?.visibility();
   const target=focusLegIndex===null?null:$('journeySteps').querySelector(`[data-walk-toggle="${focusLegIndex}"],.journey-connection-heading[data-journey-leg="${focusLegIndex}"]`);
   if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'center'});}else top('journeyDetail');
   resumeMonitor();}
@@ -382,9 +432,36 @@ function journeyPublicPlaceStart(start=state.from){
  return fix?{...fix,name:fix.accuracy<=150?'Dein Standort':'Dein ungefährer Standort'}:null;
 }
 async function setRouteView(view){
- state.routeView=view;$('journeyShowList').setAttribute('aria-pressed',String(view==='list'));$('journeyShowMap').setAttribute('aria-pressed',String(view==='map'));$('journeyRouteMapPanel').hidden=view!=='map';$('journeySteps').hidden=view!=='list';$('journeyWalkTools').hidden=view!=='list';
- if(view!=='map'||!state.selected)return;const selected=state.selected;$('journeyMapStatus').textContent='Karte wird geladen …';
- try{if(!state.map){if(state.mapLoading)return;state.mapLoading=true;try{const map=await createJourneyMap({holder:$('journeyRouteMap'),stops:state.stops,publicPlaceSettings:settings,getPublicPlaceStart:journeyPublicPlaceStart,onStation:stop=>openStation(stop.id),isCurrent:()=>state.selected===selected&&state.routeView==='map'&&!state.station});if(state.selected!==selected||state.routeView!=='map'||state.station){map.destroy();return;}state.map=map;}finally{state.mapLoading=false;}}if(state.selected!==selected||state.routeView!=='map')return;const result=state.map.draw(selected,{fit:true});$('journeyMapStatus').textContent=result.hasGeometry?(result.schematic?'Gestrichelte Abschnitte sind schematisch zwischen bekannten Punkten dargestellt.':'Fahrtverlauf laut Transitous. Gespeicherte Wege können sich inzwischen geändert haben.'):'Für diese gespeicherte Route fehlt ein Kartenverlauf. „Neu planen“ lädt die aktuelle Fahrtkarte.';}catch(error){if(state.routeView==='map')$('journeyMapStatus').textContent=error.message;}
+ state.routeView=view;
+ $('journeyShowList').setAttribute('aria-pressed',String(view==='list'));
+ $('journeyShowMap').setAttribute('aria-pressed',String(view==='map'));
+ $('journeyRouteMapPanel').hidden=view!=='map';
+ $('journeySteps').hidden=view!=='list';
+ $('journeyWalkTools').hidden=view!=='list';
+ if(view!=='map'||!state.selected)return;
+ const selected=state.selected;
+ const status=$('journeyMapStatus');
+ status.textContent='Karte wird geladen …';
+ try{
+  if(!state.map){
+   if(state.mapLoading)return;
+   state.mapLoading=true;
+   try{
+    const isCurrent=()=>state.selected===selected&&state.routeView==='map'&&!state.station;
+    const map=await createJourneyMap({
+     holder:$('journeyRouteMap'),stops:state.stops,
+     onStation:stop=>openStation(stop.id),isCurrent
+    });
+    if(!isCurrent()){map.destroy();return;}
+    state.map=map;
+   }finally{state.mapLoading=false;}
+  }
+  if(state.selected!==selected||state.routeView!=='map')return;
+  const {hasGeometry,schematic}=state.map.draw(selected,{fit:true});
+  status.textContent=hasGeometry
+   ? (schematic?'Gestrichelte Abschnitte sind schematisch zwischen bekannten Punkten dargestellt.':'Fahrtverlauf laut Transitous. Gespeicherte Wege können sich inzwischen geändert haben.')
+   : 'Für diese gespeicherte Route fehlt ein Kartenverlauf. „Neu planen“ lädt die aktuelle Fahrtkarte.';
+ }catch(error){if(state.routeView==='map')status.textContent=error.message;}
 }
 function clearWalkMaps(){
  for(const value of state.walkMaps.values())value.map?.destroy();state.walkMaps.clear();
@@ -405,7 +482,7 @@ async function pickOnMap(kind){
  const choose=point=>{selectPoint(kind,point);invalidateResults();closePicker();};
  try{const map=await createJourneyMap({holder:$('journeyPickerMap'),stops:state.stops,getModes:()=>settings.modes,picker:kind,center:coordinate(state[kind])||coordinate(state.from)||cityControl.current().center,onStation:choose,onPoint:choose,isCurrent:()=>revision===state.pickerRevision});if(revision!==state.pickerRevision){map.destroy();return;}state.picker=map;$('journeyPickerStatus').textContent='Station wählen oder Kartenausschnitt verschieben.';}catch(error){if(revision===state.pickerRevision)$('journeyPickerStatus').textContent=error.message;}
 }
-async function search({openFirst=false,display}={}){
+async function search({openFirst=false}={}){
  if(state.share?.focusUnresolved())return;
  cancelSearch();const revision=state.revision;busy(true);status('Start und Ziel werden geprüft …');
  try{
@@ -418,11 +495,17 @@ async function search({openFirst=false,display}={}){
   if(!coordinate(state.from)||!coordinate(state.to))throw Error('Bitte Start und Ziel auswählen.');
   if(state.from.lat===state.to.lat&&state.from.lon===state.to.lon)throw Error('Start und Ziel sind gleich. Bitte ein anderes Ziel wählen.');
   const point=p=>({lat:p.lat,lon:p.lon}),when=$('journeyWhen').value,request={from:point(state.from),to:point(state.to),time:when==='now'?new Date(Math.floor(Date.now()/60000)*60000).toISOString():viennaTime($('journeyTime').value),arriveBy:when==='arrive',modes:settings.modes,speed:settings.speed,buffer:settings.buffer};
+  recentDestinations.remember(state.to);recentDestinations.close();
   status('Schnelle Wege und Wege mit wenig Umstiegen werden verglichen …');invalidateResults();const result=await client.plan(request);if(document.hidden||revision!==state.revision)return;
   await ensureJourneyCities(journeyCities(result.journeys));if(document.hidden||revision!==state.revision)return;
-  state.journeys=result.journeys;state.planContext={arriveBy:request.arriveBy,comparisonComplete:result.comparisonComplete};
-  journeyDisplay.showForSearch(display);showResults();status(result.journeys.length?'':'Keine passende Verbindung gefunden. Bitte Zeit oder Verkehrsmittel ändern.');
-  if(state.journeys.length){if(openFirst)setJourneyPreference(state.preference,{open:true});else $('journeyResults').scrollIntoView({block:'start',behavior:'smooth'});}
+  state.journeys=result.journeys;state.planContext={arriveBy:request.arriveBy,comparisonComplete:result.comparisonComplete,referenceTime:when==='now'?Date.parse(request.time):undefined};
+  showResults();status(result.journeys.length?'':'Keine passende Verbindung gefunden. Bitte Zeit oder Verkehrsmittel ändern.');
+  if(state.journeys.length){
+   if(openFirst){
+    const [index]=rankedJourneyIndices(state.journeys,{preference:state.preference,arriveBy:request.arriveBy});
+    showJourney(index);
+   }else $('journeyResults').scrollIntoView({block:'start',behavior:'smooth'});
+  }
  }catch(error){if(revision===state.revision)status(error.name==='AbortError'?'Suche angehalten oder zu langsam. Bitte erneut versuchen.':error.message);}
  finally{if(revision===state.revision)busy(false);}
 }
@@ -432,27 +515,6 @@ function saveRoute(){
  if(existing){removeFavorite(existing.id);showSteps();return;}
  try{const saved=saveJourneyFavorite(state.favorites,{from:state.from??state.openedFavorite?.from,to:state.to??state.openedFavorite?.to,journey,alternatives:state.family});state.favorites=saved.favorites;if(persistFavorites()){journey.favoriteId=saved.favorite.id;state.familyFavoriteId=saved.favorite.id;showSteps();status('Route unter „Meine Routen“ gespeichert.');}}catch(error){status(error.message);}
 }
-function saveTimeline(){
- const {from,to,favorites,journeys,preference,planContext}=state;
- if(!planContext||journeyDisplay.value!=='timeline'||timelineFavorite(favorites,from,to))return;
- const [index]=rankedJourneyIndices(journeys,{preference,arriveBy:planContext.arriveBy});
- if(index===undefined)return;
- try{
-  const saved=saveJourneyFavorite(favorites,{from,to,journey:journeys[index],openingView:'timeline'});
-  state.favorites=saved.favorites;
-  if(persistFavorites())status('Zeitachse unter „Meine Routen“ gespeichert.');
- }catch(error){status(error.message);}
-}
-function openFavoriteRoute(id){
- const favorite=state.favorites.find(row=>row.id===id);
- if(!favorite)return;
- if(favorite.openingView!=='timeline'){showJourney(id);return;}
- routeMenus.close();
- setOverviewMode('search');invalidateResults();setTime('now');
- for(const kind of ['from','to'])selectPoint(kind,favorite[kind]);
- top();
- void search({display:'timeline'});
-}
 function expireUndo(){clearTimeout(state.undoTimer);state.undoTimer=null;state.deletedFavorite=null;state.undoUntil=0;$('journeyUndo').hidden=true;}
 function removeFavorite(id){const index=state.favorites.findIndex(f=>f.id===id);if(index<0)return;const deleted={favorite:state.favorites[index],index};state.favorites=state.favorites.filter(f=>f.id!==id);if(persistFavorites()){clearTimeout(state.undoTimer);state.deletedFavorite=deleted;state.undoUntil=Date.now()+60000;$('journeyUndo').hidden=false;state.undoTimer=setTimeout(expireUndo,60000);}}
 function undoRemoval(){const deleted=state.deletedFavorite;if(!deleted)return;if(Date.now()>=state.undoUntil){expireUndo();return;}if(state.favorites.some(f=>f.id===deleted.favorite.id)){expireUndo();return;}if(state.favorites.length>=30){status('Bitte zuerst Platz für die Route schaffen.');return;}state.favorites.splice(Math.min(deleted.index,state.favorites.length),0,deleted.favorite);if(persistFavorites())expireUndo();}
@@ -460,17 +522,46 @@ function undoRemoval(){const deleted=state.deletedFavorite;if(!deleted)return;if
 $('journeyForm').addEventListener('submit',event=>{event.preventDefault();void search();});
 for(const kind of ['from','to']){const input=$('journey'+(kind==='from'?'From':'To'));input.addEventListener('input',()=>localChoices(kind));input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();if(state[kind])void search();else void address(kind);}});$(kind+'Address').addEventListener('click',()=>void address(kind));$(kind+'Map').addEventListener('click',()=>void pickOnMap(kind));}
 $('journeyGps').addEventListener('click',()=>void useGps());
-$('journeySwap').addEventListener('click',()=>{cancelSearch();invalidateResults();const {from,to}=state;if(from&&to){selectPoint('from',to);selectPoint('to',from);}else status('Bitte zuerst Start und Ziel auswählen.');});
+$('journeySwap').addEventListener('click',()=>{
+ const {from,to}=state;
+ if(!from||!to)return;
+ cancelSearch();invalidateResults();
+ selectPoint('from',to);selectPoint('to',from);
+});
 $('journeyTime').value=viennaInput();$('journeyTime').addEventListener('change',()=>{cancelSearch();invalidateResults();});
 document.querySelectorAll('[data-journey-when]').forEach(button=>button.addEventListener('click',()=>{cancelSearch();invalidateResults();setTime(button.dataset.journeyWhen);}));
-$('journeyModes').innerHTML=MODE_CHOICES.map(([id])=>modeButtonMarkup(id,settings.modes[id]!==false)).join('');
-bindModeToggles($('journeyModes'),mode=>{cancelSearch();invalidateResults();settings.modes[mode]=!settings.modes[mode];$('journeyModes').innerHTML=MODE_CHOICES.map(([id])=>modeButtonMarkup(id,settings.modes[id]!==false)).join('');});
-$('journeyWalk').textContent=settings.speed.toFixed(1).replace('.',',')+' km/h · '+settings.buffer+' Min. Umstiegsreserve';
+function renderJourneyModes(){
+ $('journeyModes').innerHTML=MODE_CHOICES.map(([id])=>modeButtonMarkup(id,settings.modes[id]!==false,{compact:true})).join('');
+ $('journeyWalk').textContent=settings.speed.toFixed(1).replace('.',',')+' km/h zu Fuß · '+settings.buffer+' Min. Umstiegsreserve';
+}
+function refreshJourneySettings(){
+ const next=mergeSettings(get('foama.settings.v1',{}));
+ const modes={...settings.modes};
+ for(const [id] of MODE_CHOICES)if(next.modes[id]!==sharedSettings.modes[id])modes[id]=next.modes[id];
+ Object.assign(settings,next,{modes});
+ sharedSettings=next;
+ themeControl.set(settings.theme);
+ applyDepartureDisplay(settings.departureDisplay);
+ renderJourneyModes();
+}
+renderJourneyModes();
+bindModeToggles($('journeyModes'),mode=>{
+ cancelSearch();invalidateResults();settings.modes[mode]=!settings.modes[mode];renderJourneyModes();
+ $('journeyModes').querySelector(`[data-mode="${mode}"]`)?.focus({preventScroll:true});
+});
 $('journeyModeSearch').addEventListener('click',()=>setOverviewMode('search'));$('journeyModeSaved').addEventListener('click',()=>setOverviewMode('saved'));
-$('journeyTimelineFavorite').addEventListener('click',saveTimeline);
-$('journeyResults').addEventListener('click',event=>{const choice=event.target.closest('[data-journey-choice]'),button=event.target.closest('[data-journey]');if(choice)setJourneyPreference(choice.dataset.journeyChoice,{open:true});else if(button)showJourney(Number(button.dataset.journey));});
+$('journeyResults').addEventListener('click',event=>{
+ const choice=event.target.closest('[data-journey-choice]');
+ if(choice){
+  const preference=choice.dataset.journeyChoice;
+  setJourneyPreference(preference);
+  $('journeyResultList').querySelector(`[data-journey-choice="${preference}"]`)?.focus({preventScroll:true});
+  return;
+ }
+ const button=event.target.closest('[data-journey]');
+ if(button)showJourney(Number(button.dataset.journey));
+});
 document.querySelectorAll('[data-journey-preference]').forEach(button=>button.addEventListener('click',()=>setJourneyPreference(button.dataset.journeyPreference)));
-$('journeyDetailComparison').addEventListener('click',event=>{const choice=event.target.closest('[data-journey-choice]');if(choice)setJourneyPreference(choice.dataset.journeyChoice,{open:true});});
 const persistNotice=event=>{const key=event.target.dataset?.persistKey;if(key)event.target.open?state.openNotices.add(key):state.openNotices.delete(key);};
 $('journeyNotices').addEventListener('toggle',persistNotice,true);$('journeyStationContent').addEventListener('toggle',persistNotice,true);
 $('journeyReverse').addEventListener('click',()=>void reverseRoute());
@@ -494,8 +585,7 @@ $('journeyMapPickerClose').addEventListener('click',closePicker);$('journeyMapPi
 $('journeyPickerLocate').addEventListener('click',async()=>{const revision=state.revision,picker=state.picker;$('journeyPickerStatus').textContent='Standort wird ermittelt …';try{const fix=await getLocation(revision);if(picker&&picker===state.picker){picker.recenter(fix);$('journeyPickerStatus').textContent='Dein Standort. Wähle eine Station oder einen Kartenpunkt.';}}catch(error){$('journeyPickerStatus').textContent=error.message;}});
 $('journeyFavoriteList').addEventListener('click',event=>{
  const rename=event.target.closest('[data-route-rename]'),remove=event.target.closest('[data-route-remove]'),reverse=event.target.closest('[data-route-reverse]'),open=event.target.closest('[data-route-favorite]');
- const path=event.target.closest('[data-route-path]');
- if(remove){routeMenus.close();removeFavorite(remove.dataset.routeRemove);}else if(reverse){routeMenus.close();void reverseRoute(state.favorites.find(f=>f.id===reverse.dataset.routeReverse));}else if(rename){routeMenus.close();state.renameId=rename.dataset.routeRename;const favorite=state.favorites.find(f=>f.id===state.renameId);if(!favorite)return;$('journeyRenameInput').value=favorite.name;$('journeyRenameDialog').showModal();}else if(path){routeMenus.close();showJourney(path.dataset.routePath);}else if(open)openFavoriteRoute(open.dataset.routeFavorite);
+ if(remove){routeMenus.close();removeFavorite(remove.dataset.routeRemove);}else if(reverse){routeMenus.close();void reverseRoute(state.favorites.find(f=>f.id===reverse.dataset.routeReverse));}else if(rename){routeMenus.close();state.renameId=rename.dataset.routeRename;const favorite=state.favorites.find(f=>f.id===state.renameId);if(!favorite)return;$('journeyRenameInput').value=favorite.name;$('journeyRenameDialog').showModal();}else if(open){routeMenus.close();showJourney(open.dataset.routeFavorite);}
 });
 $('journeyRenameClose').addEventListener('click',()=>$('journeyRenameDialog').close());$('journeyRenameForm').addEventListener('submit',event=>{event.preventDefault();const name=$('journeyRenameInput').value.trim();if(!name)return;state.favorites=state.favorites.map(f=>f.id===state.renameId?{...f,name}:f);if(persistFavorites())$('journeyRenameDialog').close();});
 $('journeyUndoAction').addEventListener('click',undoRemoval);
@@ -503,9 +593,57 @@ $('journeyWalkRefresh').addEventListener('click',async()=>{
  const selected=state.selected;if(!selected?.savedPath)return;cancelSearch();const revision=state.revision,box=$('journeyWalkStatus');$('journeyWalkRefresh').disabled=true;box.textContent='Gehweg wird ermittelt …';
  try{const first=selected.legs.find(leg=>leg.mode!=='walk'),stop=state.stops.find(stop=>stop.id===first?.from.stopId);if(!stop)throw Error('Für diesen Einstieg fehlt eine genaue Stationszuordnung. Bitte neu planen.');let from=state.from;if(!from||from.kind==='current')from=await getLocation(revision);if(document.hidden||revision!==state.revision||state.selected!==selected)return;const {walk}=await walkClient.walk({from:{lat:from.lat,lon:from.lon},stopId:stop.id,speed:settings.speed});if(document.hidden||revision!==state.revision||state.selected!==selected)return;state.walk=walk;showSteps();box.textContent=`Zum Einstieg ${stop.name}: ca. ${minutes(walk.durationSeconds)} Min. · ${Math.round(walk.distanceMeters)} m. Aus Weglänge und Gehtempo geschätzt; Bahnsteigwege zusätzlich.`;}catch(error){if(revision===state.revision)box.textContent=error.name==='AbortError'?'Gehwegsuche angehalten.':error.message;}finally{if(revision===state.revision)$('journeyWalkRefresh').disabled=false;}
 });
-window.addEventListener('popstate',()=>{if(history.state?.foamaJourneyStation){openStation(history.state.foamaJourneyStation,{historyChange:false,connection:history.state.foamaJourneyConnection||null});return;}if(state.station){closeStation();return;}showJourney(history.state?.foamaJourneyFavorite??(Number.isInteger(history.state?.foamaJourney)?history.state.foamaJourney:null),{historyChange:false,variantIndex:history.state?.foamaJourneyVariant||0});});
-function pause(){onwardSearch.pause();cancelSearch();pauseMonitor();closePicker();clearWalkMaps();placesUI?.pause();state.share?.pause();}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else{state.share?.visibility();refreshSavedJourneys();placesUI?.refresh();if(state.undoUntil&&Date.now()>=state.undoUntil)expireUndo();resumeMonitor();}});window.addEventListener('pagehide',pause);window.addEventListener('storage',event=>{if(event.key===TRAFFIC_STORAGE_KEY){state.trafficCache=readTrafficCache();if(!document.hidden)renderCurrent();}if(event.key==='foama.journeyFavorites.v1')refreshSavedJourneys();if(event.key==='foama.journeyPlaces.v1')placesUI?.refresh();});window.addEventListener('pageshow',()=>{state.share?.visibility();refreshSavedJourneys();placesUI?.refresh();if(state.undoUntil&&Date.now()>=state.undoUntil)expireUndo();if(!document.hidden)resumeMonitor();});
+window.addEventListener('popstate',()=>{
+ const entry=history.state;
+ if(entry?.foamaJourneyStation){
+  const connection=entry.foamaJourneyConnection||null;
+  if(state.station?.id!==entry.foamaJourneyStation||JSON.stringify(state.stationConnection)!==JSON.stringify(connection)){
+   openStation(entry.foamaJourneyStation,{historyChange:false,connection});
+  }
+  return;
+ }
+ if(state.station){closeStation();return;}
+ const index=entry?.foamaJourneyFavorite??(Number.isInteger(entry?.foamaJourney)?entry.foamaJourney:null);
+ const variantIndex=entry?.foamaJourneyVariant||0;
+ if(state.selected&&state.currentJourneyKey===index&&state.variantIndex===variantIndex)return;
+ showJourney(index,{historyChange:false,variantIndex});
+});
+function pause(){clearTimeout(timelineClock);recentDestinations.close();onwardSearch.pause();cancelSearch();pauseMonitor();closePicker();clearWalkMaps();placesUI?.pause();state.share?.pause();}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else{state.share?.visibility();refreshSavedJourneys();placesUI?.refresh();if(state.undoUntil&&Date.now()>=state.undoUntil)expireUndo();updateTimelineClock();resumeMonitor();}});window.addEventListener('pagehide',pause);window.addEventListener('storage',event=>{if(event.key===TRAFFIC_STORAGE_KEY){state.trafficCache=readTrafficCache();if(!document.hidden)renderCurrent();}if(event.key==='foama.journeyFavorites.v1')refreshSavedJourneys();if(event.key==='foama.journeyPlaces.v1')placesUI?.refresh();});
+window.addEventListener('pageshow',event=>{
+ if(event.persisted)refreshJourneySettings();
+ state.share?.visibility();refreshSavedJourneys();placesUI?.refresh();
+ if(state.undoUntil&&Date.now()>=state.undoUntil)expireUndo();
+ if(!document.hidden){updateTimelineClock();resumeMonitor();}
+});
+const settingsDialog=$('journeySettingsDialog'),settingsLoading=$('journeySettingsLoading');
+let settingsFrame=null;
+$('journeySettings').addEventListener('click',()=>{
+ if(settingsDialog.open)return;
+ settingsFrame=document.createElement('iframe');
+ settingsFrame.title='Foama Wien Einstellungen';
+ settingsFrame.hidden=true;
+ settingsFrame.src='./?settings=journey';
+ settingsDialog.append(settingsFrame);
+ settingsDialog.showModal();
+ pauseMonitor();
+});
+$('journeySettingsCancel').addEventListener('click',()=>settingsDialog.close());
+settingsDialog.addEventListener('close',()=>{
+ settingsFrame?.remove();
+ settingsFrame=null;
+ settingsLoading.hidden=false;
+ refreshJourneySettings();
+ if(!document.hidden)resumeMonitor();
+});
+window.addEventListener('message',event=>{
+ if(!settingsFrame||event.source!==settingsFrame.contentWindow||event.origin!==location.origin)return;
+ if(event.data==='foama-journey-settings-ready'){
+  settingsLoading.hidden=true;
+  settingsFrame.hidden=false;
+  settingsFrame.focus();
+ }else if(event.data==='foama-journey-settings-close')settingsDialog.close();
+});
 placesUI=mountJourneyPlaces({client:createJourneyClient(),escape,getPoint:kind=>state[kind],onOpen:cancelSearch,onChoose:(kind,point)=>{cancelSearch();invalidateResults();setOverviewMode('search');selectPoint(kind,point);},onChange:()=>{pointControls();if(state.selected&&!state.station)renderRouteOverview();}});
 pointControls();renderFavorites();setJourneyPreference(state.preference);setOverviewMode(location.hash==='#routen'?'saved':'search');
 const initialShare=takeLocationShare(location,history);

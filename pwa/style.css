@@ -402,6 +402,17 @@ button.station-line-button.line-unconfirmed>.route-pill,.connection-destination.
 
 /* Settings: daily preferences and technical tools, in independent topic cards. */
 #settings{padding:0;width:min(94vw,540px);max-height:calc(100dvh - 28px);background:var(--bg);border-color:var(--stroke);border-radius:22px;overscroll-behavior:contain}
+:root[data-journey-settings] .app { display: none; }
+:root[data-journey-settings] #settings {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
 #settings form{margin:0;min-width:0}
 #settings .settings-header{position:sticky;top:0;z-index:2;margin:0;padding:18px 18px 12px;background:var(--bg)}
 #settings .settings-header h2{font-size:22px;font-weight:750;letter-spacing:-.5px}
@@ -565,13 +576,12 @@ button.station-line-button.line-unconfirmed>.route-pill,.connection-destination.
 [data-app-style="stadtplan"] :is(.tabs, .favorite-sort, .journey-view-switch) { border-radius: .65rem; }
 [data-app-style="stadtplan"] :is(.tabs .tab.active, .favorite-sort button[aria-pressed="true"],
   .journey-view-switch button[aria-pressed="true"], .journey-mode-switch button[aria-pressed="true"],
-  .journey-time-switch button[aria-pressed="true"], .journey-comparison-choice[aria-pressed="true"]) {
+  .journey-time-switch button[aria-pressed="true"]) {
   background: var(--mint);
   border-color: var(--mint);
   color: #fff;
   box-shadow: none;
 }
-[data-app-style="stadtplan"] .journey-comparison-choice[aria-pressed="true"] :is(span, small) { color: #eef1ff; }
 [data-app-style="stadtplan"] :is(.tab, .favorite-sort button, .journey-view-switch button) { border-radius: .45rem; }
 [data-app-style="stadtplan"] .count { background: var(--mint-deep); color: var(--mint); }
 
@@ -581,6 +591,12 @@ button.station-line-button.line-unconfirmed>.route-pill,.connection-destination.
   border-color: var(--stadt-ink);
   border-radius: .7rem;
 }
+[data-app-style="stadtplan"] :is(.journey-preference-switch button, .journey-comparison-choice)[aria-pressed="true"] {
+  background: var(--mint-deep);
+  border-color: var(--mint);
+  color: var(--mint);
+}
+[data-app-style="stadtplan"] .journey-comparison-choice[aria-pressed="true"] :is(span, small) { color: var(--mint); }
 [data-app-style="stadtplan"] :is(.station-card, .journey-summary) { box-shadow: var(--shadow); }
 [data-app-style="stadtplan"] #locationPanel {
   background: var(--surface);

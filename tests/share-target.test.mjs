@@ -297,16 +297,18 @@ test('journey search submits the real destination with a fresh GPS start or type
   const source=read('src/journey-page.mjs');
   const search=source.slice(source.indexOf('async function search('),source.indexOf('function setTime('));
   const current={kind:'current',name:'Dein Standort'},manual={name:'Opernring 2',lat:48.201,lon:16.369};
-  const state={from:current,to:stop,revision:0},requests=[],messages=[];let gps=0,deny=true,lookups=0;
+  const state={from:current,to:stop,revision:0},requests=[],messages=[],recent=[];let gps=0,deny=true,lookups=0;
   const ctx=vm.createContext({state,coordinate,inJourneyArea,document:{hidden:false},cancelSearch(){state.revision++;},busy(){},status:message=>messages.push(message),
     lookupPlace:async kind=>{lookups++;state[kind]=manual;return true;},getLocation:async()=>{gps++;if(deny)throw Error('Standort nicht verfügbar.');return {...current,...coords,fixedAt:Date.now()};},
     selectPoint:(kind,point)=>{state[kind]=point;},$:()=>({value:'now'}),settings:{modes:{metro:true},speed:4.5,buffer:1},invalidateResults(){},
+    recentDestinations:{remember:point=>recent.push(point),close(){}},journeyDisplay:{showForSearch(){}},
     client:{plan:async body=>{requests.push(body);return {journeys:[]};}},ensureJourneyCities:async()=>{},journeyCities:()=>[],showResults(){}});
   vm.runInContext(search,ctx);
   await ctx.search();assert.equal(gps,1);assert.equal(requests.length,0);assert.equal(state.to,stop);assert.match(messages.at(-1),/Standort/);
   deny=false;await ctx.search();assert.deepEqual({...requests[0].from},coords);assert.deepEqual({...requests[0].to},{lat:stop.lat,lon:stop.lon});
   state.from=null;await ctx.search();assert.equal(lookups,1);assert.deepEqual({...requests[1].from},{lat:manual.lat,lon:manual.lon});assert.equal(gps,2);
   state.from=current;state.to={name:'London',lat:51.51,lon:-0.13};await ctx.search();assert.equal(gps,2);assert.equal(requests.length,2);
+  assert.deepEqual(recent,[stop,stop],'only the destinations of submitted searches are remembered');
 });
 
 test('the visible destination pin is centered on the exact endpoint and paints without a marker image',async()=>{

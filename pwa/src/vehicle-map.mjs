@@ -1,7 +1,7 @@
 import {ensureJourneyMap} from './journey-map.mjs?v=0.12.18';
 import {decodeJourneyPolyline,routeColor} from './journey-geometry.mjs?v=0.12.18';
 import {pilotGeometry} from './vehicle-tracker.mjs?v=0.12.18';
-import {vehicleSymbolMarkup} from './transport-controls.mjs?v=0.18.2';
+import {vehicleSymbolMarkup} from './transport-controls.mjs?v=0.18.8';
 import {stationVehicleTracks,stationVehicleStatus,vehicleDisplayId} from './vehicle-data.mjs?v=0.12.18';
 
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

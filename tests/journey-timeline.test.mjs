@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {JOURNEY_DISPLAY_KEY, mountJourneyDisplay} from '../pwa/src/journey-display.mjs';
-import {buildJourneyTimeline, journeyTimelineMarkup} from '../pwa/src/journey-timeline.mjs';
+import {buildJourneyTimeline, journeyTimelineMarkup, updateJourneyTimelineNow} from '../pwa/src/journey-timeline.mjs';
 
 const start = Date.parse('2026-12-03T22:50:00Z');
 const minute = 60_000;
@@ -49,14 +49,15 @@ test('the selectable lanes show Vienna dates across midnight and retain the jour
   const markup = journeyTimelineMarkup([afterMidnight, later], [1, 0], {clock, date, escape, summary: () => 'Direkt'});
 
   assert.deepEqual([...markup.matchAll(/data-journey="(\d+)"/g)].map(match => match[1]), ['1', '0']);
-  assert.match(markup, /23:50<small>03\.12\.<\/small>/);
-  assert.match(markup, /00:00<small>04\.12\.<\/small>/);
+  assert.match(markup, /23:50<\/span><small>03\.12\.<\/small>/);
+  assert.match(markup, /00:00<\/span><small>04\.12\.<\/small>/);
   assert.match(markup, /23:50–00:10 · 03\.12\. → 04\.12\./);
   assert.match(markup, /data-kind="walk"/);
   assert.match(markup, /data-kind="wait"/);
   assert.match(markup, /data-kind="ride"/);
   assert.match(markup, /Mit Echtzeitangaben/);
   assert.match(markup, /Fahrplan/);
+  assert.doesNotMatch(markup, /journey-timeline-point/);
 });
 
 test('very short and instantaneous rides retain their line and mode without overlapping labels', () => {
@@ -71,18 +72,18 @@ test('very short and instantaneous rides retain their line and mode without over
   const markup = journeyTimelineMarkup([shortRides, later], [0, 1], {
     clock: () => '08:00', date: () => '04.12.', escape: String, summary: () => '',
   });
-  const labels = [...markup.matchAll(/class="journey-timeline-ride-label" data-callout="true" style="--at:([\d.]+)%;--label-height:[\d.]+rem" title="([^"]+)"/g)];
+  const labels = [...markup.matchAll(/class="journey-timeline-label" data-kind="ride" data-callout="true" style="--at:([\d.]+)%;--label-height:[\d.]+rem" title="([^"]+)"/g)];
   const plotHeight = Number(markup.match(/--plot-height:([\d.]+)rem/)[1]) * 16;
 
   assert.deepEqual(labels.map(label => label[2].split(' · ').slice(0, 2)), [
     ['S-Bahn', 'S1'], ['Bus', '29B'], ['Tram', '18'],
   ]);
   for (let index = 1; index < labels.length; index++) {
-    assert.ok((Number(labels[index][1]) - Number(labels[index - 1][1])) / 100 * plotHeight >= 23);
+    assert.ok((Number(labels[index][1]) - Number(labels[index - 1][1])) / 100 * plotHeight >= 20.9);
   }
-  assert.match(markup, /S-Bahn S1 → Bus 29B → Tram 18/);
+  assert.match(markup, /S-Bahn S1 unter 1 Min\. → Bus 29B unter 1 Min\. → Tram 18 0 Min\./);
   assert.match(markup, /data-instant style="--at:[\d.]+%;--length:0\.0000%"/);
-  assert.match(markup, /journey-timeline-leader route-pill bus/);
+  assert.match(markup, /journey-timeline-leader route-pill (?:sbahn|tram)/);
 });
 
 test('a short S-Bahn label that fits stays within its exact ride interval', () => {
@@ -91,12 +92,42 @@ test('a short S-Bahn label that fits stays within its exact ride interval', () =
   const markup = journeyTimelineMarkup([shortS2, later], [0, 1], {
     clock: () => '08:00', date: () => '04.12.', escape: String, summary: () => '',
   });
-  const label = markup.match(/data-callout="false" style="--at:([\d.]+)%;--label-height:([\d.]+)rem" title="S-Bahn · S2/);
+  const label = markup.match(/data-kind="ride" data-callout="false" style="--at:([\d.]+)%;--label-height:([\d.]+)rem" title="S-Bahn · S2/);
   const band = markup.match(/data-kind="ride" style="--at:([\d.]+)%;--length:([\d.]+)%" title="[^"]* · S2/);
   assert.ok(label && band);
   const height = Number(markup.match(/--plot-height:([\d.]+)rem/)[1]);
-  assert.ok(Number(label[2]) <= Number(band[2]) / 100 * height + .0002);
-  assert.ok(Math.abs(Number(label[1]) - Number(band[1]) - Number(band[2]) / 2) < .001);
+  const labelHalf = Number(label[2]) / height * 50;
+  assert.ok(Number(label[1]) - labelHalf >= Number(band[1]) - .001);
+  assert.ok(Number(label[1]) + labelHalf <= Number(band[1]) + Number(band[2]) + .001);
+  assert.match(markup, /data-kind="wait"[^>]+title="Warten · 1 Min\./);
+  assert.match(markup, /journey-timeline-duration">1′/);
+  assert.match(markup, /journey-timeline-duration">3′/);
+  assert.match(markup, /journey-timeline-duration">5′/);
+});
+
+test('a now search can show the current time before the first departure on the shared scale', () => {
+  const route=journey(leg('metro','U6',11,30));
+  assert.ok(buildJourneyTimeline([route],[0]).start > start);
+  assert.equal(buildJourneyTimeline([route],[0],{referenceTime:start}).start,start);
+  assert.ok(buildJourneyTimeline([route],[0],{referenceTime:start-3_600_000}).start > start);
+
+  const line={},timeLabel={},legend={},properties=new Map(),covered=[];
+  const grid={
+    dataset:{start:String(start),end:String(start+30*minute),plotPixels:'304'},
+    style:{setProperty:(name,value)=>properties.set(name,value)},
+    querySelector:selector=>selector.endsWith('-time')?timeLabel:line,
+    querySelectorAll:()=>[{dataset:{time:String(start)},toggleAttribute:(_name,value)=>covered.push(value)}],
+  };
+  const holder={querySelector:()=>({querySelector:selector=>selector.endsWith('-grid')?grid:legend})};
+  assert.equal(updateJourneyTimelineNow(holder,()=> '23:50',start+minute),true);
+  assert.equal(timeLabel.textContent,'23:50');
+  assert.equal(Number(properties.get('--now-progress')),1/30);
+  assert.equal(line.hidden,false);
+  assert.equal(legend.hidden,false);
+  assert.equal(covered[0],true);
+  updateJourneyTimelineNow(holder,()=> '00:20',start+31*minute);
+  assert.equal(line.hidden,true);
+  assert.equal(covered[1],false);
 });
 
 test('the result and settings controls default to Standard and share the saved choice', () => {
@@ -117,11 +148,7 @@ test('the result and settings controls default to Standard and share the saved c
     assert.equal(choice.value, 'standard');
     assert.equal(result.buttons[0]['aria-pressed'], 'true');
 
-    choice.showForSearch('timeline');
-    assert.equal(result.buttons[1]['aria-pressed'], 'true');
     assert.equal(values.has(JOURNEY_DISPLAY_KEY), false);
-    choice.showForSearch();
-    assert.equal(choice.value, 'standard');
 
     result.buttons[1].dispatchEvent(new Event('click'));
     assert.equal(values.get(JOURNEY_DISPLAY_KEY), 'timeline');

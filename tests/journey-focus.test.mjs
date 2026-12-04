@@ -5,6 +5,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import vm f
 import {focusedJourneyBoardings,journeyWarningTargets,journeyMonitorIds} from '../pwa/src/journey-client.mjs';
 import {journeyStationMarkup} from '../pwa/src/journey-station.mjs';
 import {journeyLineDepartures} from '../pwa/src/journey-planning.mjs';
+import {countdownMinutes} from '../pwa/src/core.mjs';
 const source=readFileSync(new URL('../pwa/src/journey-page.mjs',import.meta.url),'utf8');
 function vehicleMonitorHarness(){
  let now=100000,release,ingested=0;const calls=[],timers=new Map();let serial=0;const station={id:'wl:s',provider:'wl',rbl:['2'],platforms:[{id:'2',modes:['bus']}]};
@@ -39,15 +40,68 @@ test('the real 29B planner/monitor headsign difference retains current times in 
  assert.deepEqual(journeyLineDepartures({stopId:stop.id,...connection},rows,[stop],{now,earliest:now}),[first]);
  const html=journeyStationMarkup(stop,rows,options);assert.ok(html.includes('>4′<'));assert.ok(html.includes('>LIVE<'));assert.ok(html.includes('über Leopoldau'));assert.ok(!html.includes('29A'));assert.ok(!html.includes('>1′<'));
 });
-test('journey previews resolve the exact boarding station and place it before its line and direction',()=>{
- const ctx=vm.createContext({state:{stops:[{id:'wl:s',name:'Thaliastraße U'}]},escape:String,badge:l=>'<b>'+l.route+'</b>'});vm.runInContext(source.slice(source.indexOf('function stationName('),source.indexOf('function stopName(')),ctx);
- const html=ctx.boardingPreview({from:{stopId:'wl:s',name:'A street address'},to:{name:'Exit'},route:'U6',towards:'Floridsdorf'});assert.ok(!html.includes('A street address'));assert.ok(html.indexOf('Thaliastraße U')<html.indexOf('U6'));assert.ok(html.indexOf('U6')<html.indexOf('Floridsdorf'));
+test('route detail shows departure clock times from the planned boarding time',()=>{
+ const now=Date.parse('2026-12-04T10:43:00Z');
+ const at=minute=>new Date(Date.UTC(2026,11,4,11,minute)).toISOString();
+ const stop={id:'wl:floridsdorf',name:'Floridsdorf S U',rbl:['1']};
+ const leg={mode:'metro',route:'U6',towards:'Wien Siebenhirten',from:{stopId:stop.id,name:stop.name},startTime:at(3),endTime:at(20)};
+ const state={selected:{legs:[leg],savedPath:false},stops:[stop],focusedLeg:0};
+ const departures=[1,3,7,11].map(minute=>({
+  rbl:'1',mode:leg.mode,route:leg.route,towards:leg.towards,actual:at(minute),fetchedAt:now,quality:'live'
+ }));
+ const clock=value=>new Date(value).toLocaleTimeString('de-AT',{timeZone:'Europe/Vienna',hour:'2-digit',minute:'2-digit'});
+ const ctx=vm.createContext({
+  state,Date:class extends Date{static now(){return now;}},
+  escape:String,clock,countdownMinutes,focusedJourneyBoardings,journeyLineDepartures,
+  displayDepartures:()=>departures,vehicleAccessibilityMarkup:()=>'',departureCorrectionMarkup:()=>''
+ });
+ vm.runInContext(source.slice(source.indexOf('function liveMarkup('),source.indexOf('function variantChoices(')),ctx);
+ const planned=ctx.liveMarkup(leg,0);
+ assert.match(planned,/<strong>Abfahrten dieser Richtung ab 12:03<\/strong>/);
+ assert.deepEqual([...planned.matchAll(/<strong>(\d{2}:\d{2})<\/strong>/g)].map(match=>match[1]),['12:03','12:07','12:11']);
+ assert.doesNotMatch(planned,/20′|in 20 Min\./);
+ state.selected.savedPath=true;
+ const saved=ctx.liveMarkup(leg,0);
+ assert.match(saved,/<strong>Aktuelle Abfahrten dieser Richtung<\/strong>/);
+ assert.match(saved,/<strong>12:01<\/strong>/);
+ assert.match(saved,/<strong>12:03<\/strong>\s*<span>LIVE<br><small>in 20 Min\.<\/small>/);
+});
+test('journey previews resolve the exact boarding station and place it before its line and direction',async()=>{
+ const {journeyOverviewMarkup}=await import('../pwa/src/journey-overview.mjs');
+ const ctx=vm.createContext({state:{stops:[{id:'wl:s',name:'Thaliastraße U'}]}});
+ vm.runInContext(source.slice(source.indexOf('function stationName('),source.indexOf('function renderRouteOverview(')),ctx);
+ const leg={mode:'metro',from:{stopId:'wl:s',name:'A street address'},to:{name:'Exit'},route:'U6',towards:'Floridsdorf'};
+ const html=journeyOverviewMarkup({legs:[leg]},{stationName:ctx.stationName,escape:String,badge:l=>l.route,preview:true});
+ assert.doesNotMatch(html,/A street address/);
+ assert.match(html,/Thaliastraße U.*U6.*Richtung Floridsdorf/s);
 });
 test('removal undo expires at sixty seconds, replaces its previous timer and cannot restore after background delay',()=>{
  let now=1000,seq=0,saves=0;const timers=new Map(),toast={hidden:true},state={favorites:[{id:'a'},{id:'b'}],undoTimer:null,undoUntil:0};
  const ctx=vm.createContext({state,Date:class extends Date{static now(){return now;}},$:()=>toast,persistFavorites:()=>{saves++;return true;},status(){},setTimeout:(fn,ms)=>{const id=++seq;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id)});
  vm.runInContext(source.slice(source.indexOf('function expireUndo('),source.indexOf("$('journeyForm')",source.indexOf('function expireUndo('))),ctx);ctx.removeFavorite('a');assert.equal(toast.hidden,false);assert.equal([...timers.values()][0].ms,60000);now+=100;ctx.removeFavorite('b');assert.equal(timers.size,1);assert.equal(state.undoUntil,now+60000);now+=59999;ctx.undoRemoval();assert.deepEqual(state.favorites,[{id:'b'}]);assert.equal(toast.hidden,true);
  ctx.removeFavorite('b');now+=60000;ctx.undoRemoval();assert.equal(state.favorites.length,0);assert.equal(toast.hidden,true);assert.equal(state.deletedFavorite,null);assert.equal(saves,4);
+});
+test('the full map draws every leg and leaves public place layers out of the route view',async()=>{
+ const journey={legs:[ride('wl:1','29B','Floridsdorf'),ride('wl:2','U6','Siebenhirten')]};
+ const state={selected:journey,stops:[]},elements=new Map();
+ const $=id=>{if(!elements.has(id))elements.set(id,{setAttribute(){}});return elements.get(id);};
+ let options,plotted,stationId;
+ const ctx=vm.createContext({
+  state,$,settings:{publicToilets:true,drinkingWater:true},
+  openStation:id=>{stationId=id;},
+  createJourneyMap:async input=>{
+   options=input;
+   return {draw(value){plotted=value;return {hasGeometry:true,schematic:false};}};
+  }
+ });
+ vm.runInContext(source.slice(source.indexOf('async function setRouteView('),source.indexOf('function clearWalkMaps(')),ctx);
+ await ctx.setRouteView('map');
+ assert.equal($('journeyRouteMapPanel').hidden,false);
+ assert.equal(plotted,journey);
+ assert.equal(options.publicPlaceSettings,undefined);
+ assert.equal(options.getPublicPlaceStart,undefined);
+ options.onStation({id:'wl:2'});
+ assert.equal(stationId,'wl:2');
 });
 test('a walking map draws exactly its selected section and does not plan or request another route',async()=>{
  const journey={legs:[{...walk,geometry:'first'},ride('wl:1','U1','A'),{...walk,geometry:'second'}]},state={selected:journey,stops:[],walkMaps:new Map()},elements=new Map();let plotted=null,destroyed=0;

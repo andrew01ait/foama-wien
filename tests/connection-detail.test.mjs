@@ -65,13 +65,13 @@ test('invalid history targets are ignored and only validated connection fields a
 });
 
 const app=await readFile(new URL('../pwa/src/app.mjs',import.meta.url),'utf8');
-function refreshHarness(){
+function refreshHarness({journeySettingsFrame=false}={}){
  let clock=now,serial=0;const timers=new Map(),calls=[];
  class Clock extends Date{constructor(...args){super(...(args.length?args:[clock]));}static now(){return clock;}}
  const state={settings:{view:'near'},expanded:new Set(),focusedConnection:{...target,ids:['2']},fetchLock:false,refreshPending:false,monitorRequest:null,requestRevision:0,departures:[],lastWlFetch:0,retryAt:0,batchCycle:0,apiFailures:0,fetchError:'',rail:null};
  const document={hidden:false,querySelector:()=>null};
  const board={open:false,targets:()=>[{...stop,id:'board',rbl:['5921']}]};
- const ctx=vm.createContext({scheduleRequest:null,regionalRequest:null,loadPlanned:async()=>{},loadRegional:async()=>{},state,document,board,Date:Clock,AbortController,queueMicrotask,MAX_STOP_IDS:24,WL_RATE_KEY:'rate',
+ const ctx=vm.createContext({scheduleRequest:null,regionalRequest:null,loadPlanned:async()=>{},loadRegional:async()=>{},state,document,board,journeySettingsFrame,Date:Clock,AbortController,queueMicrotask,MAX_STOP_IDS:24,WL_RATE_KEY:'rate',
   $:()=>null,currentPlatformStops:()=>[{...stop,id:'other',rbl:['99']}],findStop:()=>stop,visibleStationIds:()=>new Set(['other']),selectStopIds:()=>['99'],favoriteStopIds:stops=>stops.flatMap(s=>s.rbl),
   localStorage:{getItem:()=>null,setItem(){}},updateAppStatus(){},renderConnection(){},render(){},saveDepartureCache(){},
   setTimeout(fn,ms){const id=++serial;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id),
@@ -105,6 +105,7 @@ test('actual app manual refresh and repeated requests preserve the global 30-sec
 });
 test('actual app skips polling in the background and while another dialog covers the connection',async()=>{
  const h=refreshHarness();h.document.hidden=true;await h.refresh();h.document.hidden=false;h.document.querySelector=()=>({open:true});await h.refresh();assert.equal(h.calls.length,0);
+ const embedded=refreshHarness({journeySettingsFrame:true});await embedded.refresh(true);assert.equal(embedded.calls.length,0);
 });
 test('the visible departure board requests only its selected stops with the shared refresh interval', async () => {
  const h=refreshHarness();h.board.open=true;

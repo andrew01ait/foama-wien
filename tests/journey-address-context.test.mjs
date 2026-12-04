@@ -13,7 +13,7 @@ const work={id:'work',label:'Arbeit',address:address.name,detail:address.detail,
 function form(places=[]){
  const nodes=new Map(),state={from:{kind:'current',name:'Dein Standort'},to:null,stops:[]};
  const $=id=>{if(!nodes.has(id))nodes.set(id,{value:'',title:'',textContent:'',hidden:true,disabled:false,dataset:{},setAttribute(){},replaceChildren(){}});return nodes.get(id);};
- const context=vm.createContext({state,$,coordinate,placesUI:{describeParts:point=>journeyEndpointLabel(places,point),renderChoices(){}},status(){},cancelSearch(){},invalidateResults(){},choices(){}});
+ const context=vm.createContext({state,$,coordinate,placesUI:{describeParts:point=>journeyEndpointLabel(places,point)},recentDestinations:{close(){}},status(){},cancelSearch(){},invalidateResults(){},choices(){}});
  vm.runInContext(page.slice(page.indexOf('function pointControls('),page.indexOf('function choices(')),context);
  return {state,$,select:context.selectPoint,edit:context.localChoices,refresh:context.pointControls};
 }
@@ -31,7 +31,10 @@ test('selected saved place shows its personal label with full street and localit
 });
 
 test('editing an endpoint and changing back to GPS clear the previous selected address context',()=>{
- const h=form();h.select('to',address);h.$('journeyTo').value='Andere Adresse';h.edit('to');
+ const h=form();h.refresh();assert.equal(h.$('journeySwap').disabled,true);
+ h.select('to',address);assert.equal(h.$('journeySwap').disabled,false);
+ h.$('journeyTo').value='Andere Adresse';h.edit('to');
+ assert.equal(h.$('journeySwap').disabled,true);
  assert.equal(h.state.to,null);assert.equal(h.$('journeyTo').value,'Andere Adresse');assert.equal(h.$('journeyTo').title,'');assert.equal(h.$('journeyToContext').textContent,'');assert.equal(h.$('journeyToContext').hidden,true);
  h.select('from',address);h.select('from',{kind:'current',name:'Dein Standort',detail:'OLD_ADDRESS_CONTEXT'});assert.equal(h.state.from.detail,undefined);assert.equal(h.$('journeyFromContext').hidden,true);assert.equal(h.$('journeyFrom').title,'Dein Standort');
 });
