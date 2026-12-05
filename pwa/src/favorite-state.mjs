@@ -1,4 +1,4 @@
-import {haversineMeters,favoriteKey} from './core.mjs?v=0.10.2';
+import {haversineMeters,favoriteKey} from './core.mjs?v=0.12.18';
 
 const validPoint=p=>Number.isFinite(p?.lat)&&Math.abs(p.lat)<=90&&Number.isFinite(p?.lon)&&Math.abs(p.lon)<=180;
 // Display sorting never mutates the saved order; actions retain the original index.
@@ -14,19 +14,23 @@ export function favoriteEntries(favorites,stops,position,sort='manual'){
 export function groupFavoriteEntries(entries){
  const groups=new Map();
  for(const entry of entries){
-  const id=entry.favorite.stopId;
-  if(!groups.has(id))groups.set(id,{stopId:id,stop:entry.stop,distance:entry.distance,entries:[]});
+  const stop=entry.groupStop||entry.stop;
+  const id=stop?.id||entry.favorite.stopId;
+  if(!groups.has(id))groups.set(id,{stopId:id,stop,distance:entry.distance,entries:[]});
   groups.get(id).entries.push(entry);
  }
  return [...groups.values()];
 }
-export function moveFavoriteStation(favorites,stopId,delta){
- const groups=groupFavoriteEntries(favorites.map((favorite,index)=>({favorite,index}))),index=groups.findIndex(group=>group.stopId===stopId),next=index+delta;
+export function moveFavoriteStation(favorites,stopId,delta,representative=()=>undefined){
+ const groups=groupFavoriteEntries(favorites.map((favorite,index)=>({favorite,index,groupStop:representative(favorite.stopId)})));
+ const index=groups.findIndex(group=>group.stopId===stopId),next=index+delta;
  if(![-1,1].includes(delta)||index<0||next<0||next>=groups.length)return {favorites,moved:false};
  [groups[index],groups[next]]=[groups[next],groups[index]];
  return {favorites:groups.flatMap(group=>group.entries.map(entry=>entry.favorite)),moved:true};
 }
-export function removeFavoriteStation(favorites,stopId){return favorites.filter(favorite=>favorite.stopId!==stopId);}
+export function removeFavoriteStation(favorites,stopId,representative=()=>undefined){
+ return favorites.filter(favorite=>(representative(favorite.stopId)?.id||favorite.stopId)!==stopId);
+}
 export function addStationFavorite(favorites,stop){
  if(!stop?.id||favorites.some(f=>f.stopId===stop.id&&!f.route&&!f.towards))return {favorites,added:false};
  return {favorites:[...favorites,{stopId:stop.id,stopName:stop.name,route:'',towards:''}],added:true};

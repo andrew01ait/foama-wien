@@ -1,16 +1,14 @@
-import {createTimetable,timetableDate} from './timetable.mjs?v=0.10.2';
-import {lineDayDepartures,hourlyTimetable,timetableHourKey,timetableDayOptions} from './line-timetable.mjs?v=0.10.2';
-import {getCatalogue,putCatalogue} from './storage.mjs?v=0.10.2';
-import {createThemeController} from './theme.mjs?v=0.10.2';
-import {createTimetablePdf,timetablePdfName} from './timetable-pdf.mjs?v=0.10.2';
-import {createLineMaps} from './line-maps.mjs?v=0.10.2';
-import {pdfRoutePatterns,pdfMapViewport,createPdfMapBackground} from './timetable-pdf-map.mjs?v=0.10.2';
+import {createTimetable,timetableDate} from './timetable.mjs?v=0.12.18';
+import {lineDayDepartures,hourlyTimetable,timetableHourKey,timetableDayOptions} from './line-timetable.mjs?v=0.12.18';
+import {getCatalogue,putCatalogue} from './storage.mjs?v=0.12.18';
+import {createTimetablePdf,timetablePdfName} from './timetable-pdf.mjs?v=0.12.18';
+import {createLineMaps} from './line-maps.mjs?v=0.12.18';
+import {pdfRoutePatterns,pdfMapViewport,createPdfMapBackground} from './timetable-pdf-map.mjs?v=0.12.18';
 
 const $=id=>document.getElementById(id),escape=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const modes={metro:'U-Bahn',tram:'Straßenbahn',bus:'Bus',sbahn:'S-Bahn',regional:'Regionalzug',long:'Fernverkehr'};
 const colors={U1:'#ed1c24',U2:'#a066aa',U3:'#f58220',U4:'#009a49',U6:'#9a6b38'};
 const color=line=>/^N\d/.test(line.route)?'#162a63':colors[line.route]||(line.mode==='tram'?'#c13e45':line.mode==='metro'?'#3b6175':'#225a7c');
-let theme='system';try{theme=JSON.parse(localStorage.getItem('foama.settings.v1')||'{}').theme;}catch{}createThemeController({preference:theme});
 const timetable=createTimetable(),lineMaps=createLineMaps(),params=new URL(location.href).searchParams;
 let index=null,manifest=null,line=null,request=null,revision=0,clockTimer=null,optionsToday=null,loadedStation=null,exporting=false;
 function status(message){$('timetableStatus').textContent=message;}

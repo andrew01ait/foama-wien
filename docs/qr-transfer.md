@@ -1,3 +1,19 @@
+## Einstieg ab PWA 0.17.10 und Wear 0.14.4
+
+Am Handy öffnest du **Einstellungen → Favoriten & Uhr → Mit der Uhr übertragen**. Auf der Uhr öffnest du **Einstellungen → Favoriten**. Dort wählst du **Aus PWA importieren** oder **Ans Handy senden**. Für genau eine eigene Tafel wählst du im Importmenü **Abfahrtstafeln**. Scanne den erzeugten QR-Code mit der Handykamera, wähle die Daten und bestätige die Übernahme am Zielgerät.
+
+## Gemeinsamer Import ab PWA 0.17.4 und Wear 0.12.0
+
+Oben auf der Uhr das Zahnrad öffnen und unter „Favoriten“ den Eintrag „Aus PWA importieren“ wählen. „Alles importieren“ bietet auf dem Handy Stationen und Linien, gespeicherte Routen und eine ausgewählte eigene Tafel an. Alternativ öffnet die Uhr einen QR-Code für einen einzelnen Datentyp. Nach der Auswahl auf dem Handy folgt die Vorschau und Bestätigung auf der Uhr.
+
+Die neuen Fähigkeiten `watch-import-all-v1`, `watch-import-stations-v1` und `watch-import-routes-v1` steuern den Handydialog. Der gemeinsame Import verwendet das Format `foama-watch-import-v1` mit `favorites`, `journeys` und optional `board`. Die Uhr speichert die bestätigten Änderungen gemeinsam. Der Tafeleintrag ersetzt die aktive Pendler-Tafel nach Bestätigung. Verschlüsselung, Gültigkeit und Kompatibilität mit älteren QR-Codes gelten wie bisher.
+
+## Pendler-Tafel ab PWA 0.17.3 und Wear 0.11.0
+
+Öffne auf der Uhr „Einstellungen → Favoriten → Aus PWA importieren → Abfahrtstafeln“. Scanne den Code auf dem Handy, auf dem deine eigenen Tafeln gespeichert sind. Wähle eine Tafel, sende sie und bestätige sie auf der Uhr. Dort gibt es eine aktive Pendler-Tafel, die du mit einem neuen Import ersetzen kannst.
+
+Die Übertragung verwendet denselben zeitbegrenzten AES-GCM-Transfer wie die Favoriten. Die Fähigkeit `commuter-board-v1` öffnet die Tafelauswahl. Das Format `foama-commuter-board-v1` enthält den Tafelnamen, bis zu sechs Halte und deren Filter. Die Basisadresse und ihr Kartenpunkt bleiben in der PWA. Die Uhr prüft die Halte anhand ihres Datenkatalogs und nennt in der Vorschau, wie viele Einträge sie überspringt. [Tafeln und Anzeigestile auf der Uhr](wear-os-release-0.11.0.md)
+
 ## Routenfamilien ab PWA 0.4.2 / Wear 0.4.2
 
 Optionales alternatives:[{legs:…}] unter einem v2-Routenfavoriten, maximal 15 Alternativen plus Hauptroute. Alle stammen aus bewusster ursprünglicher Planung; keine alten Fahrzeiten/Trip-IDs, kein GPS-Fix in irgendeiner Variante. SchlüsseljourneyFavorites unverändert. Neue capability journey-alternatives-v1; bestehende bare/main-only Fähigkeiten weiter kompatibel. PWA sagt vor dem Senden an ältere Uhren, dass nur die Hauptroute übernommen wird. Für die komplette Familie Uhr-App 0.4.1 und neuen QR verwenden.

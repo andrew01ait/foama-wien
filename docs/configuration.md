@@ -17,6 +17,10 @@ Die bestehende öffentliche App verwendet die in `.openai/hosting.json` gespeich
 
 Der Sites-Adapter stellt öffentliche Stationskataloge auch für serverseitige Filter bereit. Ein eigenes Worker-Deployment muss diese Adapter-/Asset-Konfiguration beibehalten; eine reine statische HTML-Auslieferung ersetzt die Serverrouten nicht.
 
+## Kontakt im Impressum
+
+`FOAMA_IMPRINT_CONTACT` ist eine serverseitige Hosting-Konfiguration mit einem JSON-Objekt aus `phone` und `email`. Telefonnummern im Format E.164 hinterlegen. Das Formular im Impressum ruft die Angaben nach einem Klick vom gleichen Ursprung ab. Der Server setzt `no-store` und `noindex` für die Antwort. Die Kontaktdaten gehören ausschließlich in die Hosting-Konfiguration.
+
 ## Optionaler PWA-Push
 
 | Variable | Inhalt und Behandlung |

@@ -2,6 +2,8 @@
 
 Aktuelle Nutzerentscheidung (09.11.2026): Push ausschließlich für die PWA, kein direkter Uhr-Push. Kein eigenes Firebase-Projekt oder Firebase-SDK nötig. Die native App 0.6.1/21 bleibt unverändert; vorhandene FCM-Vorbereitung bleibt deaktiviert. Der Browser wählt seinen Pushdienst; Chrome/Android kann darunter Google-Infrastruktur verwenden.
 
+Seit Wear 0.14.0 lädt **Einstellungen → Störungen** die öffentliche Meldungsliste der Wiener Linien. Sie ist ohne Push-Freigabe nutzbar. Push wird in der Foama-PWA am Handy eingerichtet und lässt sich über die Uhren-Begleit-App spiegeln. [Bedienung auf der Uhr](wear-experience.md#anzeige-import-und-störungen-ab-wear-0140)
+
 ## Bedienung und Auswahl
 
 Einstellungen → Störungsbenachrichtigungen (aufklappbar). Erst „Benachrichtigungen aktivieren“ fordert die Browserfreigabe an. Standard: Meine Favoriten einschließlich Stationen, Linien und bekannter Ein-/Umstiegs-/Ausstiegsstationen gespeicherter A-nach-B-Wege samt Alternativen (maximal 100 Stationen). Alternativ Alle Linien. Optionale Nachtruhe 22–7 Uhr, Europe/Vienna einschließlich Sommerzeit.

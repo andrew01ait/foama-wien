@@ -1,12 +1,11 @@
 .wear-landing .wear-page{width:min(100%,1060px);padding:0 28px 32px}
-.wear-landing .header{padding:25px 0;border-bottom:1px solid var(--stroke);gap:16px}
-.wear-landing .home-brand{color:var(--text);text-decoration:none}
-.wear-landing .home-brand h1{font-size:24px}
-.phone-link{color:var(--muted);font-size:12px;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
-.phone-link:hover,.install-link:hover{color:var(--mint)}
+
+
+
+.install-link:hover{color:var(--mint)}
 .wear-hero{display:grid;grid-template-columns:1.1fr 1fr;gap:38px;align-items:center;padding:52px 0 34px}
 .hero-copy .eyebrow{letter-spacing:.14em;font-size:10px;margin:0 0 17px}
-.wear-hero h2{font-size:clamp(35px,5vw,54px);font-weight:850;line-height:1.08;letter-spacing:-1.6px;margin:0 0 20px}
+.wear-hero h1{font-size:clamp(35px,5vw,54px);font-weight:850;line-height:1.08;letter-spacing:-1.6px;margin:0 0 20px}
 .wear-lead{font-size:16px;line-height:1.6;color:var(--muted);max-width:340px;margin:0 0 24px}
 .wear-actions{display:flex;align-items:flex-start;flex-direction:column;gap:4px}
 .apk-download{min-height:50px;font-size:14px;gap:18px;padding:13px 19px;text-decoration:none}
@@ -40,8 +39,8 @@
 .disclosure-body ol{padding-left:20px;margin:0 0 14px}.disclosure-body li+li{margin-top:10px}
 .technical dl{margin:0 0 14px}.technical dt{font-weight:750;color:var(--text);margin-top:10px}.technical dd{margin:3px 0 0}
 .hash{overflow-wrap:anywhere;font:11px ui-monospace,monospace;line-height:1.6}
-.wear-landing footer{margin-top:20px;padding:18px 0;border:0;font-size:10px}
+
 .wear-landing a:focus-visible,.wear-disclosure>summary:focus-visible{outline:2px solid var(--mint);outline-offset:4px;border-radius:6px}
-@media(max-width:700px){.wear-landing .wear-page{max-width:530px;padding:0 22px 24px}.wear-hero{grid-template-columns:1fr;gap:26px;padding:35px 0 21px}.wear-hero h2{font-size:clamp(30px,9vw,40px)}.wear-lead{font-size:15px;max-width:350px;margin-bottom:20px}.watch-showcase{width:min(100%,360px);margin:auto;gap:16px;padding-top:0}.watch-showcase figure:nth-child(2){padding-top:34px}.wear-landing .wear-features{grid-template-columns:1fr;gap:9px}.feature{padding:17px 18px;gap:14px}.feature p{max-width:340px}.wear-landing .header{padding:18px 0}.wear-landing .brand-mark{width:39px;height:39px}.wear-landing .home-brand h1{font-size:22px}.phone-link{font-size:11px;gap:4px}.wear-quiet{padding:16px 0 20px}}
-@media(max-width:370px){.wear-landing .wear-page{padding:0 15px 22px}.wear-landing .header{gap:8px}.wear-landing .home-brand{gap:7px}.wear-landing .home-brand h1{font-size:20px}.phone-link{max-width:110px;font-size:10px}.wear-hero h2{font-size:30px;letter-spacing:-1.1px}.apk-download{width:100%;font-size:13px}.wear-actions{align-items:stretch}.install-link{font-size:11px}.feature{padding:16px 14px}.feature h3{font-size:14px}.feature p{font-size:12px}.watch-showcase figcaption{font-size:10px}}
+@media(max-width:700px){.wear-landing .wear-page{max-width:530px;padding:0 22px 24px}.wear-hero{grid-template-columns:1fr;gap:26px;padding:35px 0 21px}.wear-hero h1{font-size:clamp(30px,9vw,40px)}.wear-lead{font-size:15px;max-width:350px;margin-bottom:20px}.watch-showcase{width:min(100%,360px);margin:auto;gap:16px;padding-top:0}.watch-showcase figure:nth-child(2){padding-top:34px}.wear-landing .wear-features{grid-template-columns:1fr;gap:9px}.feature{padding:17px 18px;gap:14px}.feature p{max-width:340px}.wear-quiet{padding:16px 0 20px}}
+@media(max-width:370px){.wear-landing .wear-page{padding:0 15px 22px}.wear-hero h1{font-size:30px;letter-spacing:-1.1px}.apk-download{width:100%;font-size:13px}.wear-actions{align-items:stretch}.install-link{font-size:11px}.feature{padding:16px 14px}.feature h3{font-size:14px}.feature p{font-size:12px}.watch-showcase figcaption{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.disclosure-plus{transition:none}}

@@ -1,14 +1,13 @@
 {
   "applicationId": "at.andrew.foamawien",
-  "versionName": "0.7.4",
-  "versionCode": 26,
+  "versionName": "0.14.5",
+  "versionCode": 44,
   "minSdk": 30,
   "targetSdk": 34,
   "compileSdk": 34,
   "releaseNotes": [
-    "Update-Dialog bleibt während Download und Vorbereitung sichtbar wach.",
-    "Kurze sichtbare Unterbrechungen brechen bestätigte Downloads nicht mehr ab.",
-    "Android-Installation wird ohne Blockieren der Oberfläche vorbereitet.",
-    "Installer-Fehler werden angezeigt; Abbruch und Bildschirm-Aus bleiben möglich."
+    "Stations- und Fahrtdetails bleiben sichtbar. Das Display dimmt nach 15 Sekunden Inaktivität.",
+    "Im Ring-Vollbild bringt der erste Tipp die normale Helligkeit zurück und die Ansicht bleibt offen.",
+    "Beim Zurückgehen oder App-Wechsel übernimmt die Uhr wieder die normale Displaysteuerung."
   ]
 }

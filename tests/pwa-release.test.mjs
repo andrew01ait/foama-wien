@@ -8,6 +8,104 @@ import * as diagnosticCore from '../pwa/src/diagnostic-core.mjs';
 const pwa=new URL('../pwa/',import.meta.url);
 const source=name=>readFile(new URL(name,pwa),'utf8');
 
+test('the web app offers watch transfer from favorite settings',async()=>{
+  const [home,journey,wear]=await Promise.all(['index.html','journey.html','wear.html'].map(source));
+  const transferLink=/<a\b[^>]*\bhref="\.\/transfer\.html(?:[?#][^"]*)?"/g;
+  const settings=home.match(/<details id="settingsFavorites"[\s\S]*?<\/details>/)?.[0]??'';
+  assert.equal([...settings.matchAll(transferLink)].length,1);
+  assert.equal([...home.matchAll(transferLink)].length,1);
+  assert.equal([...journey.matchAll(transferLink)].length,0);
+  assert.equal([...wear.matchAll(transferLink)].length,0);
+});
+
+test('each appearance choice has a labelled, non-interactive preview',async()=>{
+  const home=await source('index.html');
+  for(const [id,count] of [['themeChoices',4],['stationCardChoices',2],['departureDisplayChoices',2],['journeyDisplayChoices',2]]){
+    const group=home.match(new RegExp(`<div id="${id}"[^>]+aria-labelledby="[^"]+"[\\s\\S]*?<\\/div>`))?.[0]??'';
+    const choices=[...group.matchAll(/<button[^>]+aria-pressed="(?:true|false)"[^>]*>([\s\S]*?)<\/button>/g)];
+    assert.equal(choices.length,count,id);
+    for(const [,choice] of choices){
+      assert.match(choice,/class="appearance-choice-name">\S/);
+      assert.match(choice,/class="appearance-preview[^"]*"[^>]+aria-hidden="true"/);
+      assert.match(choice,/class="appearance-description">\S/);
+    }
+  }
+});
+
+test('saved boards share the board settings disclosure while creation is directly accessible',async()=>{
+  const app=await source('index.html');
+  const settings=app.match(/<details id="boardSettings"[\s\S]*?<\/details>(?=\s*<div id="customBoardTools")/)?.[0]??'';
+  assert.match(settings,/id="customBoardChoice"/);
+  assert.match(settings,/id="customBoardEdit"/);
+  assert.doesNotMatch(settings,/id="customBoardNew"/);
+  assert.match(app,/<div id="customBoardTools"[^>]*>\s*<button[^>]*id="customBoardNew"/);
+});
+
+test('settings links open once and a reload clears even an old settings URL without opening the dialog',async()=>{
+  const app=await source('src/app.mjs');
+  const startup=new vm.Script(app.slice(app.indexOf('async function init(){'),app.indexOf('\ninit().catch('))+'\ninit();');
+  const finished=new Error('Settings startup finished');
+  const historyState={existing:'kept'};
+
+  for(const flags of ['settings=1','debugging=1','settings=1&debugging=1']){
+    const requested=new URL('https://app.example/?'+flags+'&tafel=1&verkehr=bahn#favoriten');
+    const cleared='https://app.example/?tafel=1&verkehr=bahn#favoriten';
+    let current=requested,openings=0,replacements=0;
+    async function launch(type){
+      await assert.rejects(startup.runInNewContext({
+        URL,URLSearchParams,location:current,
+        window:{history:{state:historyState,replaceState(saved,_title,url){
+          assert.equal(saved,historyState);
+          current=new URL(url);
+          replacements++;
+        }}},
+        performance:{getEntriesByType:()=>[{type}]},
+        state:{config:{}},journeySettingsFrame:false,fetchJson:async()=>({}),configureUI(){},bindEvents(){},appUpdates:{start(){}},
+        $:()=>({showModal(){openings++;}}),
+        ensureFavoriteCatalogue(){throw finished;}
+      }),error=>error===finished);
+    }
+
+    await launch('navigate');
+    assert.equal(current.href,cleared);
+    assert.equal(openings,1);
+    assert.equal(replacements,1);
+
+    await launch('reload');
+    assert.equal(openings,1);
+    assert.equal(replacements,1);
+
+    current=requested;
+    await launch('reload');
+    assert.equal(current.href,cleared);
+    assert.equal(openings,1);
+    assert.equal(replacements,2);
+  }
+});
+
+test('embedded journey settings keep their address and notify the parent when opened and closed',async()=>{
+  const app=await source('src/app.mjs');
+  const startup=new vm.Script(app.slice(app.indexOf('async function init(){'),app.indexOf('\ninit().catch('))+'\ninit();');
+  const finished=new Error('Settings startup finished');
+  const request=new URL('https://app.example/?settings=journey');
+  const dialog=new EventTarget(), link={}, messages=[];
+  dialog.showModal=()=>{dialog.open=true;};
+  dialog.querySelectorAll=()=>[link];
+  const document={documentElement:{dataset:{}}};
+  await assert.rejects(startup.runInNewContext({
+    URL,location:request,document,journeySettingsFrame:true,
+    window:{parent:{postMessage(...message){messages.push(message);}}},
+    state:{config:{}},fetchJson:async()=>({}),configureUI(){},bindEvents(){},appUpdates:{start(){}},
+    $:()=>dialog,ensureFavoriteCatalogue(){throw finished;}
+  }),error=>error===finished);
+  assert.equal(document.documentElement.dataset.journeySettings,'true');
+  assert.equal(dialog.open,true);
+  assert.equal(link.target,'_top');
+  assert.deepEqual(messages,[['foama-journey-settings-ready',request.origin]]);
+  dialog.dispatchEvent(new Event('close'));
+  assert.deepEqual(messages.at(-1),['foama-journey-settings-close',request.origin]);
+});
+
 test('diagnostics controls export valid JSON after hosting success and network failure',async()=>{
   const elements=new Map(),downloads=[],requests=[],timers=new Set();
   const element=id=>{
@@ -58,7 +156,7 @@ test('diagnostics controls export valid JSON after hosting success and network f
     const text=await (await fetch(downloads[0].url)).text();
     const report=JSON.parse(text);
     assert.equal(report.format,'foama-wien-api-diagnose-v1');
-    assert.equal(report.version,'0.10.2');
+    assert.equal(report.version,'0.18.8');
     assert.equal(report.events[0].category,'hosting-ok');
     assert.equal(report.events[0].httpStatus,200);
     assert.equal(report.events[1].category,'browser-network');
@@ -68,6 +166,29 @@ test('diagnostics controls export valid JSON after hosting success and network f
     assert.ok(!text.includes('PRIVATE_'),'export must exclude unrelated local data');
     URL.revokeObjectURL(downloads[0].url);
   }finally{for(const timer of timers)clearTimeout(timer);}
+});
+
+test('the app and offline shell use the current release of the display modules',async()=>{
+  const boardModules=['departure-board','intercity-board','custom-board','custom-board-editor','custom-board-model',
+    'board-station-picker','board-operator-picker','board-filters','board-identity','board-cards','nearby-rail',
+    'favorite-state','favorite-picker','favorite-transit','station-search','compact-stations','compact-view'].map(name=>`src/${name}.mjs`);
+  const releaseAssets=new Set(['src/app.mjs','src/journey-page.mjs','src/journey-display.mjs','src/journey-timeline.mjs','src/journey-favorites.mjs','src/journey-overview.mjs','src/journey-recents.mjs','src/transport-controls.mjs','src/app-masthead.mjs','config.json','appearance.css','departure-board.css','departure-display.css','journey.css','compact-stations.css','transfer.css','src/transfer-page.mjs','src/transfer.mjs','src/commuter-transfer.mjs','data/intercity/stations.json',...boardModules]);
+  const version=JSON.parse(await source('config.json')).version;
+  const root='https://app.example/';
+  const modules=['index.html','journey.html','transfer.html','sw.js','src/app.mjs','src/journey-page.mjs','src/journey-timeline.mjs','src/transfer-page.mjs','src/transfer.mjs','src/commuter-transfer.mjs','src/vehicle-map.mjs','src/vehicle-page.mjs','src/vehicle-strip.mjs',...boardModules];
+  const files=await Promise.all(modules.map(path=>source(path)));
+  const precached=new Set(), references=[];
+  for(const [index, path] of modules.entries()){
+    for(const match of files[index].matchAll(/['"](\.\/[^'"\s?]+\?v=[^'"\s]+)['"]/g)){
+      const url=new URL(match[1],new URL(path,root)), asset=url.pathname.slice(1);
+      if(!releaseAssets.has(asset))continue;
+      assert.equal(url.searchParams.get('v'),version,`${path} must load the current ${asset}`);
+      if(path==='sw.js')precached.add(url.href);
+      else references.push(url.href);
+    }
+  }
+  for(const asset of releaseAssets)assert.ok([...precached].some(url=>new URL(url).pathname===`/${asset}`),asset);
+  for(const url of references)assert.ok(precached.has(url),`${url} must also work offline`);
 });
 
 test('service worker installs the complete shell and serves app and diagnostics offline',async()=>{
@@ -106,7 +227,7 @@ test('service worker installs the complete shell and serves app and diagnostics 
   let activation;handlers.message({data:{type:'FOAMA_ACTIVATE_UPDATE'},waitUntil:promise=>activation=promise});await activation;
   assert.equal(skipped,true,'the update action explicitly activates the waiting worker');
   assert.equal(stores.has('foama-old-shell'),false);
-  for(const path of ['/','/diagnose.html','/staedte.html','/willkommen.html','/fahrplan.html','/linienkarte.html','/src/line-map-page.mjs?v=0.10.2','/src/timetable-pdf.mjs?v=0.10.2','/src/install.mjs','/manifest.webmanifest']){
+  for(const path of ['/','/diagnose.html','/staedte.html','/willkommen.html','/impressum.html','/licenses.html','/wear.html','/src/site-theme.js?v=0.12.18','/site-pages.css?v=0.12.18','/fahrplan.html','/linienkarte.html','/src/line-map-page.mjs?v=0.12.18','/src/timetable-pdf.mjs?v=0.12.18','/src/journey-overview.mjs?v=0.18.8','/src/journey-recents.mjs?v=0.18.8','/src/install.mjs','/manifest.webmanifest','/departure-display.css?v=0.18.8','/style.css?v=0.18.8','/departure-board.css?v=0.18.8','/src/departure-board.mjs?v=0.18.8','/src/board-nearby.mjs?v=0.18.8','/src/intercity-board.mjs?v=0.18.8','/src/board-calls.mjs?v=0.13.6','/src/custom-board-map.mjs?v=0.13.8','/src/walking-map.mjs?v=0.13.6','/src/board-filters.mjs?v=0.18.8','/data/cities/innsbruck.json?v=0.13.0','/vendor/doto/doto-latin.woff2','/vendor/doto/doto-latin-ext.woff2']){
     let pending;handlers.fetch({request:new Request(origin+path),respondWith:promise=>pending=promise});
     const response=await pending;assert.equal(response.status,200);assert.ok((await response.text()).length>0);
   }

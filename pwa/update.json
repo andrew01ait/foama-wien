@@ -1,18 +1,21 @@
 {
-  "version": "0.10.2",
-  "wearVersionCode": 26,
-  "wearApkUrl": "/apk/foama-wien-wear-0.7.4.apk",
-  "wearApkSha256": "1f31df225182e95b6c46979c09b8b180f12a8df0abb44aac10ce6550dcaa833a",
-  "changelog": "Kompakter Footer: gleichmäßige Linkabstände, Daten & Lizenzen in derselben Linkgruppe und weniger Leerraum unten in der installierten PWA.",
-  "wearVersion": "0.7.4",
+  "version": "0.18.8",
+  "wearVersionCode": 44,
+  "wearApkUrl": "/apk/foama-wien-wear-0.14.5.apk",
+  "wearApkSha256": "970afb7c43ad3f1c599aec0a4a797bee31cdfebf68e3a4c8630075d24b6c4cd4",
+  "changelog": "Start und Ziel stehen in einer gemeinsamen Karte. Meine Orte öffnet die Auswahl für das jeweilige Feld.",
+  "wearVersion": "0.14.5",
   "wearPackage": "at.andrew.foamawien",
-  "wearApkBytes": 3842666,
+  "wearApkBytes": 7837189,
   "wearMinSdk": 30,
-  "wearChangelog": "Update-Dialog bleibt während Download und Vorbereitung sichtbar wach. Kurze sichtbare Unterbrechungen brechen bestätigte Downloads nicht mehr ab. Android-Installation wird ohne Blockieren der Oberfläche vorbereitet. Installer-Fehler werden angezeigt; Abbruch und Bildschirm-Aus bleiben möglich.",
+  "wearChangelog": "Stations- und Fahrtdetails bleiben sichtbar. Das Display dimmt nach 15 Sekunden Inaktivität. Im Ring-Vollbild bringt der erste Tipp die normale Helligkeit zurück und die Ansicht bleibt offen. Beim Zurückgehen oder App-Wechsel übernimmt die Uhr wieder die normale Displaysteuerung.",
   "wearReleaseNotes": [
-    "Update-Dialog bleibt während Download und Vorbereitung sichtbar wach.",
-    "Kurze sichtbare Unterbrechungen brechen bestätigte Downloads nicht mehr ab.",
-    "Android-Installation wird ohne Blockieren der Oberfläche vorbereitet.",
-    "Installer-Fehler werden angezeigt; Abbruch und Bildschirm-Aus bleiben möglich."
+    "Stations- und Fahrtdetails bleiben sichtbar. Das Display dimmt nach 15 Sekunden Inaktivität.",
+    "Im Ring-Vollbild bringt der erste Tipp die normale Helligkeit zurück und die Ansicht bleibt offen.",
+    "Beim Zurückgehen oder App-Wechsel übernimmt die Uhr wieder die normale Displaysteuerung."
+  ],
+  "releaseNotes": [
+    "Start und Ziel stehen in einer Karte. Über „Tauschen“ in der Mitte wechselst du die Richtung.",
+    "Über „Meine Orte“ am Start- oder Zielfeld wählst du einen gespeicherten Ort anhand von Name und Adresse."
   ]
 }

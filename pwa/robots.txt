@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /api/
+Disallow: /mcp
+Disallow: /_cache/
+
+Sitemap: https://foama-wien.endruuu.chatgpt.site/sitemap.xml

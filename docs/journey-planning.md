@@ -1,3 +1,57 @@
+## Zeitachse
+
+Unter „Einstellungen → Darstellung → Verbindungsanzeige für A nach B“ oder direkt über den Suchergebnissen wechselst du zwischen Standard und Zeitachse. Foama speichert die Auswahl auf dem Gerät. Die Spalten verwenden dieselbe Wiener Uhrzeitskala. Linienfarben kennzeichnen Fahrten, Schraffur kennzeichnet Fußwege und gestrichelte Flächen zeigen Wartezeiten. Bei einem Datumswechsel zeigt die Skala den jeweiligen Tag. Auf schmalen Displays kannst du seitlich durch die Verbindungen wischen. Tippe auf eine Spalte für die Reisedetails.
+
+Verkehrsmittelsymbol und Linie bleiben auch bei kurzen Fahrten sichtbar. Rückt ein Label wegen benachbarter Fahrten aus seiner Position, verbindet eine farbige Linie es mit dem Fahrtblock.
+
+Fußwege und Wartezeiten sind gegenüber den Fahrtblöcken auf drei Viertel der Breite eingerückt. „Schnellste Route“ und „Wenig Umstiege“ ordnen die vorhandenen Verbindungen in Standard und Zeitachse neu. Ein Tipp auf eine Verbindung öffnet die Reisedetails. Unter „Meine Routen“ lassen sich über den Stern im Reisedetail konkrete Wege speichern. Früher über die Zeitachse gespeicherte Wege öffnen sich ebenfalls als Routenfavoriten.
+
+Die blaue Jetzt-Linie zeigt die aktuelle Uhrzeit, wenn sie im dargestellten Zeitraum liegt. Die Abschnittsdauern stehen in Minuten bei jeder Fahrt, jedem Fußweg und jeder Wartezeit. Für einen Abschnitt unter einer Minute steht „<1′“.
+
+## Einstellungen aus der Reise öffnen
+
+Das Zahnrad öffnet den gewohnten Einstellungsdialog über der aktuellen A-nach-B-Ansicht. Beim Schließen siehst du die geladenen Ergebnisse oder das Reisedetail an derselben Stelle.
+
+## Letzte Ziele
+
+Sobald du das Zielfeld antippst, erscheinen bis zu drei zuletzt verwendete Ziele. Beim Tippen zeigt Foama die passenden Einträge aus dieser Liste. Ein Tipp auf den Vorschlag übernimmt die Adresse oder Haltestelle. Die Liste bleibt auf diesem Gerät und lässt sich über „Leeren“ entfernen.
+
+## Reiseübersicht
+
+Die Standardkarten und die Reisedetails verwenden das gleiche Schema mit Einstieg, Linienfolge, Umstiegen und Ausstieg. Bei den Linien steht die Fahrtrichtung, sofern der Planer sie liefert. Bei einem Fußweg zwischen zwei Umstiegshalten erscheinen beide Namen. Bei einem Linienwechsel im selben Fahrzeug zeigt das Schema „Im Fahrzeug bleiben“. In den Standardkarten stehen die Linien und Fahrtrichtungen neben der zugehörigen Station. Die Karten zeigen auch die Dauer der Fahrten, Fußwege und Wartezeiten. „Meine Routen“ zeigt dasselbe Schema mit der gespeicherten Fahr- und Gehzeit. „Neu planen“ berechnet aktuelle Abfahrten, Wartezeiten und Ankunft.
+
+Die Abfahrtskacheln im Reisedetail zeigen die Uhrzeit an erster Stelle. Bei einem künftigen Einstieg beginnt die Liste ab der geplanten Einstiegszeit. Die Wartezeit beim Umstieg ergibt sich aus der Planung. Bei gespeicherten Wegen zeigt jede Abfahrtskachel zusätzlich, wie viele Minuten es ab jetzt bis zur Abfahrt dauert.
+
+## Andere Wege vergleichen
+
+Vor dem ersten Fußweg stehen alle bekannten Varianten für die ganze Route, einschließlich der Wege mit einem späteren Abzweig. Spätere Abzweige stehen nach dem gemeinsamen Fahrtabschnitt und vor dem nächsten Gehweg, der Wartezeit oder dem Einstieg. Eine Variante, deren nächster Schritt vor der gewählten Ankunft beginnt, rückt zum früheren Entscheidungspunkt. Eine Auswahl in der Gesamtübersicht führt an den Anfang des gewählten Weges. Beim Wechsel am Umstieg scrollt die Ansicht zum ersten abweichenden Schritt einschließlich Fußweg.
+
+Bei jedem Fahrzeugwechsel kann man über **Weiterfahrt ab … suchen** weitere Wege zum ursprünglichen Ziel abrufen. Sind bereits Alternativen aufgeklappt, heißt die Aktion **Weitere Wege suchen**. Die Suche verwendet den Kartenpunkt der Ankunft und startet frühestens zur Ankunftszeit oder, bei gespeicherten und vergangenen Wegen, ab jetzt. Sie zeigt die vom Planer gelieferten Weiterfahrten mit ihren eigenen Schritten und Zeiten. Die ursprüngliche Reise bleibt beim Schließen sichtbar.
+
+Die Ankunftsdifferenz bezieht sich auf den aktuell gewählten Gesamtweg. Gespeicherte Wege zeigen Linien und Umstiege ohne frühere Planzeiten.
+
+## Ziel von Android teilen
+
+In Google Maps einen Ort öffnen oder in einer Nachricht die Adresse markieren. Über **Teilen → foama-wien** öffnet sich die Zielkarte in **A nach B**. Ein einzelner Treffer wird übernommen. Bei mehreren Orten zuerst den passenden wählen. **Route von meinem Standort** startet die bestehende Öffi-Suche. **Anderen Start wählen** führt ins Startfeld für Adressen, Stationen, Kartenpunkte und gespeicherte Orte.
+
+Beim Markieren einer Adresse im Browser öffnet „Teilen“ die Liste der Empfänger. „Karte öffnen“ ruft die auf dem Handy registrierten Karten-Apps auf. Kopierte Adressen oder Kartenlinks lassen sich in A nach B ins Zielfeld einfügen. Ein eigener Start bleibt beim Einfügen erhalten. [Android-Installationshilfe](https://foama-wien.endruuu.chatgpt.site/willkommen.html#android-teilen)
+
+Foama übernimmt Zielkoordinaten, Ortsnamen und mitgesendete Adresszeilen aus der Freigabe. Fehlen Adressbestandteile, kann die sichtbare App für den geteilten Zielpunkt bei Transitous eine nahe Adresse abrufen. Eine so gefundene Hausnummer erscheint als „Adresse in der Nähe“. Die Routenplanung verwendet die ursprüngliche Markierung. Eindeutig bekannte Stationsnamen lassen sich lokal übernehmen. Für eine Adresse fragt foama den vorhandenen Geocoder ab. Gängige Google-Maps-Kurzlinks werden über ihre Weiterleitung aufgelöst. Ohne lesbaren Zielpunkt lässt sich das Ziel bearbeiten. Nach der Übergabe entfernt die Seite den Inhalt aus der Adresszeile. Das Gerät speichert eine Route erst beim Tippen auf den Stern.
+
+## Adressen und Meine Orte
+
+Start und Ziel bewahren die vorhandenen Ortszusätze aus dem gewählten Suchtreffer. Die Straße bleibt im Eingabefeld, Postleitzahl/Ort/Bezirk stehen gut umbrechend darunter. Bei einem eigenen Ort steht der selbst vergebene Name, etwa Arbeit, im Feld; darunter die physische Adresse einschließlich verfügbarer Ortsangaben. Die Reiseübersicht und neu gespeicherte Routen bewahren diese Information ebenfalls. Eine alte Route ohne Ortszusatz wird nicht automatisch erneut an einen Geocoder geschickt.
+
+Start und Ziel stehen in derselben Karte. Sobald beide feststehen, tauscht die Schaltfläche dazwischen die beiden Punkte. „Meine Orte“ am gewünschten Feld öffnet die gespeicherten Namen und Adressen. Ein Tipp auf einen Eintrag übernimmt ihn für dieses Feld. Ausgewählte Orte sind in der Liste markiert. Neue Orte lassen sich über „Ort hinzufügen“ speichern. Bearbeiten und Entfernen stehen im Menü am jeweiligen Eintrag. Die Auswahl benutzt die lokal gespeicherten Koordinaten.
+
+Routen speichern ein optionales auf 160 Zeichen begrenztes `detail`-Feld für feste Endpunkte. Es beeinflusst weder physische Endpunkt-/Linienwegidentität noch bereits vergebene Routennamen. Eigene Ortsnamen bleiben lokale Anzeige; dynamische GPS-Endpunkte speichern weder Adresse noch Fix. Bestehende Speicher-/QR-Formate und Standorte bleiben kompatibel.
+
+## Störungen ab PWA 0.11.14
+
+Die ausgewählte Reise zeigt aktuelle Betriebsmeldungen ihrer Wiener Linien direkt unter Start/Ziel. Varianten und importierte Favoriten verwenden nur ihre jeweils gewählten Fahrtabschnitte. Aufklappen zeigt Beschreibung, Linienbezug, Gültigkeit, Abrufstand und amtlichen Link. In Stationsdetails stehen passende Hinweise vor den Abfahrten; eine gewählte Verbindung filtert auf ihre Linie. Aufzüge/Fahrtreppen und geplante Meldungen bleiben dort eigene neutrale Informationen.
+
+Die Daten kommen aus den vorhandenen Monitorantworten, mit denselben Relevanz-/Ablaufregeln wie im Hauptmonitor. Unbekannte bzw. noch nicht abgefragte Linien werden nicht als störungsfrei ausgegeben. Keine zusätzliche Planung oder Monitorabfrage, kein GPS im Meldungs-Cache, kein neuer regionaler Feed. Späte Antworten einer verlassenen Route/Station ändern weder Abfahrten noch Meldungen. Bei fehlender Aktualisierung bleiben noch gültige Hinweise mit ihrem ursprünglichen Quellenalter sichtbar.
+
 # Aktuell: PWA 0.4.2 / Wear 0.4.2
 Live-Abnahme: Bei 29B nach Großfeldsiedlung nennt der Planer das Ziel ohne U-Bahn-Suffix, der Monitor mit „U (über Leopoldau S U)“. PWA und Uhr vergleichen vollständige Zielnamen nach Entfernen reiner S/U-Suffixe. Zusätzliche Monitor-via-Angaben sind bei allgemeinem Planerziel erlaubt; eine ausdrücklich geplante via-Angabe muss übereinstimmen. Keine Teilwort-/Gegenrichtungszuordnung. Gespeicherte Variantenidentitäten bleiben davon getrennt. Zwei Web- und ein nativer Regressionsfall sichern echte Schreibweisen, zweite Etappe und verspätete Detaildaten ab.
 
@@ -28,7 +82,7 @@ Routenfavoriten bleiben lokal getrennt gespeichert. Meine Routen bietet große K
 
 ## Fahrtkarte und Stationen
 
-Reise/Karte zeichnet mit detaillierten Fahrt- und Transfergeometrien aus MOTIS. Ohne Geometrie ausschließlich als schematisch markierte gestrichelte Punktverbindungen. Auf Wunsch lokale Leaflet-/OSM-Karte für Start/Ziel, viewport-begrenzte Stationsmarker und freie Punkte. Stationen/Abfahrten öffnen eigene ganze Stationsansicht mit allen Linien und Richtungen.
+Die Gesamtkarte zeichnet den Reiseverlauf mit Fahrt- und Transfergeometrien aus MOTIS. WC- und Trinkwassermarker entfallen auf dieser Karte. Ohne Geometrie ausschließlich als schematisch markierte gestrichelte Punktverbindungen. Auf Wunsch lokale Leaflet-/OSM-Karte für Start/Ziel, viewport-begrenzte Stationsmarker und freie Punkte. Stationen/Abfahrten öffnen eigene ganze Stationsansicht mit allen Linien und Richtungen.
 
 ## Anbieter, Betrieb und Datenschutz
 

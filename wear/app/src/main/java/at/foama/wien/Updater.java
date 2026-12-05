@@ -1,5 +1,6 @@
 package at.foama.wien;
 
+import android.app.Activity;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
@@ -25,8 +26,21 @@ final class Updater {
     static void observeInstallStatus(InstallStatus listener){installObserver=new java.lang.ref.WeakReference<>(listener);observedInstallSession=-1;}
     static void removeInstallObserver(InstallStatus listener){if(installObserver.get()==listener){installObserver.clear();observedInstallSession=-1;}}
     static void stopObservingInstallSession(){observedInstallSession=-1;}
-    static void reportInstallStatus(int id,int status){InstallStatus listener=installObserver.get();if(id>=0&&id==observedInstallSession&&listener!=null)listener.onResult(status);}
-    interface Callback { void onStatus(String message); void onApk(File file); default void onProgress(long bytes,long total){} }
+    static boolean reportInstallStatus(int id,int status){
+        InstallStatus listener=installObserver.get();
+        if(id<0||id!=observedInstallSession||listener==null)return false;
+        listener.onResult(status);
+        return true;
+    }
+    static boolean installPending(Context ctx){
+        int id=observedInstallSession;
+        return id>=0&&ctx.getPackageManager().getPackageInstaller().getSessionInfo(id)!=null;
+    }
+    interface Callback {
+        void onApk(File file);
+        default void onProgress(long bytes,long total){}
+        default void onVerifying(){}
+    }
     static final class UpdateInfo {
         final String version,sha;final URL url;final int code;final long bytes;final java.util.List<String> notes;
         private UpdateInfo(String version,int code,URL url,String sha,long bytes,java.util.List<String> notes){this.version=version;this.code=code;this.url=url;this.sha=sha;this.bytes=bytes;this.notes=java.util.Collections.unmodifiableList(notes);}
@@ -43,6 +57,7 @@ final class Updater {
             throw new IOException("Eine veröffentlichte HTTPS-Adresse muss im Build hinterlegt sein.");
         JSONObject update=new JSONObject(Repo.jsonHttp(origin+"/update.json?ts="+System.currentTimeMillis(),"GET",null,scope));
         int next=update.optInt("wearVersionCode",0);
+        if(next<=0)throw new IOException("Versionsangabe für die Uhr fehlt");
         if(next<=BuildConfig.VERSION_CODE)return null;
         String path=update.optString("wearApkUrl"), sha=update.optString("wearApkSha256").toLowerCase();
         if(path.isEmpty()||!sha.matches("[0-9a-f]{64}")){
@@ -58,7 +73,7 @@ final class Updater {
     }
     /** Call only after the user confirms the version offered by check(). */
     static void download(Context ctx,UpdateInfo update,Callback cb,RequestScope scope)throws Exception{
-        scope.check();clearDownloadCache(ctx);cb.onStatus("Lade Update "+update.version+" …");cb.onProgress(0,update.bytes);
+        scope.check();clearDownloadCache(ctx);cb.onProgress(0,update.bytes);
         HttpURLConnection connection=scope.open(update.url);File dir=new File(ctx.getCacheDir(),"updates");
         File part=new File(dir,"foama-wien-part.apk"),file=new File(dir,"foama-wien-update.apk");boolean[] delivered={false};
         try{
@@ -75,7 +90,7 @@ final class Updater {
             scope.check();StringBuilder observed=new StringBuilder();for(byte b:hasher.digest())observed.append(String.format("%02x",b&255));
             if(!update.sha.equals(observed.toString()))throw new SecurityException("APK SHA-256 stimmt nicht überein");
             if(update.bytes!=bytes)throw new SecurityException("APK-Größe stimmt nicht überein");
-            cb.onStatus("Download vollständig · Signatur wird geprüft …");verifyApk(ctx,part,update.code);
+            cb.onVerifying();verifyApk(ctx,part,update.code);
             scope.commit(()->{if(!part.renameTo(file))throw new IOException("Update nicht bereit");cb.onApk(file);delivered[0]=true;});
         }finally{connection.disconnect();scope.release(connection);part.delete();if(!delivered[0])file.delete();}
     }
@@ -95,9 +110,9 @@ final class Updater {
             if(!match)throw new SecurityException("APK ist nicht mit dem vorhandenen Signaturschlüssel signiert");
         }
     }
-    static void requestInstallPermission(Context ctx){
+    static void requestInstallPermission(Activity ctx){
         ctx.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-            Uri.parse("package:"+ctx.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            Uri.parse("package:"+ctx.getPackageName())));
     }
     /** Stage the APK on the worker thread; only a still-valid operation may commit. */
     static void requestInstall(Context ctx,File file,RequestScope scope)throws Exception{
@@ -105,6 +120,7 @@ final class Updater {
         PackageInstaller installer=ctx.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         params.setAppPackageName(ctx.getPackageName());params.setSize(file.length());
+        if(Build.VERSION.SDK_INT>=31)params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED);
         int id=installer.createSession(params);
         try(PackageInstaller.Session session=installer.openSession(id)){
             try(InputStream in=new FileInputStream(file);OutputStream out=session.openWrite("base.apk",0,file.length())){

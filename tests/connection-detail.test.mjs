@@ -1,3 +1,5 @@
+import {monitorAllowedAt,claimMonitorAttempt,recordMonitorSource} from '../pwa/src/monitor-timing.mjs';
+const tick=()=>new Promise(setImmediate);
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -63,13 +65,14 @@ test('invalid history targets are ignored and only validated connection fields a
 });
 
 const app=await readFile(new URL('../pwa/src/app.mjs',import.meta.url),'utf8');
-function refreshHarness(){
+function refreshHarness({journeySettingsFrame=false}={}){
  let clock=now,serial=0;const timers=new Map(),calls=[];
  class Clock extends Date{constructor(...args){super(...(args.length?args:[clock]));}static now(){return clock;}}
  const state={settings:{view:'near'},expanded:new Set(),focusedConnection:{...target,ids:['2']},fetchLock:false,refreshPending:false,monitorRequest:null,requestRevision:0,departures:[],lastWlFetch:0,retryAt:0,batchCycle:0,apiFailures:0,fetchError:'',rail:null};
  const document={hidden:false,querySelector:()=>null};
- const ctx=vm.createContext({scheduleRequest:null,regionalRequest:null,loadPlanned:async()=>{},loadRegional:async()=>{},state,document,Date:Clock,AbortController,queueMicrotask,MAX_STOP_IDS:24,WL_RATE_KEY:'rate',
-  $:()=>null,currentPlatformStops:()=>[{...stop,id:'other',rbl:['99']}],findStop:()=>stop,visibleStationIds:()=>new Set(['other']),selectStopIds:()=>['99'],favoriteStopIds:()=>['99'],
+ const board={open:false,targets:()=>[{...stop,id:'board',rbl:['5921']}]};
+ const ctx=vm.createContext({scheduleRequest:null,regionalRequest:null,loadPlanned:async()=>{},loadRegional:async()=>{},state,document,board,journeySettingsFrame,Date:Clock,AbortController,queueMicrotask,MAX_STOP_IDS:24,WL_RATE_KEY:'rate',
+  $:()=>null,currentPlatformStops:()=>[{...stop,id:'other',rbl:['99']}],findStop:()=>stop,visibleStationIds:()=>new Set(['other']),selectStopIds:()=>['99'],favoriteStopIds:stops=>stops.flatMap(s=>s.rbl),
   localStorage:{getItem:()=>null,setItem(){}},updateAppStatus(){},renderConnection(){},render(){},saveDepartureCache(){},
   setTimeout(fn,ms){const id=++serial;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id),
   retainDepartures:(before,incoming,ids)=>retainDepartures(before,incoming,ids,clock),railDepartures:()=>[],retryDelay,apiErrorMessage:()=> 'failed',
@@ -77,40 +80,60 @@ function refreshHarness(){
  });
  const refresh=app.slice(app.indexOf('async function refreshDepartures('),app.indexOf('async function walkingMatrix('));
  const cancel=app.slice(app.indexOf('function cancelMonitor('),app.indexOf('function showConnection('));
+ ctx.monitorAllowedAt=(ids,options)=>monitorAllowedAt(ids,{...options,now:ctx.Date.now(),storage:ctx.localStorage});ctx.claimMonitorAttempt=(ids,options)=>claimMonitorAttempt(ids,{...options,now:()=>ctx.Date.now(),storage:ctx.localStorage,locks:null});ctx.recordMonitorSource=(raw,ids)=>recordMonitorSource(raw,ids,{now:ctx.Date.now(),storage:ctx.localStorage});
  vm.runInContext(cancel+refresh,ctx);
- return {state,document,calls,timers,refresh:ctx.refreshDepartures,cancel:ctx.cancelMonitor,advance(ms){clock+=ms;},runTimer(){const [id,timer]=[...timers][0]||[];if(timer){timers.delete(id);timer.fn();}}};
+ return {state,document,board,calls,timers,refresh:ctx.refreshDepartures,cancel:ctx.cancelMonitor,advance(ms){clock+=ms;},runTimer(){const [id,timer]=[...timers][0]||[];if(timer){timers.delete(id);timer.fn();}}};
 }
 test('actual app polling focuses on the connection platforms and preserves other cached station data',async()=>{
- const h=refreshHarness();h.state.departures=[departure({id:'other',rbl:'99'})];const pending=h.refresh();
+ const h=refreshHarness();h.state.departures=[departure({id:'other',rbl:'99'})];const pending=h.refresh();await tick();await tick();
  assert.deepEqual(Array.from(h.calls[0].ids),['2']);assert.equal(h.calls[0].stops[0].id,stop.id);
  h.calls[0].resolve([departure()]);await pending;
  assert.equal(h.state.departures.length,2);assert.equal(h.state.apiFailures,0);
  await h.refresh(true);assert.equal(h.calls.length,1);assert.equal(h.timers.size,1);assert.ok([...h.timers.values()][0].ms>=30000);
 });
+test('the open vehicle strip joins the existing connection request and closing it removes neighbouring RBLs',async()=>{
+ const h=refreshHarness();h.state.vehicleStrip={ids:()=>['1','2','3','4','5','6','7','8']};let pending=h.refresh();await tick();await tick();assert.deepEqual(Array.from(h.calls[0].ids),['2','1','3','4','5','6','7','8']);h.calls[0].resolve([departure()]);await pending;assert.equal(h.calls.length,1);
+ h.state.vehicleStrip.ids=()=>[];h.advance(30100);pending=h.refresh();await tick();assert.deepEqual(Array.from(h.calls[1].ids),['2']);h.calls[1].resolve([departure()]);await pending;
+});
+test('station departures keep priority and the expanded strip never exceeds the shared 24-RBL ceiling',async()=>{
+ const h=refreshHarness();h.state.focusedConnection.ids=Array.from({length:20},(_,i)=>String(i+1));h.state.vehicleStrip={ids:()=>Array.from({length:8},(_,i)=>String(i+21))};const pending=h.refresh();await tick();await tick();assert.equal(h.calls[0].ids.length,24);assert.deepEqual(Array.from(h.calls[0].ids.slice(0,20)),h.state.focusedConnection.ids);h.calls[0].resolve([]);await pending;
+});
 test('actual app manual refresh and repeated requests preserve the global 30-second wait and backoff',async()=>{
- const h=refreshHarness();const pending=h.refresh();h.calls[0].reject(Object.assign(Error('429'),{status:429}));await pending;
+ const h=refreshHarness();const pending=h.refresh();await tick();await tick();h.calls[0].reject(Object.assign(Error('429'),{status:429}));await pending;
  assert.equal(h.state.apiFailures,1);assert.equal(h.state.retryAt,now+60000);
  await h.refresh(true);await h.refresh(true);assert.equal(h.calls.length,1);assert.equal(h.timers.size,1);assert.ok([...h.timers.values()][0].ms>=60000);
 });
 test('actual app skips polling in the background and while another dialog covers the connection',async()=>{
  const h=refreshHarness();h.document.hidden=true;await h.refresh();h.document.hidden=false;h.document.querySelector=()=>({open:true});await h.refresh();assert.equal(h.calls.length,0);
+ const embedded=refreshHarness({journeySettingsFrame:true});await embedded.refresh(true);assert.equal(embedded.calls.length,0);
+});
+test('the visible departure board requests only its selected stops with the shared refresh interval', async () => {
+ const h=refreshHarness();h.board.open=true;
+ const pending=h.refresh();await tick();await tick();
+ assert.deepEqual(Array.from(h.calls[0].ids), ['5921']);
+ assert.equal(h.calls[0].stops[0].id, 'board');
+ h.calls[0].resolve([]);await pending;await h.refresh();
+ assert.equal(h.calls.length, 1);
+ assert.ok([...h.timers.values()][0].ms>=30_000);
+ h.document.hidden=true;h.advance(31_000);h.runTimer();await tick();
+ assert.equal(h.calls.length, 1);
 });
 test('changing view cancels an in-flight broad request, ignores late data and queues the new target without bypassing the interval',async()=>{
- const h=refreshHarness();h.state.focusedConnection=null;const pending=h.refresh();assert.deepEqual(h.calls[0].ids,['99']);
+ const h=refreshHarness();h.state.focusedConnection=null;const pending=h.refresh();await tick();await tick();assert.deepEqual(h.calls[0].ids,['99']);
  h.cancel();h.state.focusedConnection={...target,ids:['2']};await h.refresh();assert.equal(h.calls[0].signal.aborted,true);
  h.calls[0].resolve([departure({rbl:'99'})]);await pending;await new Promise(resolve=>setImmediate(resolve));
  assert.equal(h.state.departures.length,0);assert.equal(h.state.apiFailures,0);assert.equal(h.calls.length,1);assert.equal(h.timers.size,1);
- h.advance(30100);h.runTimer();assert.deepEqual(Array.from(h.calls[1].ids),['2']);h.calls[1].resolve([departure()]);await new Promise(resolve=>setImmediate(resolve));assert.equal(h.state.departures[0].rbl,'2');
+ h.advance(30100);h.runTimer();await tick();assert.deepEqual(Array.from(h.calls[1].ids),['2']);h.calls[1].resolve([departure()]);await new Promise(resolve=>setImmediate(resolve));assert.equal(h.state.departures[0].rbl,'2');
 });
 test('background cancellation does not turn into a network error or a retry',async()=>{
- const h=refreshHarness(),pending=h.refresh();h.document.hidden=true;h.cancel();h.calls[0].reject(new DOMException('cancelled','AbortError'));await pending;
+ const h=refreshHarness(),pending=h.refresh();await tick();await tick();h.document.hidden=true;h.cancel();h.calls[0].reject(new DOMException('cancelled','AbortError'));await pending;
  assert.equal(h.state.apiFailures,0);assert.equal(h.state.fetchError,'');assert.equal(h.timers.size,0);assert.equal(h.state.fetchLock,false);
 });
 test('opening and closing the real connection page retains overview scroll, selection and favorite values',()=>{
  const state={focusedConnection:null,departures:[departure()],favorites:[{...target}],connectionOpener:{dataset:{connectionStop:stop.id,connectionRoute:'U6',connectionTowards:'Floridsdorf'}}},nodes=new Map(),frames=[],scrolls=[];let focuses=0;
  const opener={dataset:state.connectionOpener.dataset,focus(options){assert.equal(options.preventScroll,true);focuses++;}};
- const $=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,focus(){},querySelectorAll:()=>[opener]});return nodes.get(id);};
- const ctx=vm.createContext({scheduleRequest:null,regionalRequest:null,loadPlanned:async()=>{},loadRegional:async()=>{},state,$,findStop:()=>stop,connectionRequestIds,document:{body:{classList:{toggle(){}}}},window:{scrollY:432,scrollTo:value=>scrolls.push(value)},cancelMonitor(){},favoriteMenus:{close(){}},stationViewport:{pause(){},schedule(){}},render(){},requestAnimationFrame:fn=>frames.push(fn),refreshDepartures(){}});
+ const $=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,focus(){},append(node){assert.ok(node);},querySelectorAll:()=>[opener]});return nodes.get(id);};
+ const ctx=vm.createContext({scheduleRequest:null,regionalRequest:null,loadPlanned:async()=>{},loadRegional:async()=>{},state,$,createStationVehiclePanel:()=>({element:{},dispose(){},ids:()=>[]}),findStop:()=>stop,connectionRequestIds,document:{body:{classList:{toggle(){}}}},window:{scrollY:432,scrollTo:value=>scrolls.push(value)},cancelMonitor(){},favoriteMenus:{close(){}},stationViewport:{pause(){},schedule(){}},nearbyRail:{pause(){}},render(){},requestAnimationFrame:fn=>frames.push(fn),refreshDepartures(){}});
  vm.runInContext(app.slice(app.indexOf('function showConnection('),app.indexOf('function connectionRefreshText(')),ctx);
  const before=JSON.stringify(state.favorites);ctx.showConnection(target);frames.shift()();assert.equal($('overviewMain').hidden,true);assert.equal($('connectionView').hidden,false);assert.equal(state.overviewScroll,432);
  ctx.showConnection({...target,towards:'Siebenhirten'});frames.shift()();assert.equal(state.overviewScroll,432);
@@ -128,7 +151,7 @@ test('cancelled operator response does not update learned lines, notice caches, 
 });
 test('a delayed open callback cannot scroll a restored overview back to the top',()=>{
  const state={focusedConnection:null,departures:[],connectionOpener:null},frames=[],scrolls=[];
- const ctx=vm.createContext({scheduleRequest:null,regionalRequest:null,loadPlanned:async()=>{},loadRegional:async()=>{},state,$:()=>({hidden:false,focus(){},querySelectorAll:()=>[]}),findStop:()=>stop,connectionRequestIds,document:{body:{classList:{toggle(){}}}},window:{scrollY:640,scrollTo:value=>scrolls.push(value)},cancelMonitor(){},favoriteMenus:{close(){}},stationViewport:{pause(){},schedule(){}},render(){},requestAnimationFrame:fn=>frames.push(fn),refreshDepartures(){}});
+ const ctx=vm.createContext({scheduleRequest:null,regionalRequest:null,loadPlanned:async()=>{},loadRegional:async()=>{},state,createStationVehiclePanel:()=>({element:{},dispose(){},ids:()=>[]}),$:()=>({hidden:false,focus(){},append(node){assert.ok(node);},querySelectorAll:()=>[]}),findStop:()=>stop,connectionRequestIds,document:{body:{classList:{toggle(){}}}},window:{scrollY:640,scrollTo:value=>scrolls.push(value)},cancelMonitor(){},favoriteMenus:{close(){}},stationViewport:{pause(){},schedule(){}},nearbyRail:{pause(){}},render(){},requestAnimationFrame:fn=>frames.push(fn),refreshDepartures(){}});
  vm.runInContext(app.slice(app.indexOf('function showConnection('),app.indexOf('function connectionRefreshText(')),ctx);ctx.showConnection(target);ctx.showConnection(null);while(frames.length)frames.shift()();assert.deepEqual(scrolls.map(s=>s.top),[640]);
 });
 

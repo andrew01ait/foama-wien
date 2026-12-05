@@ -1,7 +1,9 @@
 import {reserveJourneyRequest} from './journey-service.mjs';
 import {normalizeRegionalBoard,normalizeLinzBoard} from '../../pwa/src/regional-departures.mjs';
+import {fallbackBoard, mergeBoardRows, regionalStationId, salzburgObus} from './board-providers.mjs';
+import {timetableRows, visibleRows} from './intercity-service.mjs';
 
-const UA='foama-wien/0.10.2 (+https://foama-wien.endruuu.chatgpt.site; noncommercial open-source transit app)';
+const UA='foama-wien/0.13.0 (+https://foama-wien.endruuu.chatgpt.site; noncommercial open-source transit app)';
 const inflight=new Map();
 const answer=(body,status=200)=>Response.json(body,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});
 async function boundedJson(response){
@@ -16,15 +18,39 @@ async function publicJson(url,fetcher,signal){
   if(!response.ok){await response.body?.cancel();throw Error('provider-http');}const data=await boundedJson(response);if(controller.signal.aborted)throw new DOMException('Beendet','AbortError');return data;
  }finally{clearTimeout(timer);signal.removeEventListener('abort',abort);}
 }
+function regionalRow(row,stop,now){
+ return {id:[row.source,stop.id,row.route,row.towards,row.scheduled].join('|'),provider:'transitous',source:row.source,operator:row.operator,
+  stopId:stop.id,providerStopId:stop.providerStopId,station:stop.name,route:row.route,towards:row.towards,
+  mode:row.mode,scheduled:row.scheduled,realtime:row.realtime,actual:row.actual,quality:row.realtime?'live':'schedule',
+  fetchedAt:row.fetchedAt||new Date(now).toISOString(),platform:row.platform,barrierFree:row.barrierFree??null,
+  ...(row.calls?.length ? {calls: row.calls} : {}),
+  ...(row.via?.length ? {via: row.via} : {}),
+ };
+}
+
+async function innsbruckRows(stop,options){
+ const {env,now}=options;
+ const feeds=await env.INTERCITY_DATA('urban',stop.city,stop.id);
+ const {rows}=timetableRows(feeds,stop.id,now,4*3600_000);
+ const updates=await fallbackBoard('innsbruck',regionalStationId(stop.ifopt),options);
+ return visibleRows(mergeBoardRows(rows,updates).filter(row=>!row.cancelled),now,64).map(row=>regionalRow(row,stop,now));
+}
 async function stationBoard(stop,env,{fetcher,now,cache,origin,signal}){
- const key=new Request(new URL('/_cache/regional-board-v2/'+encodeURIComponent(stop.id),origin));
+ const key=new Request(new URL('/_cache/regional-board-v3/'+encodeURIComponent(stop.id),origin));
  if(cache){const hit=await cache.match(key);if(hit){const body=await hit.json();if(body.checkedAt<=now+1000&&now-body.checkedAt<30000)return body;}}
  const flightKey=origin+'|'+stop.id;if(inflight.has(flightKey))return inflight.get(flightKey);
  if(inflight.size>=8)throw Error('overloaded');
  const operation=(async()=>{
+  if(stop.city==='innsbruck'&&env.INTERCITY_DATA){
+   const departures=await innsbruckRows(stop,{env,now,fetcher,cache,origin});
+   const body={station:stop.id,checkedAt:now,source:'Verkehrsverbund Tirol',departures};
+   if(!signal.aborted&&cache)await cache.put(key,Response.json(body,{headers:{'cache-control':'public,max-age=30'}})).catch(()=>{});
+   return body;
+  }
   // Public station boards share the existing aggregate Transitous allowance.
   // No city can multiply the 700-request plan/walk/board budget.
-  if(!await reserveJourneyRequest(env.DB,{now,kind:'plan'}))throw Error('budget');
+  const hasBudget=await reserveJourneyRequest(env.DB,{now,kind:'plan'});
+  if(!hasBudget&&stop.city!=='salzburg')throw Error('budget');
   let departures=null,source='Transitous';
   if(stop.city==='linz'){
    const url=new URL('https://www.linzag.at/static/XML_DM_REQUEST');url.search=new URLSearchParams({outputFormat:'JSON',type_dm:'stop',name_dm:stop.ifopt,locationServerActive:'1',stateless:'1',mode:'direct',useRealtime:'1',limit:'64',coordOutputFormat:'WGS84[DD.ddddd]'}).toString();
@@ -34,7 +60,15 @@ async function stationBoard(stop,env,{fetcher,now,cache,origin,signal}){
    // An additional fallback request is accounted separately as well.
    if(stop.city==='linz'&&!await reserveJourneyRequest(env.DB,{now,kind:'plan'}))throw Error('budget');
    const url=new URL('https://api.transitous.org/api/v6/stoptimes');url.search=new URLSearchParams({stopId:stop.providerStopId,n:'64',language:'de',arriveBy:'false',exactRadius:'false'}).toString();
-   departures=normalizeRegionalBoard(await publicJson(url.href,fetcher,signal),stop,now);
+   if(hasBudget){
+    try{departures=normalizeRegionalBoard(await publicJson(url.href,fetcher,signal),stop,now,salzburgObus);}
+    catch(error){if(stop.city!=='salzburg'||signal.aborted)throw error;}
+   }
+   if(stop.city==='salzburg'&&!departures?.some(row=>row.realtime)){
+    const updates=await fallbackBoard('salzburg',regionalStationId(stop.ifopt),{env,now,fetcher,cache,origin});
+    if(departures===null&&!updates.length)throw Error(hasBudget?'provider-unavailable':'budget');
+    departures=visibleRows(mergeBoardRows(departures||[],updates.map(row=>({...row,...regionalRow(row,stop,now)}))).filter(row=>!row.cancelled),now,64);
+   }
   }
   const body={station:stop.id,checkedAt:now,source,departures};
   if(!signal.aborted&&cache)await cache.put(key,Response.json(body,{headers:{'cache-control':'public,max-age=30'}})).catch(()=>{});

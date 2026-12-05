@@ -1,11 +1,8 @@
-import {createThemeController} from './theme.mjs?v=0.10.2';
-import {CITY_PREFERENCE,cityPreference,recentDetectedCity} from './city-profiles.mjs?v=0.10.2';
+import {CITY_PREFERENCE,cityPreference,recentDetectedCity} from './city-profiles.mjs?v=0.13.0';
 
-let theme='system';try{theme=JSON.parse(localStorage.getItem('foama.settings.v1')||'{}').theme;}catch{}
-createThemeController({preference:theme});
 const table=document.getElementById('capabilitiesTable');
 function show(city){
- const selected=['wien','graz','linz','salzburg'].includes(city)?city:'all';
+ const selected=['wien','graz','linz','salzburg','innsbruck'].includes(city)?city:'all';
  for(const cell of table.querySelectorAll('[data-city-column]'))cell.hidden=selected!=='all'&&cell.dataset.cityColumn!==selected;
  for(const button of document.querySelectorAll('[data-city-view]'))button.setAttribute('aria-pressed',String(button.dataset.cityView===selected));
  table.classList.toggle('single-city',selected!=='all');

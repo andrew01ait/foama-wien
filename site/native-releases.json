@@ -77,6 +77,114 @@
       "version": "0.7.4",
       "bytes": 3842666,
       "sha256": "1f31df225182e95b6c46979c09b8b180f12a8df0abb44aac10ce6550dcaa833a"
+    },
+    {
+      "filename": "foama-wien-wear-0.8.0.apk",
+      "version": "0.8.0",
+      "bytes": 5213642,
+      "sha256": "3b814dfed160470a470733ce795f7ead082ecaf0abb908d4304de4d0ac1fb1ba"
+    },
+    {
+      "filename": "foama-wien-wear-0.8.1.apk",
+      "version": "0.8.1",
+      "bytes": 5217738,
+      "sha256": "eb2d70ab908c034b4c763e4e4bbae6921f572df9144c202eff6d37f67e9638a8"
+    },
+    {
+      "filename": "foama-wien-wear-0.8.2.apk",
+      "version": "0.8.2",
+      "bytes": 5217738,
+      "sha256": "00797d5fe36588291b45685f651250260fc5011314c219740fb3fc5f0f50d972"
+    },
+    {
+      "filename": "foama-wien-wear-0.8.3.apk",
+      "version": "0.8.3",
+      "bytes": 5217738,
+      "sha256": "c6ebbc9e6315dc7034dddab274c57ac16ac6aa4c3eadae15c7773674c0f6cff0"
+    },
+    {
+      "filename": "foama-wien-wear-0.9.0.apk",
+      "version": "0.9.0",
+      "bytes": 7196177,
+      "sha256": "01a2fd9c1bf098afef65c7e6212e3bee101a11c1ff9b8e4661ca1d36a7c381cc"
+    },
+    {
+      "filename": "foama-wien-wear-0.9.1.apk",
+      "version": "0.9.1",
+      "bytes": 7196177,
+      "sha256": "ec1a9223256a41cc00d3eeab4470c1343617afc93bef031bb188104ad4b4323c"
+    },
+    {
+      "filename": "foama-wien-wear-0.9.2.apk",
+      "version": "0.9.2",
+      "bytes": 7196177,
+      "sha256": "35e1194dfc36620adc17d0d9cac6230a197c41083b4614f3aa4e57bdbe6a74c8"
+    },
+    {
+      "filename": "foama-wien-wear-0.9.3.apk",
+      "version": "0.9.3",
+      "bytes": 7196177,
+      "sha256": "8d3909114c211aac72beac73f91d1ec47c13fda5afd7c96864f084216519e116"
+    },
+    {
+      "filename": "foama-wien-wear-0.10.0.apk",
+      "version": "0.10.0",
+      "bytes": 7714309,
+      "sha256": "7d9528f310752a50f54916d38dde394f502356c43eece42c1871e2d7f589bce9"
+    },
+    {
+      "filename": "foama-wien-wear-0.11.0.apk",
+      "version": "0.11.0",
+      "bytes": 7820805,
+      "sha256": "083a7563fcf36636c6e94b89277f360f9ab54ccadbae285847f1520e989d19ef"
+    },
+    {
+      "filename": "foama-wien-wear-0.12.0.apk",
+      "version": "0.12.0",
+      "bytes": 7824901,
+      "sha256": "aba06cfca92b7ac81bcc2535bc06d7621dc353ae40704ec86122cad40a02371d"
+    },
+    {
+      "filename": "foama-wien-wear-0.13.0.apk",
+      "version": "0.13.0",
+      "bytes": 7824901,
+      "sha256": "6e7b5c828588a275021754c995fa2b372f3413a917b2f611b15f01afb01a3eda"
+    },
+    {
+      "filename": "foama-wien-wear-0.14.0.apk",
+      "version": "0.14.0",
+      "bytes": 7828997,
+      "sha256": "4df213099966865f9195aafd69a78b1fd8ead31422f46a2139fc7698e934467d"
+    },
+    {
+      "filename": "foama-wien-wear-0.14.1.apk",
+      "version": "0.14.1",
+      "bytes": 7833093,
+      "sha256": "478ef36043166d672ca467334c4c04d1cb39673662ff91c572708c1826279fe1"
+    },
+    {
+      "filename": "foama-wien-wear-0.14.2.apk",
+      "version": "0.14.2",
+      "bytes": 7833093,
+      "sha256": "92339f410436e2a11ac3603033a6330545715c13218c2798cba1c3e3367bb0b8"
+    },
+    {
+      "filename": "foama-wien-wear-0.14.3.apk",
+      "version": "0.14.3",
+      "bytes": 7833093,
+      "sha256": "6ab00bc8a6119f3d648275d20b1411e0ef88c302aa0989f2e3bc11b6fa4631cd"
+    },
+    {
+      "filename": "foama-wien-wear-0.14.4.apk",
+      "version": "0.14.4",
+      "bytes": 7833093,
+      "sha256": "65e42a53221a8eaa8fc542ffbc147f4c05dc6b0d6d558b9f8ac64ecf6a31fd72"
+    },
+    {
+      "filename": "foama-wien-wear-0.14.5.apk",
+      "version": "0.14.5",
+      "bytes": 7837189,
+      "sha256": "970afb7c43ad3f1c599aec0a4a797bee31cdfebf68e3a4c8630075d24b6c4cd4"
     }
   ]
 }
