@@ -1,6 +1,6 @@
 # Veröffentlichung und Betrieb
 
-Aktueller App-Stand PWA 0.18.8 / Wear 0.14.5, nativer Code 44. Diese Anleitung gilt für die bestehende öffentliche Site und die interne Release-Arbeit. Für einen eigenen Betrieb ergänzend [Konfiguration](docs/configuration.md) und [GitHub/Quellabgleich](docs/github.md) lesen.
+Aktueller App-Stand PWA 0.18.9 / Wear 0.14.5, nativer Code 44. Diese Anleitung gilt für die bestehende öffentliche Site und die interne Release-Arbeit. Für einen eigenen Betrieb ergänzend [Konfiguration](docs/configuration.md) und [GitHub/Quellabgleich](docs/github.md) lesen.
 
 Chrome aktualisiert den Android-Teilen-Eintrag über das installierte WebAPK. Zur Geräteabnahme in Google Maps einen Ort teilen und im Browser eine Adresse markieren und „Teilen“ wählen. In der vollständigen App-Liste foama-wien öffnen und Straße, Hausnummer, PLZ und Ort auf der Zielkarte und im Zielfeld vergleichen. Einen reinen Pin separat auf seine gekennzeichnete nahe Adresse und die ursprüngliche Kartenposition prüfen. Bei einer älteren Installation den Update-Status unter `chrome://webapks` prüfen. [Geräteanleitung](https://foama-wien.endruuu.chatgpt.site/willkommen.html#android-teilen)
 

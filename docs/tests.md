@@ -1,3 +1,7 @@
+## PWA 0.18.9 · Fußwege in der Routenkarte · 05.12.2026
+
+Die Routenkarte zeigt im Test Fußwege mit Dauer und Strecke in der Reihenfolge der Reise. Der Transfer am Schottenring zeigt den Weg von Steig 2 zu Steig 1 und die Wartezeit separat. Weitere Prüfungen decken reine Fußwege und gespeicherte Routen mit teilweise fehlenden Streckenlängen ab.
+
 ## PWA 0.18.8 · Start, Ziel und Meine Orte · 04.12.2026
 
 Die Tests wechseln zwischen Ortsauswahl für Start und Ziel und prüfen die übernommenen Koordinaten, die Markierung des ausgewählten Orts und den Zustand der Tauschen-Schaltfläche. Die Tests für Bearbeiten, Entfernen und Abbrechen verwenden denselben Dialog.

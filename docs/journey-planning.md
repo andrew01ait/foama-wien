@@ -18,7 +18,9 @@ Sobald du das Zielfeld antippst, erscheinen bis zu drei zuletzt verwendete Ziele
 
 ## Reiseübersicht
 
-Die Standardkarten und die Reisedetails verwenden das gleiche Schema mit Einstieg, Linienfolge, Umstiegen und Ausstieg. Bei den Linien steht die Fahrtrichtung, sofern der Planer sie liefert. Bei einem Fußweg zwischen zwei Umstiegshalten erscheinen beide Namen. Bei einem Linienwechsel im selben Fahrzeug zeigt das Schema „Im Fahrzeug bleiben“. In den Standardkarten stehen die Linien und Fahrtrichtungen neben der zugehörigen Station. Die Karten zeigen auch die Dauer der Fahrten, Fußwege und Wartezeiten. „Meine Routen“ zeigt dasselbe Schema mit der gespeicherten Fahr- und Gehzeit. „Neu planen“ berechnet aktuelle Abfahrten, Wartezeiten und Ankunft.
+Die Standardkarten und die Reisedetails verwenden das gleiche Schema mit Einstieg, Linienfolge, Umstiegen und Ausstieg. In den Standardkarten stehen die Linien, Fahrtrichtungen und Fahrtdauern neben der Einstiegsstation. Bei einem Linienwechsel im selben Fahrzeug zeigt das Schema „Im Fahrzeug bleiben“.
+
+Die Standardkarte ordnet jeden Fußweg dem Einstieg, Umstieg oder Weg zum Ziel zu. Der Eintrag zeigt die Gehzeit, die verfügbare Streckenlänge des Routenplaners und die Punkte, zwischen denen du gehst. Am Umstieg erscheinen verfügbare Steige. Wartezeiten stehen zwischen den betreffenden Etappen in einer eigenen Zeile. „Meine Routen“ zeigt das gleiche Schema mit den gespeicherten Angaben. „Neu planen“ berechnet aktuelle Abfahrten, Wartezeiten und Ankunft.
 
 Die Abfahrtskacheln im Reisedetail zeigen die Uhrzeit an erster Stelle. Bei einem künftigen Einstieg beginnt die Liste ab der geplanten Einstiegszeit. Die Wartezeit beim Umstieg ergibt sich aus der Planung. Bei gespeicherten Wegen zeigt jede Abfahrtskachel zusätzlich, wie viele Minuten es ab jetzt bis zur Abfahrt dauert.
 

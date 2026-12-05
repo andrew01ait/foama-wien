@@ -1,8 +1,8 @@
 # Aktueller Projektstand
 
-Stand 4. Dezember 2026. **PWA 0.18.8, Wear 0.14.5 / Code 44.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
+Stand 5. Dezember 2026. **PWA 0.18.9, Wear 0.14.5 / Code 44.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
 
-„A nach B“ fasst Start, Ziel und Tauschen in einer Karte zusammen. „Meine Orte“ öffnet die Auswahlliste für das jeweilige Feld. Das Zielfeld schlägt die letzten drei Ziele vor. Standardkarten und Zeitachse bleiben beim Wechsel der Routenpräferenz geöffnet. Die Zeitachse zeigt die aktuelle Uhrzeit. Standardkarten und „Meine Routen“ verwenden das Schema mit Haltestellen, Linien, Fahrtrichtungen und Etappendauern. Im Reisedetail stehen die Abfahrtsuhrzeiten im Vordergrund. Die Einstellungen öffnen sich über der laufenden Reise. [Reiseplanung](docs/journey-planning.md)
+„A nach B“ fasst Start, Ziel und Tauschen in einer Karte zusammen. „Meine Orte“ öffnet die Auswahlliste für das jeweilige Feld. Das Zielfeld schlägt die letzten drei Ziele vor. Standardkarten und Zeitachse bleiben beim Wechsel der Routenpräferenz geöffnet. Die Zeitachse zeigt die aktuelle Uhrzeit. Standardkarten und „Meine Routen“ zeigen Fußwege vor dem Einstieg, am Umstieg oder nach dem Ausstieg mit Dauer und verfügbarer Strecke. Im Reisedetail stehen die Abfahrtsuhrzeiten im Vordergrund. Die Einstellungen öffnen sich über der laufenden Reise. [Reiseplanung](docs/journey-planning.md)
 
 In den Darstellungseinstellungen stehen zu allen Farbschemata, Stationskarten, Abfahrtsanzeigen und A-nach-B-Ansichten Vorschauen mit kurzen Beschreibungen.
 
