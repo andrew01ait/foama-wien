@@ -326,7 +326,7 @@
   background: var(--surface);
   content: "";
 }
-.journey-schematic-node:is(:first-child, :last-child)::before { background: var(--mint); }
+.journey-schematic-node[data-terminal]::before { background: var(--mint); }
 .journey-schematic-node::after {
   position: absolute;
   inset: 0 auto 0 .3125rem;
@@ -335,8 +335,8 @@
   opacity: .55;
   content: "";
 }
-.journey-schematic-node:first-child::after { inset-block-start: 50%; }
-.journey-schematic-node:last-child::after { inset-block-end: 50%; }
+.journey-schematic-node[data-terminal="start"]::after { inset-block-start: 50%; }
+.journey-schematic-node[data-terminal="end"]::after { inset-block-end: 50%; }
 .journey-schematic-kind { grid-row: 1; grid-column: 1 / -1; color: var(--muted); font-size: .78rem; line-height: 1.25; }
 .journey-schematic-stop {
   grid-row: 2;
@@ -369,14 +369,47 @@
   overflow-wrap: anywhere;
 }
 .journey-schematic-segments {
-  display: block;
-  grid-column: 1 / -1;
-  grid-row: 4;
-  margin-block-start: .16rem;
+  position: relative;
+  display: grid;
+  gap: .22rem;
+  padding: .24rem 0 .24rem 1.5rem;
   color: var(--muted);
-  font-size: .73rem;
-  line-height: 1.25;
+  font-size: .75rem;
+  line-height: 1.35;
 }
+.journey-schematic-segments[data-transfer]::before {
+  position: absolute;
+  inset: 0 auto 0 .3125rem;
+  width: .125rem;
+  background: var(--mint);
+  opacity: .55;
+  content: "";
+}
+.journey-schematic-walk {
+  display: grid;
+  gap: .12rem;
+  padding: .3rem .46rem;
+  border-inline-start: 2px solid var(--stroke);
+  border-radius: .35rem;
+  background: var(--surface2);
+}
+.journey-schematic-walk-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .05rem .5rem;
+  color: var(--text);
+  font-weight: 650;
+}
+.journey-schematic-walk-measures {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.journey-schematic-walk-points {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.journey-schematic-wait { padding-inline-start: .46rem; }
 .journey-result .journey-schematic { margin-block: .55rem .65rem; }
 .journey-result-details { display: block; margin-top: .55rem; font-size: .86rem; }
 

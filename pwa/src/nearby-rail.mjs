@@ -1,8 +1,8 @@
 import {haversineMeters, withinRadius} from './core.mjs?v=0.12.18';
-import {stationWords} from './board-filters.mjs?v=0.18.8';
-import {boardRouteName, tripIdentity} from './board-identity.mjs?v=0.18.8';
-import {escape, intercityPreviewTime, intercityRows} from './board-cards.mjs?v=0.18.8';
-import {BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.18.8';
+import {stationWords} from './board-filters.mjs?v=0.18.9';
+import {boardRouteName, tripIdentity} from './board-identity.mjs?v=0.18.9';
+import {escape, intercityPreviewTime, intercityRows} from './board-cards.mjs?v=0.18.9';
+import {BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.18.9';
 
 const regionalModes = ['sbahn', 'regional'];
 const maxRequests = 3;

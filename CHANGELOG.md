@@ -1,3 +1,7 @@
+## PWA 0.18.9 · Fußwege in der Routenkarte · 05.12.2026
+
+Standard und „Meine Routen“ zeigen Fußwege in der Reihenfolge der Reise. Pro Fußweg stehen Start- und Endpunkt, Gehzeit sowie die verfügbare Streckenlänge. Enthält der Plan einen Bahnsteigwechsel, erscheint der jeweilige Steig beim Umstieg. Wartezeiten stehen zwischen den Etappen separat.
+
 ## PWA 0.18.8 · Start, Ziel und Meine Orte · 04.12.2026
 
 Start und Ziel stehen in einer gemeinsamen Karte mit „Tauschen“ dazwischen. Über „Meine Orte“ am jeweiligen Feld lassen sich gespeicherte Adressen direkt für den Start oder das Ziel auswählen. Hinzufügen und Bearbeiten sind in der Ortsliste erreichbar.
