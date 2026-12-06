@@ -1,4 +1,7 @@
 {
+  "applicationId": "at.andrew.foamawien.play",
+  "appLabel": "Foama Wien Play",
+  "revision": 2,
   "targetSdk": 35,
   "compileSdk": 35
 }

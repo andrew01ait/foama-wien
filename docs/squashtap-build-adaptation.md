@@ -45,7 +45,9 @@ Die App prüft Updates zunächst nur über Metadaten. Erst die zusätzliche Best
 
 ## Internen Google-Play-Test vorbereiten
 
-Beide Kanäle verwenden dasselbe Paket, dieselben App-Quellen und die Version aus `wear/build-config.json`. Der Play-Build hängt `-play.1` an die gemeinsame Version an und verwendet den um eins höheren Versionscode. `wear/play-build-config.json` legt dafür API 35 fest. Die Quelle unter `wear/app/src/play/` zeigt die Update-Hinweise für Google Play. Der Build entfernt den direkten APK-Installer samt Berechtigung und Receiver aus dem App Bundle.
+Beide Kanäle verwenden dieselben App-Quellen und die Basisversion aus `wear/build-config.json`. Die direkte APK verwendet `at.andrew.foamawien`. `wear/play-build-config.json` legt das separate Paket `at.andrew.foamawien.play`, den Anzeigenamen „Foama Wien Play“ und API 35 fest. Beide können parallel auf derselben Uhr installiert werden und speichern Einstellungen und Favoriten pro Installation.
+
+Der Play-Build verwendet die konfigurierte Revision als Suffix und addiert sie zum Basiscode. Aus Wear 0.14.5 / Code 44 wird mit Revision 2 die Play-Version 0.14.5-play.2 / Code 46. Für Updates muss der Versionscode innerhalb des jeweiligen Pakets steigen. Die Play-Variante zeigt Update-Hinweise für Google Play. Der Build entfernt den direkten APK-Installer samt Berechtigung und Receiver aus dem App Bundle.
 
 Stelle den privaten Play-Upload-Keystore wieder her und setze seine Passwörter in der Build-Umgebung. Der öffentliche Fingerabdruck steht in `wear/play-upload-signing.json`.
 
@@ -54,7 +56,7 @@ python3 scripts/bootstrap_android.py --play
 python3 scripts/build.py --play --base-url https://foama-wien.endruuu.chatgpt.site --out .local/play-release
 ```
 
-In Play Console läuft der erste Test im internen Wear-OS-Track. Richte Play App Signing mit dem Originalschlüssel der direkt installierten APK ein, wenn vorhandene Installationen über Google Play aktualisierbar bleiben sollen. Verwende dafür Googles verschlüsselten Export/Import im Play-Console-Dialog. Das AAB wird mit dem separaten Upload-Schlüssel signiert. Setze bei der nächsten gemeinsamen Veröffentlichung den Basiscode über den letzten Play-Code, damit auch ein Wechsel zurück zur Direktinstallation als Update möglich ist. Auf die Codes 44 und 45 folgen somit 46 und 47.
+Lege für `at.andrew.foamawien.play` einen neuen App-Eintrag in Play Console an und lade das AAB im internen Test hoch. Play App Signing kann den App-Signaturschlüssel des neuen Pakets erzeugen und verwalten. Das AAB ist mit dem vorhandenen Play-Upload-Schlüssel signiert. Der ursprüngliche Schlüsselspeicher ist für Updates der direkten APK erforderlich.
 
 ## Abnahme
 

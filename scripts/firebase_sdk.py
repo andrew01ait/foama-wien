@@ -4,6 +4,7 @@ import copy,hashlib,json,re,shutil,urllib.request,zipfile,xml.etree.ElementTree 
 ROOT=Path(__file__).resolve().parents[1]
 ANDROID='http://schemas.android.com/apk/res/android'
 TOOLS='http://schemas.android.com/tools'
+RESOURCE_PACKAGE='at.andrew.foamawien'
 ET.register_namespace('android',ANDROID)
 def a(name):return '{'+ANDROID+'}'+name
 def d8_command():
@@ -41,7 +42,8 @@ def libraries():
     return jars,aars
 
 def merge_manifest(source,destination,aars):
-    main=ET.parse(source).getroot();app=main.find('application');package=main.get('package');assert package=='at.andrew.foamawien'
+    main=ET.parse(source).getroot();app=main.find('application');package=main.get('package')
+    if not package:raise ValueError('The Android manifest must specify the application ID.')
     def replace(node):
         for key,value in list(node.attrib.items()):
             if key.startswith('{'+TOOLS+'}'):del node.attrib[key]
@@ -82,12 +84,12 @@ def prepare(aapt,temporary,source_manifest,source_res,call):
     return jars,aars,manifest,files
 
 def resource_classes(generated,aars):
-    resource=generated/'at/andrew/foamawien/R.java';source=resource.read_text()
+    resource=generated/Path(RESOURCE_PACKAGE.replace('.','/'))/'R.java';source=resource.read_text()
     for folder in aars:
         package=ET.parse(folder/'AndroidManifest.xml').getroot().get('package')
         if not package or not (folder/'R.txt').exists() or not (folder/'R.txt').stat().st_size:continue
         target=generated/Path(package.replace('.','/'))/'R.java';target.parent.mkdir(parents=True,exist_ok=True)
-        target.write_text(source.replace('package at.andrew.foamawien;','package '+package+';'))
+        target.write_text(source.replace('package '+RESOURCE_PACKAGE+';','package '+package+';'))
 
 def package_resources(apk,aars):
     with zipfile.ZipFile(apk,'a',zipfile.ZIP_DEFLATED) as archive:
