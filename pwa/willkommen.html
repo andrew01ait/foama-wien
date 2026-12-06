@@ -36,9 +36,9 @@
   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}
 }
 </script>
-<link rel="icon" type="image/svg+xml" href="./icons/foama-mark.svg?v=0.12.18"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icons/foama-192-d8c4ae76a1db.png">
+<link rel="icon" type="image/svg+xml" href="./icons/foama-mark.svg?v=0.12.18"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="./icons/foama-apple-180-d8c4ae76a1db.png"><meta name="apple-mobile-web-app-title" content="foama-wien">
 <script src="./src/site-theme.js?v=0.12.18"></script>
-<link rel="stylesheet" href="./style.css?v=0.15.0"><link rel="stylesheet" href="./welcome.css?v=0.12.18&amp;r=3">
+<link rel="stylesheet" href="./style.css?v=0.15.0"><link rel="stylesheet" href="./welcome.css?v=0.18.11">
 <link rel="stylesheet" href="./site-pages.css?v=0.12.18">
 </head>
 <body><a class="welcome-skip" href="#inhalt">Zum Inhalt</a><div class="app site-page welcome-page">
@@ -137,7 +137,20 @@
 <nav class="welcome-city-links" aria-label="Funktionen nach Stadt"><a href="./staedte.html?stadt=wien">Wien <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a><a href="./staedte.html?stadt=graz">Graz <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a><a href="./staedte.html?stadt=linz">Linz <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a><a href="./staedte.html?stadt=salzburg">Salzburg <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a><a href="./staedte.html?stadt=innsbruck">Innsbruck <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a></nav><a class="welcome-text-link" href="./staedte.html">Alle Städte &amp; Funktionen vergleichen <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a></section>
 <section id="installieren" class="welcome-section welcome-install" aria-labelledby="installTitle"><p class="eyebrow">DEIN STARTBILDSCHIRM · DEINE ÖFFIS</p><h2 id="installTitle">Foama wie eine App nutzen.</h2><p>Du kannst sofort im Browser loslegen oder Foama auf deinem Startbildschirm ablegen. Deine installierte App öffnet direkt den Abfahrtsmonitor.</p>
 <div class="welcome-install-prompt" data-install-panel><button type="button" class="primary-btn" data-install-app hidden>Jetzt installieren</button></div>
-<div class="welcome-install-options"><article><h3>Android &amp; Desktop</h3><p>Wähle im Chrome-Menü <strong>„App installieren“</strong>. Steht dort „Zum Startbildschirm hinzufügen“ oder „Installieren und Verknüpfung erstellen“, wähle anschließend <strong>„Installieren“</strong>.</p><a href="#android-teilen">Orte auf Android teilen</a></article><article><h3>iPhone &amp; iPad</h3><p>Öffne Foama in Safari. Wähle <strong>Teilen</strong> und anschließend <strong>„Zum Home-Bildschirm“</strong>.</p></article></div><p class="welcome-install-note">Die Uhr-App wird separat installiert. <a href="./wear.html">Download &amp; Anleitung für Wear OS <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a></p>
+<div class="welcome-install-options">
+ <article><h3>Android &amp; Desktop</h3><p>Wähle im Chrome-Menü <strong>„App installieren“</strong>. Steht dort „Zum Startbildschirm hinzufügen“ oder „Installieren und Verknüpfung erstellen“, wähle anschließend <strong>„Installieren“</strong>.</p><a href="#android-teilen">Orte auf Android teilen</a></article>
+ <article id="ios-install">
+  <div class="welcome-install-heading"><img src="./icons/foama-apple-180-d8c4ae76a1db.png" alt="" width="36" height="36"><h3>iPhone &amp; iPad</h3></div>
+  <ol class="welcome-install-steps">
+   <li>Öffne Foama in <strong>Safari</strong> und tippe auf <strong>Teilen</strong>. Je nach Layout findest du „Teilen“ im Seitenmenü (…).</li>
+   <li>Scrolle im Teilen-Menü nach unten und wähle <strong>„Zu Home-Bildschirm hinzufügen“</strong>. Auf dem iPad kann die Aktion unter <strong>Mehr → Zum Home-Bildschirm</strong> stehen.</li>
+   <li>Wenn der Schalter angezeigt wird, lass <strong>„Als Web-App öffnen“</strong> eingeschaltet.</li>
+   <li>Tippe auf <strong>„Hinzufügen“</strong>. Öffne Foama danach über das Bahnsymbol auf deinem Home-Bildschirm.</li>
+  </ol>
+  <p>Fehlt der Eintrag? Tippe am Ende des Teilen-Menüs auf <strong>„Aktionen bearbeiten“</strong> und füge ihn hinzu.</p>
+ </article>
+</div>
+<p class="welcome-install-note">Die Uhr-App wird separat installiert. <a href="./wear.html">Download &amp; Anleitung für Wear OS <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a></p>
 </section>
 <section class="welcome-section welcome-faq" aria-labelledby="faqTitle"><p class="eyebrow">GUT ZU WISSEN</p><h2 id="faqTitle">Noch eine Frage?</h2>
 <details><summary>Wie teile ich einen Ort mit foama-wien?</summary>

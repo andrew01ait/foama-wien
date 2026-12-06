@@ -1,8 +1,8 @@
-import {boardFilters} from './board-filters.mjs?v=0.18.10';
-import {boardRouteName, tripIdentity} from './board-identity.mjs?v=0.18.10';
-import {escape} from './board-cards.mjs?v=0.18.10';
+import {boardFilters} from './board-filters.mjs?v=0.18.11';
+import {boardRouteName, tripIdentity} from './board-identity.mjs?v=0.18.11';
+import {escape} from './board-cards.mjs?v=0.18.11';
 import {visibleStationIds} from './station-viewport.mjs?v=0.12.18';
-import {compactCardMarkup, compactRowMarkup, compactRows, compactTripId, compactTripMarkup, createCompactFeed} from './compact-stations.mjs?v=0.18.10';
+import {compactCardMarkup, compactRowMarkup, compactRows, compactTripId, compactTripMarkup, createCompactFeed} from './compact-stations.mjs?v=0.18.11';
 
 export function createCompactView({root, dialog, badge, walk, reach, quality, calls, favorite, toggle, linkedRail, onChange, onSelect, canLoad}) {
  const feed = createCompactFeed({onChange});

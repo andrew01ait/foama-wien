@@ -1,3 +1,7 @@
+## PWA 0.18.11 · Installation auf iPhone und iPad · 06.12.2026
+
+Die Anleitung zeigt den Weg über Safaris Teilen-Menü, die Aktion „Zu Home-Bildschirm hinzufügen“ und den Schalter „Als Web-App öffnen“. Sie ist auch unter „App & Installation“ erreichbar. Foama liefert für den Apple-Home-Bildschirm ein eigenes Bahnsymbol aus.
+
 ## PWA 0.18.10 · Alle Halte einer Fahrt · 06.12.2026
 
 „Alle Halte der Fahrt“ zeigt im Reisedetail und unter „Deine Verbindung“ den Verlauf der ausgewählten U-Bahn-, Bus- oder Zugfahrt. Die Halte vor dem Einstieg und nach dem Ausstieg stehen in eigenen Abschnitten. Einstieg und Ausstieg sind markiert.

@@ -1,12 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,readdir} from 'node:fs/promises';
 import vm from 'node:vm';
 import {jsonExportName} from '../pwa/src/export-file.mjs';
 import * as diagnosticCore from '../pwa/src/diagnostic-core.mjs';
 
 const pwa=new URL('../pwa/',import.meta.url);
 const source=name=>readFile(new URL(name,pwa),'utf8');
+
+test('installable pages provide the Apple Home Screen icon and the Safari installation guide',async()=>{
+  const pages=(await readdir(pwa)).filter(name=>name.endsWith('.html'));
+  const html=new Map(await Promise.all(pages.map(async name=>[name,await source(name)])));
+  const home=html.get('index.html');
+  const welcome=html.get('willkommen.html');
+  const declaration=/<link rel="apple-touch-icon" sizes="180x180" href="([^"]+)">/;
+  const icon=home.match(declaration)?.[1];
+  assert.ok(icon);
+  for(const [name,page] of html){
+    if(!page.includes('rel="manifest"'))continue;
+    assert.equal(page.match(declaration)?.[1],icon,name);
+    assert.match(page,/<meta name="apple-mobile-web-app-title" content="foama-wien">/,name);
+  }
+  const png=await readFile(new URL(icon,pwa));
+  assert.equal(png.toString('hex',0,8),'89504e470d0a1a0a');
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20),png[24],png[25]],[180,180,8,2]);
+  assert.deepEqual(await readFile(new URL('apple-touch-icon.png',pwa)),png);
+  const worker=await source('sw.js');
+  assert.ok(worker.includes(JSON.stringify(icon)));
+  assert.ok(worker.includes(JSON.stringify('./apple-touch-icon.png')));
+  const settings=home.match(/<details id="settingsApp"[\s\S]*?<\/details>/)?.[0]??'';
+  assert.match(settings,/href="\.\/willkommen\.html#ios-install"/);
+  const guide=welcome.match(/<article id="ios-install">([\s\S]*?)<\/article>/)?.[1]??'';
+  assert.ok(guide.includes(`src="${icon}"`));
+  assert.match(guide,/Safari[\s\S]*Teilen[\s\S]*Zu Home-Bildschirm hinzufügen[\s\S]*Als Web-App öffnen[\s\S]*Hinzufügen[\s\S]*Aktionen bearbeiten/);
+});
 
 test('the web app offers watch transfer from favorite settings',async()=>{
   const [home,journey,wear]=await Promise.all(['index.html','journey.html','wear.html'].map(source));
@@ -156,7 +183,7 @@ test('diagnostics controls export valid JSON after hosting success and network f
     const text=await (await fetch(downloads[0].url)).text();
     const report=JSON.parse(text);
     assert.equal(report.format,'foama-wien-api-diagnose-v1');
-    assert.equal(report.version,'0.18.10');
+    assert.equal(report.version,'0.18.11');
     assert.equal(report.events[0].category,'hosting-ok');
     assert.equal(report.events[0].httpStatus,200);
     assert.equal(report.events[1].category,'browser-network');
@@ -227,7 +254,7 @@ test('service worker installs the complete shell and serves app and diagnostics 
   let activation;handlers.message({data:{type:'FOAMA_ACTIVATE_UPDATE'},waitUntil:promise=>activation=promise});await activation;
   assert.equal(skipped,true,'the update action explicitly activates the waiting worker');
   assert.equal(stores.has('foama-old-shell'),false);
-  for(const path of ['/','/diagnose.html','/staedte.html','/willkommen.html','/impressum.html','/licenses.html','/wear.html','/src/site-theme.js?v=0.12.18','/site-pages.css?v=0.12.18','/fahrplan.html','/linienkarte.html','/src/line-map-page.mjs?v=0.12.18','/src/timetable-pdf.mjs?v=0.12.18','/src/journey-overview.mjs?v=0.18.10','/src/journey-recents.mjs?v=0.18.10','/src/install.mjs','/manifest.webmanifest','/departure-display.css?v=0.18.10','/style.css?v=0.18.10','/departure-board.css?v=0.18.10','/src/departure-board.mjs?v=0.18.10','/src/board-nearby.mjs?v=0.18.10','/src/intercity-board.mjs?v=0.18.10','/src/board-calls.mjs?v=0.13.6','/src/custom-board-map.mjs?v=0.13.8','/src/walking-map.mjs?v=0.13.6','/src/board-filters.mjs?v=0.18.10','/data/cities/innsbruck.json?v=0.13.0','/vendor/doto/doto-latin.woff2','/vendor/doto/doto-latin-ext.woff2']){
+  for(const path of ['/','/diagnose.html','/staedte.html','/willkommen.html','/impressum.html','/licenses.html','/wear.html','/src/site-theme.js?v=0.12.18','/site-pages.css?v=0.12.18','/fahrplan.html','/linienkarte.html','/src/line-map-page.mjs?v=0.12.18','/src/timetable-pdf.mjs?v=0.12.18','/src/journey-overview.mjs?v=0.18.11','/src/journey-recents.mjs?v=0.18.11','/src/install.mjs','/manifest.webmanifest','/departure-display.css?v=0.18.11','/style.css?v=0.18.11','/departure-board.css?v=0.18.11','/src/departure-board.mjs?v=0.18.11','/src/board-nearby.mjs?v=0.18.11','/src/intercity-board.mjs?v=0.18.11','/src/board-calls.mjs?v=0.13.6','/src/custom-board-map.mjs?v=0.13.8','/src/walking-map.mjs?v=0.13.6','/src/board-filters.mjs?v=0.18.11','/data/cities/innsbruck.json?v=0.13.0','/vendor/doto/doto-latin.woff2','/vendor/doto/doto-latin-ext.woff2']){
     let pending;handlers.fetch({request:new Request(origin+path),respondWith:promise=>pending=promise});
     const response=await pending;assert.equal(response.status,200);assert.ok((await response.text()).length>0);
   }
