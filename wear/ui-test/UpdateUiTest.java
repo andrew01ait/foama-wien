@@ -103,9 +103,9 @@ public class UpdateUiTest {
     }
 
     private Object field(String name) throws Exception {
-        java.lang.reflect.Field field = MainActivity.class.getDeclaredField(name);
+        java.lang.reflect.Field field = WearAppUpdates.class.getDeclaredField(name);
         field.setAccessible(true);
-        return field.get(app);
+        return field.get(app.appUpdates);
     }
 
     private void completeIo() throws Exception {
@@ -124,13 +124,13 @@ public class UpdateUiTest {
         String feed = new JSONObject().put("wearVersionCode",BuildConfig.VERSION_CODE+1).put("wearVersion",NEXT)
             .put("wearApkUrl","/apk/next.apk").put("wearApkBytes",bytes).put("wearApkSha256",hash)
             .put("wearReleaseNotes",new JSONArray().put(NOTE)).toString();
-        app.updateConnectionFactory = url -> {
+        app.appUpdates.updateConnectionFactory = url -> {
             requests++;
             if (url.getPath().equals("/update.json")) return new Fake(url,feed,false,200);
             apk = new Fake(url,"test",block,200);
             return apk;
         };
-        app.checkUpdate();
+        app.appUpdates.checkUpdate();
         completeIo();
         assertNotNull(dialog());
         assertTrue(dialog().isShowing());
@@ -147,6 +147,20 @@ public class UpdateUiTest {
         assertTrue(awake(view.getWindow()));
         assertTrue(awake(app.getWindow()));
         return view;
+    }
+
+    @Test public void checkingAnUpdateOnlyDownloadsAfterConfirmation() throws Exception {
+        WearUpdateDialog view = offer(false);
+        assertEquals(1, requests);
+        click(root(view), "Später");
+        idle();
+        assertEquals(1, requests);
+        view = offer(false);
+        assertEquals(2, requests);
+        click(root(view), "Aktualisieren");
+        completeIo();
+        assertEquals(3, requests);
+        assertEquals(0, app.repo.journeys.all().length());
     }
 
     @Test public void visibleDownloadStaysAwakeDuringIdleAndBriefPauseUntilStopped() throws Exception {
@@ -206,7 +220,7 @@ public class UpdateUiTest {
     @Test public void aStalledDownloadHasBoundedAwakeTimeAndCanBeRetried() throws Exception {
         WearUpdateDialog view = download();
         RequestScope scope = (RequestScope) field("updateScope");
-        Shadows.shadowOf(Looper.getMainLooper()).idleFor(MainActivity.UPDATE_TIMEOUT_MS,TimeUnit.MILLISECONDS);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(WearAppUpdates.UPDATE_TIMEOUT_MS,TimeUnit.MILLISECONDS);
         assertTrue(scope.isCancelled());
         assertClosed(view);
         assertNotNull(find(root(),"Update dauert zu lange."));
@@ -228,19 +242,19 @@ public class UpdateUiTest {
     }
 
     @Test public void currentVersionAndUnavailableFeedHaveDistinctResults() throws Exception {
-        app.updateConnectionFactory = url -> new Fake(url, "{\"wearVersionCode\":"+BuildConfig.VERSION_CODE+"}",false,200);
-        app.checkUpdate();
+        app.appUpdates.updateConnectionFactory = url -> new Fake(url, "{\"wearVersionCode\":"+BuildConfig.VERSION_CODE+"}",false,200);
+        app.appUpdates.checkUpdate();
         completeIo();
         assertNotNull(find(root(),"Auf dem neuesten Stand"));
         assertNull(dialog());
 
-        app.updateConnectionFactory = url -> new Fake(url,"{}",false,200);
-        app.checkUpdate();
+        app.appUpdates.updateConnectionFactory = url -> new Fake(url,"{}",false,200);
+        app.appUpdates.checkUpdate();
         completeIo();
         assertNotNull(find(root(),"Update-Suche fehlgeschlagen"));
 
-        app.updateConnectionFactory = url -> new Fake(url,"",false,503);
-        app.checkUpdate();
+        app.appUpdates.updateConnectionFactory = url -> new Fake(url,"",false,503);
+        app.appUpdates.checkUpdate();
         completeIo();
         assertNotNull(find(root(),"Update-Suche fehlgeschlagen"));
         assertNotNull(find(root(),"Erneut versuchen"));

@@ -1,3 +1,7 @@
+## Wear 0.14.5-play.1 · Vorbereitung für den internen Google-Play-Test · 06.12.2026
+
+Der Wear-OS-Play-Build übernimmt die gemeinsame Version 0.14.5 und verwendet Android API 35. App-Updates kommen über Google Play. Das App Bundle verwendet den separaten Upload-Schlüssel, der direkte APK-Build den vorhandenen App-Signaturschlüssel.
+
 ## PWA 0.18.11 · Installation auf iPhone und iPad · 06.12.2026
 
 Die Anleitung zeigt den Weg über Safaris Teilen-Menü, die Aktion „Zu Home-Bildschirm hinzufügen“ und den Schalter „Als Web-App öffnen“. Sie ist auch unter „App & Installation“ erreichbar. Foama liefert für den Apple-Home-Bildschirm ein eigenes Bahnsymbol aus.

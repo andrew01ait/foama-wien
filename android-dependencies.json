@@ -9,5 +9,10 @@
     "version": "8.13.25",
     "url": "https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.13.25/r8-8.13.25.jar",
     "sha256": "0d4f2f68c4fcbc9434eff122f41feb6fb1d98efd2faa530cec1abacab1cea03d"
+  },
+  "bundletool": {
+    "version": "1.18.2",
+    "url": "https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar",
+    "sha256": "378b5434cd1378bef6b2bc527b8c7f0ff2584b273830335bce54d6d0813c8584"
   }
 }

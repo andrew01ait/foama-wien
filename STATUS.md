@@ -2,6 +2,8 @@
 
 Stand 6. Dezember 2026. **PWA 0.18.11, Wear 0.14.5 / Code 44.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
 
+Der Play-Build **Wear 0.14.5-play.1 / Code 45** ist als signiertes AAB für den ersten internen Test vorbereitet. Beide Kanäle übernehmen die Version aus derselben Konfiguration. [Play-Build und Signierung](docs/squashtap-build-adaptation.md#internen-google-play-test-vorbereiten)
+
 „App & Installation“ führt zur [Safari-Anleitung für iPhone und iPad](https://foama-wien.endruuu.chatgpt.site/willkommen.html#ios-install). Alle installierbaren Seiten stellen das Foama-Bahnsymbol für den Apple-Home-Bildschirm bereit.
 
 „A nach B“ fasst Start, Ziel und Tauschen in einer Karte zusammen. „Meine Orte“ öffnet die Auswahlliste für das jeweilige Feld. Das Zielfeld schlägt die letzten drei Ziele vor. Standardkarten und Zeitachse bleiben beim Wechsel der Routenpräferenz geöffnet. Die Zeitachse zeigt die aktuelle Uhrzeit. Standardkarten und „Meine Routen“ zeigen Fußwege vor dem Einstieg, am Umstieg oder nach dem Ausstieg mit Dauer und verfügbarer Strecke. Im Reisedetail stehen die Abfahrtsuhrzeiten im Vordergrund. Die Einstellungen öffnen sich über der laufenden Reise. [Reiseplanung](docs/journey-planning.md)

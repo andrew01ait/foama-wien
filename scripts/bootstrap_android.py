@@ -33,15 +33,17 @@ def main():
     ap.add_argument('--sdk',default=str(ROOT/'.local/android-sdk'))
     ap.add_argument('--accept-licenses',action='store_true',help='SDK-Lizenzbedingungen für SDK-Tools ausdrücklich akzeptieren')
     ap.add_argument('--skip-sdk',action='store_true',help='Vorhandenes SDK verwenden')
+    ap.add_argument('--play',action='store_true',help='Android 35 und Bundletool für Google Play vorbereiten')
     ap.add_argument('--zxing',type=Path,help='Bereits heruntergeladene ZXing core-3.5.3.jar')
     args=ap.parse_args();sdk=Path(args.sdk).expanduser().resolve();sdk.mkdir(parents=True,exist_ok=True)
-    aapt=sdk/'build-tools/34.0.0/aapt2';android=sdk/'platforms/android-34/android.jar'
+    api=35 if args.play else 34
+    aapt=sdk/f'build-tools/{api}.0.0/aapt2';android=sdk/f'platforms/android-{api}/android.jar'
     if not (aapt.is_file() and android.is_file()) and not args.skip_sdk:
         # Same pinned Google-package workflow as the existing Squash Tap builder.
         import xml.etree.ElementTree as ET
         with urllib.request.urlopen('https://dl.google.com/android/repository/repository2-1.xml',timeout=60) as response:
             metadata=ET.fromstring(response.read())
-        for package_path in ['build-tools;34.0.0','platforms;android-34']:
+        for package_path in [f'build-tools;{api}.0.0',f'platforms;android-{api}']:
             package=next(item for item in metadata.iter() if item.tag.rsplit('}',1)[-1]=='remotePackage' and item.get('path')==package_path)
             archive=next(a.find('complete') for a in package.findall('archives/archive') if a.findtext('host-os') in [None,'linux'])
             url='https://dl.google.com/android/repository/'+archive.findtext('url')
@@ -57,7 +59,7 @@ def main():
             if package_path.startswith('build-tools'):
                 for file in destination.iterdir():
                     if file.is_file() and not file.suffix:file.chmod(file.stat().st_mode|0o111)
-    if not(aapt.is_file() and android.is_file()):raise SystemExit('Android-SDK-Tools 34.0.0 und Plattform 34 fehlen unter '+str(sdk))
+    if not(aapt.is_file() and android.is_file()):raise SystemExit(f'Android-SDK-Tools {api}.0.0 und Plattform {api} fehlen unter {sdk}')
     zxing=args.zxing or ROOT/'.local/deps/zxing-core-3.5.3.jar';zxing=Path(zxing).expanduser().resolve();zxing.parent.mkdir(parents=True,exist_ok=True)
     lock=json.loads(LOCK.read_text()) if LOCK.exists() else {'zxing':{'version':'3.5.3','origin':ZXING_URL,'sha256':None}}
     expected=lock['zxing'].get('sha256')
@@ -72,5 +74,17 @@ def main():
     if not expected:
         lock['zxing']['sha256']=observed;LOCK.write_text(json.dumps(lock,indent=2,ensure_ascii=False)+'\n')
         print('Erstmalig überprüfte SHA-256 festgeschrieben:',observed)
+    if args.play:
+        entry=lock['bundletool']
+        jar=ROOT/'.local/deps'/f'bundletool-all-{entry["version"]}.jar'
+        jar.parent.mkdir(parents=True,exist_ok=True)
+        if not jar.exists():
+            with tempfile.TemporaryDirectory(dir=jar.parent) as temp:
+                fetched=Path(temp)/jar.name
+                download(entry['url'],fetched)
+                if sha(fetched.read_bytes())!=entry['sha256']:raise SystemExit('Bundletool checksum mismatch')
+                fetched.replace(jar)
+        if sha(jar.read_bytes())!=entry['sha256']:raise SystemExit('Bundletool checksum mismatch')
+        print('Bundletool:',jar)
     print('Android SDK:',sdk,'\nZXing:',zxing,'\nBereit zum Build. Private Signaturschlüssel bleiben separat.')
 if __name__=='__main__':main()
