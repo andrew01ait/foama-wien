@@ -1,3 +1,7 @@
+## Wear 0.14.5-play.2 · Google Play parallel zur Direktinstallation · 06.12.2026
+
+„Foama Wien Play“ verwendet ein eigenes Android-Paket und kann neben der direkt installierten Foama-App auf derselben Uhr liegen. Beide Builds verwenden die gemeinsame Version 0.14.5. Einstellungen und Favoriten werden pro Installation gespeichert.
+
 ## Wear 0.14.5-play.1 · Vorbereitung für den internen Google-Play-Test · 06.12.2026
 
 Der Wear-OS-Play-Build übernimmt die gemeinsame Version 0.14.5 und verwendet Android API 35. App-Updates kommen über Google Play. Das App Bundle verwendet den separaten Upload-Schlüssel, der direkte APK-Build den vorhandenen App-Signaturschlüssel.

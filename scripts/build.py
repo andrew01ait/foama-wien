@@ -40,17 +40,20 @@ def replace_buildconfig(folder,conf,site,play=False):
         '}\n')
 
 def check_config(conf,play=False):
-    assert conf['applicationId']=='at.andrew.foamawien', 'Falscher, bereits projektfremder Paketname'
+    expected_package=firebase_sdk.RESOURCE_PACKAGE+('.play' if play else '')
+    assert conf['applicationId']==expected_package, 'Paketname passt nicht zum gewählten Vertriebskanal'
     expected=35 if play else 34
     assert 30<=int(conf['minSdk'])<=int(conf['targetSdk'])==int(conf['compileSdk'])==expected
     assert 1<=int(conf['versionCode'])<=2**30
     pattern=r'\d+\.\d+\.\d+-play\.\d+' if play else r'\d+\.\d+\.\d+'
     assert re.fullmatch(pattern,conf['versionName'])
 
-def play_manifest(source,destination):
+def play_manifest(source,destination,conf):
     tree=ET.parse(source)
     root=tree.getroot()
     app=root.find('application')
+    root.set('package',conf['applicationId'])
+    app.set(firebase_sdk.a('label'),conf['appLabel'])
     root.remove(next(p for p in root.findall('uses-permission') if p.get(firebase_sdk.a('name'))=='android.permission.REQUEST_INSTALL_PACKAGES'))
     app.remove(next(r for r in app.findall('receiver') if r.get(firebase_sdk.a('name'))=='at.foama.wien.UpdateReceiver'))
     tree.write(destination,encoding='utf-8',xml_declaration=True)
@@ -93,6 +96,7 @@ def play_bundle(conf,temporary,base,dex,aars,aapt,keystore,alias,out):
     app=manifest.find('application')
     sdk=manifest.find('uses-sdk')
     if not (manifest.get('package')==conf['applicationId'] and identity['applicationId']==conf['applicationId']
+            and app.get(a('label'))==conf['appLabel']
             and manifest.get(a('versionCode'))==str(conf['versionCode']) and manifest.get(a('versionName'))==conf['versionName']
             and sdk.get(a('minSdkVersion'))==str(conf['minSdk']) and sdk.get(a('targetSdkVersion'))==str(conf['targetSdk'])
             and any(feature.get(a('name'))=='android.hardware.type.watch' and feature.get(a('required'))=='true'
@@ -125,9 +129,10 @@ def build_config(play=False):
     conf=json.loads(DEFAULT_CONFIG.read_text())
     if play:
         settings=json.loads((ROOT/'wear/play-build-config.json').read_text())
-        conf.update(targetSdk=settings['targetSdk'],compileSdk=settings['compileSdk'])
-        conf['versionName']+='-play.1'
-        conf['versionCode']+=1
+        for field in ('applicationId','appLabel','targetSdk','compileSdk'):
+            conf[field]=settings[field]
+        conf['versionName']+=f'-play.{settings["revision"]}'
+        conf['versionCode']+=settings['revision']
     return conf
 
 def build(args):
@@ -155,13 +160,15 @@ def build(args):
         t=Path(temp);compiled=t/'compiled';compiled.mkdir();gen=t/'generated';gen.mkdir()
         source=ROOT/'wear/app/src'
         res=source/'main/res';assets=source/'main/assets';source_manifest=source/'main/AndroidManifest.xml'
-        if args.play:source_manifest=play_manifest(source_manifest,t/'play-manifest.xml')
+        if args.play:source_manifest=play_manifest(source_manifest,t/'play-manifest.xml',conf)
         firebase_jars,firebase_aars,manifest,flat=firebase_sdk.prepare(aapt,t,source_manifest,res,call)
         if not flat:raise RuntimeError('Keine AAPT2-Ressourcen kompiliert')
         base=t/'base.apk'
+        resource_namespace=['--custom-package',firebase_sdk.RESOURCE_PACKAGE] if args.play else []
         call(aapt,'link','-o',base,'-I',android,'--manifest',manifest,'--java',gen,'-A',assets,
              '--min-sdk-version',str(conf['minSdk']),'--target-sdk-version',str(conf['targetSdk']),
-             '--version-code',str(conf['versionCode']),'--version-name',conf['versionName'],'--auto-add-overlay',*[part for f in flat for part in ['-R',f]])
+             '--version-code',str(conf['versionCode']),'--version-name',conf['versionName'],'--auto-add-overlay',
+             *resource_namespace,*[part for f in flat for part in ['-R',f]])
         firebase_sdk.resource_classes(gen,firebase_aars)
         replace_buildconfig(gen,conf,site,args.play)
         classes=t/'classes';classes.mkdir()

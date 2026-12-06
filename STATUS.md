@@ -2,7 +2,7 @@
 
 Stand 6. Dezember 2026. **PWA 0.18.11, Wear 0.14.5 / Code 44.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
 
-Der Play-Build **Wear 0.14.5-play.1 / Code 45** ist als signiertes AAB für den ersten internen Test vorbereitet. Beide Kanäle übernehmen die Version aus derselben Konfiguration. [Play-Build und Signierung](docs/squashtap-build-adaptation.md#internen-google-play-test-vorbereiten)
+Der interne Play-Test verwendet **Wear 0.14.5-play.2 / Code 46** mit dem eigenen Paket `at.andrew.foamawien.play`. Das signierte AAB ist für einen neuen Play-Console-Eintrag vorbereitet. So sind beide Varianten auf derselben Uhr installierbar und beziehen die Basisversion aus derselben Konfiguration. [Play-Build und Signierung](docs/squashtap-build-adaptation.md#internen-google-play-test-vorbereiten)
 
 „App & Installation“ führt zur [Safari-Anleitung für iPhone und iPad](https://foama-wien.endruuu.chatgpt.site/willkommen.html#ios-install). Alle installierbaren Seiten stellen das Foama-Bahnsymbol für den Apple-Home-Bildschirm bereit.
 

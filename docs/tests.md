@@ -1,4 +1,8 @@
-## Wear 0.14.6-play.1 · Google-Play-App-Bundle · 06.12.2026
+## Wear 0.14.5-play.2 · Parallele Installation · 06.12.2026
+
+209 native Tests für Play, 233 für Sideload, 630 Web- und Servertests sowie 24 Python-Tests bestanden. Bundletool und die Signaturprüfung bestätigen das Play-Paket `at.andrew.foamawien.play`, Code 46 und den Anzeigenamen „Foama Wien Play“. Die aus dem Bundle erzeugte APK und die veröffentlichte Direkt-APK deklarieren getrennte Paket- und Berechtigungsnamen. Prüfsumme und Originalsignatur der veröffentlichten Direkt-APK stimmen mit dem Versionsfeed und der Signaturkonfiguration überein. Die Installation aus Google Play auf einer physischen Uhr steht noch aus.
+
+## Wear 0.14.5-play.1 · Google-Play-App-Bundle · 06.12.2026
 
 209 native Tests für die Play-Variante und 233 native Tests für den direkten APK-Build bestanden. Das signierte App Bundle wurde mit Bundletool und Jarsigner geprüft. Das Manifest enthält Paket `at.andrew.foamawien`, Versionscode 45, API 35 und das verpflichtende Watch-Merkmal. Der DEX-Check bestätigt die Trennung vom direkten APK-Installer.
 
