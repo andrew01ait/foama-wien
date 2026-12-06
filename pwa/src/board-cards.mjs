@@ -1,4 +1,4 @@
-import {boardOperator, boardRouteName, boardSymbol, tripIdentity} from './board-identity.mjs?v=0.18.9';
+import {boardOperator, boardRouteName, boardSymbol, tripIdentity} from './board-identity.mjs?v=0.18.10';
 import {countdownMinutes} from './core.mjs?v=0.12.18';
 import {stopCity} from './city-profiles.mjs?v=0.13.0';
 

@@ -1,3 +1,7 @@
+## PWA 0.18.10 · Alle Halte einer Fahrt · 06.12.2026
+
+„Alle Halte der Fahrt“ zeigt im Reisedetail und unter „Deine Verbindung“ den Verlauf der ausgewählten U-Bahn-, Bus- oder Zugfahrt. Die Halte vor dem Einstieg und nach dem Ausstieg stehen in eigenen Abschnitten. Einstieg und Ausstieg sind markiert.
+
 ## PWA 0.18.9 · Fußwege in der Routenkarte · 05.12.2026
 
 Standard und „Meine Routen“ zeigen Fußwege in der Reihenfolge der Reise. Pro Fußweg stehen Start- und Endpunkt, Gehzeit sowie die verfügbare Streckenlänge. Enthält der Plan einen Bahnsteigwechsel, erscheint der jeweilige Steig beim Umstieg. Wartezeiten stehen zwischen den Etappen separat.

@@ -2,7 +2,7 @@ import {haversineMeters, walkingMinutes} from './core.mjs?v=0.12.18';
 import {coordinate} from './journey-geometry.mjs?v=0.12.18';
 import {ensureJourneyMap} from './journey-map.mjs?v=0.13.5';
 import {walkingRoutePoints} from './walking-map.mjs?v=0.13.6';
-import {boardSymbol} from './board-identity.mjs?v=0.18.9';
+import {boardSymbol} from './board-identity.mjs?v=0.18.10';
 
 const kilometers = new Intl.NumberFormat('de-AT', {maximumFractionDigits: 1});
 

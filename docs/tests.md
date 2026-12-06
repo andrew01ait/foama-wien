@@ -1,3 +1,7 @@
+## PWA 0.18.10 · Alle Halte einer Fahrt · 06.12.2026
+
+Die Tests prüfen die Zuordnung zur exakten Fahrplanfahrt, die Reihenfolge aller Halte, wiederholte Halte, den Zeitpunkt an Einstieg und Ausstieg sowie das Nachladen beim Aufklappen. Reale Transitous-Verläufe bestätigen 24 Halte für die geprüfte U6 nach Siebenhirten und 13 Halte für IC 649 ab Salzburg bis zum Flughafen Wien.
+
 ## PWA 0.18.9 · Fußwege in der Routenkarte · 05.12.2026
 
 Die Routenkarte zeigt im Test Fußwege mit Dauer und Strecke in der Reihenfolge der Reise. Der Transfer am Schottenring zeigt den Weg von Steig 2 zu Steig 1 und die Wartezeit separat. Weitere Prüfungen decken reine Fußwege und gespeicherte Routen mit teilweise fehlenden Streckenlängen ab.

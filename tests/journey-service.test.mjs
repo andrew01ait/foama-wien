@@ -72,3 +72,34 @@ test('Worker-compatible request options reject redirects without following anoth
   calls++;assert.equal(typeof url,'string');assert.equal(options.redirect,'manual');assert.equal(options.credentials,undefined);assert.deepEqual(Object.keys(options.headers).sort(),['Accept','User-Agent']);return new Response(null,{status:302,headers:{Location:'https://other.test/PRIVATE'}});
  }});assert.equal(response.status,502);assert.equal(calls,1);assert.ok(!(await response.text()).includes('PRIVATE'));}finally{db.close();}
 });
+
+test('a trip disclosure fetches only the exact dated trip and includes stops before and after the planned section',async()=>{
+ const db=localD1(), tripId='20261206_16:26_u6-example';
+ const stop=(name,number,scheduledArrival,scheduledDeparture)=>({name,stopId:`example_at:49:${number}:0:2`,track:'2',scheduledArrival,scheduledDeparture});
+ const first=stop('Floridsdorf',1000,null,'2026-12-06T16:26:00+01:00');
+ const boarding=stop('Thaliastraße',1372,'2026-12-06T16:42:00+01:00','2026-12-06T16:43:00+01:00');
+ const exit=stop('Meidling',1015,'2026-12-06T16:48:00+01:00','2026-12-06T16:49:00+01:00');
+ const last=stop('Siebenhirten',1235,'2026-12-06T16:57:00+01:00',null);
+ const leg={tripId,from:first,intermediateStops:[boarding,exit],to:last};
+ const env={DB:db,JOURNEY_STOPS:[{id:'wl:60201372',provider:'wl'}]};
+ try{
+  for(const id of [null,'','x'.repeat(513),'line\nfeed']){
+   assert.equal((await journeyApi(req({tripId:id},'trip'),env,{now,fetch:()=>assert.fail()})).status,400);
+  }
+  const response=await journeyApi(req({tripId},'trip'),env,{now,fetch:async(raw,{redirect})=>{
+   const url=new URL(raw);
+   assert.equal(url.origin+url.pathname,'https://api.transitous.org/api/v6/trip');
+   assert.deepEqual(Object.fromEntries(url.searchParams),{tripId,detailedLegs:'false',joinInterlinedLegs:'false',language:'de'});
+   assert.equal(redirect,'manual');
+   return Response.json({legs:[{...leg,tripId:'different-trip'},leg]});
+  }});
+  assert.equal(response.status,200);
+  assert.equal(response.headers.get('cache-control'),'no-store');
+  const {stops}=await response.json();
+  assert.deepEqual(stops.map(row=>row.name),['Floridsdorf','Thaliastraße','Meidling','Siebenhirten']);
+  assert.deepEqual(stops[1],{name:'Thaliastraße',providerStopId:boarding.stopId,stopId:'wl:60201372',platform:'2',arrival:'2026-12-06T15:42:00.000Z',departure:'2026-12-06T15:43:00.000Z',cancelled:false});
+  assert.equal((await db.prepare('SELECT kind FROM foama_journey_budget').first()).kind,'plan');
+  const wrongTrip=await journeyApi(req({tripId:'wrong'},'trip'),env,{now,fetch:async()=>Response.json({legs:[leg]})});
+  assert.equal(wrongTrip.status,404);
+ }finally{db.close();}
+});

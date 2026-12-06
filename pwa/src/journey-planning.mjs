@@ -49,6 +49,24 @@ function place(source,stops){
  return {name:text(source.name),providerStopId:text(source.stopId,256),stopId:stop?.id||null,platform:text(source.track||source.scheduledTrack,30),...(coordinate(source)||coordinate(stop)||{})};
 }
 
+export function normalizeJourneyTrip(payload,{tripId,stops=[]}={}){
+ if(!Array.isArray(payload?.legs))throw Error('Ungültiger Fahrtverlauf.');
+ const leg=payload.legs.find(item=>item?.tripId===tripId);
+ if(!leg)return [];
+ const intermediate=leg.intermediateStops??[];
+ if(!Array.isArray(intermediate)||intermediate.length>498)throw Error('Ungültiger Fahrtverlauf.');
+ return [leg.from,...intermediate,leg.to].map((row,index)=>{
+  const {name,providerStopId,stopId,platform}=place(row,stops);
+  const first=index===0,last=index===intermediate.length+1;
+  return {
+   name,providerStopId,stopId,platform,
+   arrival:iso(row.scheduledArrival)||(last?iso(leg.scheduledEndTime):null)||iso(row.arrival),
+   departure:iso(row.scheduledDeparture)||(first?iso(leg.scheduledStartTime):null)||iso(row.departure),
+   cancelled:leg.cancelled===true||row.cancelled===true
+  };
+ });
+}
+
 export function normalizeJourneys(payload,{stops=[]}={}){
  if(!Array.isArray(payload?.itineraries))throw Error('Ungültige Antwort des Planungsdienstes');
  const journeys=[];

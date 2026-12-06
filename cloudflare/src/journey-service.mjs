@@ -2,7 +2,7 @@ import {googleMapsShortUrl,locationFromMapUrl} from '../../pwa/src/share-locatio
 import {inJourneyArea as point} from '../../pwa/src/journey-geometry.mjs';
 import {CITY_PROFILES} from '../../pwa/src/city-profiles.mjs';
 import {haversineMeters} from '../../pwa/src/core.mjs';
-import {motisPlanUrl,normalizeJourneys} from '../../pwa/src/journey-planning.mjs';
+import {motisPlanUrl,normalizeJourneys,normalizeJourneyTrip} from '../../pwa/src/journey-planning.mjs';
 
 const BASE='https://api.transitous.org/';
 const UA='foama-wien/0.13.0 (+https://foama-wien.endruuu.chatgpt.site; noncommercial open-source transit app)';
@@ -77,9 +77,9 @@ async function resolveMapLink(first,fetch,signal){
 
 export async function journeyApi(request,env,{fetch=(input,options)=>globalThis.fetch(input,options),now=Date.now()}={}){
  if(request.method!=='POST')return answer({error:'Bitte die Verbindungssuche verwenden.'},405);
- const path=new URL(request.url).pathname,isPlan=path==='/api/journeys/plan',isWalk=path==='/api/journeys/walk';
+ const path=new URL(request.url).pathname,isPlan=path==='/api/journeys/plan',isWalk=path==='/api/journeys/walk',isTrip=path==='/api/journeys/trip';
  const isMapLink=path==='/api/journeys/map-link',isPinAddress=path==='/api/journeys/pin-address';
- if(!isPlan&&!isWalk&&!isMapLink&&!isPinAddress&&path!=='/api/journeys/places')return answer({error:'Nicht gefunden.'},404);
+ if(!isPlan&&!isWalk&&!isTrip&&!isMapLink&&!isPinAddress&&path!=='/api/journeys/places')return answer({error:'Nicht gefunden.'},404);
  if(new URL(request.url).search)return answer({error:'Suchangaben nur im Anfrageinhalt erlaubt.'},400);
  if(!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return answer({error:'JSON erforderlich.'},415);
  let body,url;
@@ -96,6 +96,10 @@ export async function journeyApi(request,env,{fetch=(input,options)=>globalThis.
    if(!point(body.from)||!point(body.to))throw Error('Start und Ziel in Österreich oder Umgebung auswählen.');
    const time=Date.parse(body.time);if(!Number.isFinite(time)||time<now-3600000||time>now+90*86400000)throw Error('Reisezeit muss zwischen jetzt und den nächsten 90 Tagen liegen.');
    url=motisPlanUrl(body,BASE);
+  }else if(isTrip){
+   if(typeof body.tripId!=='string'||!body.tripId.trim()||body.tripId.length>512||/[\x00-\x1f]/.test(body.tripId))throw Error('Bitte eine geplante Fahrt auswählen.');
+   url=new URL('api/v6/trip',BASE);
+   url.search=new URLSearchParams({tripId:body.tripId,detailedLegs:'false',joinInterlinedLegs:'false',language:'de'}).toString();
   }else if(isWalk){
    const stop=(env.JOURNEY_STOPS||[]).find(stop=>stop.id===body.stopId),speed=Number(body.speed??4.5);
    if(!point(body.from)||!point(stop)||!Number.isFinite(speed)||speed<2.5||speed>7)throw Error('Start und Einstiegsstation prüfen.');
@@ -106,7 +110,7 @@ export async function journeyApi(request,env,{fetch=(input,options)=>globalThis.
    url=new URL('api/v1/geocode',BASE);url.search=new URLSearchParams({text,language:'de',place:(Object.hasOwn(CITY_PROFILES,body.city)?CITY_PROFILES[body.city]:CITY_PROFILES.wien).center.lat+','+(Object.hasOwn(CITY_PROFILES,body.city)?CITY_PROFILES[body.city]:CITY_PROFILES.wien).center.lon,numResults:'6'}).toString();
   }
  }catch(error){return answer({error:error.message==='Antwort des Planungsdienstes zu groß.'?'Anfrage zu groß.':clean(error.message)},400);}
- if(!await reserveJourneyRequest(env.DB,{now,kind:isPlan||isWalk?'plan':'places'}))return answer({error:'Die gemeinsame Verbindungssuche ist derzeit ausgelastet. Bitte später erneut versuchen. Abfahrten und Favoriten bleiben verfügbar.'},429);
+ if(!await reserveJourneyRequest(env.DB,{now,kind:isPlan||isWalk||isTrip?'plan':'places'}))return answer({error:'Die gemeinsame Verbindungssuche ist derzeit ausgelastet. Bitte später erneut versuchen. Abfahrten und Favoriten bleiben verfügbar.'},429);
  const controller=new AbortController(),abort=()=>controller.abort();request.signal.addEventListener('abort',abort,{once:true});
  const timeout=setTimeout(abort,20000);
  let stage='fetch';
@@ -116,8 +120,13 @@ export async function journeyApi(request,env,{fetch=(input,options)=>globalThis.
   // workerd supports only manual/follow. Manual rejects redirects through the
   // status check below, keeping every request on the fixed public endpoint.
   const response=await fetch(url.href,{headers:{Accept:'application/json','User-Agent':UA},redirect:'manual',signal:controller.signal});
+  if(isTrip&&[404,422].includes(response.status))return answer({error:'Für diese Fahrt ist gerade kein vollständiger Verlauf verfügbar.'},404);
   if(!response.ok)return answer({error:response.status===429?'Transitous ist ausgelastet. Bitte später erneut versuchen.':'Transitous ist derzeit nicht verfügbar. Bitte später erneut versuchen.'},response.status===429?429:502);
   stage='parse';const payload=await boundedJson(response,2000000);stage='model';
+  if(isTrip){
+   const stops=normalizeJourneyTrip(payload,{tripId:body.tripId,stops:env.JOURNEY_STOPS||[]});
+   return stops.length?answer({stops}):answer({error:'Für diese Fahrt ist gerade kein vollständiger Verlauf verfügbar.'},404);
+  }
   if(isPinAddress){
    const places=geocodePlaces(payload).filter(row=>row.kind==='address')
     .map(row=>({row,meters:haversineMeters(body,row)})).filter(hit=>hit.meters<=75)

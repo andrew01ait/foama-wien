@@ -1,12 +1,12 @@
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
 import {uniqueJourneyPlaces} from './journey-planning.mjs?v=0.13.0';
-import {createJourneyClient} from './journey-client.mjs?v=0.13.0';
+import {createJourneyClient} from './journey-client.mjs?v=0.18.10';
 import {createJourneyMap} from './journey-map.mjs?v=0.13.5';
-import {escape} from './board-cards.mjs?v=0.18.9';
-import {boardSymbol} from './board-identity.mjs?v=0.18.9';
-import {boardPoint, boardQueryKey, MAX_STATIONS, sanitizeCustomBoard} from './custom-board-model.mjs?v=0.18.9';
-import {addFilterSummary} from './intercity-board.mjs?v=0.18.9';
-import {createBoardStationPicker} from './board-station-picker.mjs?v=0.18.9';
+import {escape} from './board-cards.mjs?v=0.18.10';
+import {boardSymbol} from './board-identity.mjs?v=0.18.10';
+import {boardPoint, boardQueryKey, MAX_STATIONS, sanitizeCustomBoard} from './custom-board-model.mjs?v=0.18.10';
+import {addFilterSummary} from './intercity-board.mjs?v=0.18.10';
+import {createBoardStationPicker} from './board-station-picker.mjs?v=0.18.10';
 
 export function createCustomBoardEditor({document, getCity, loadUrban, loadConnections, onSave, onDelete}) {
  const $ = id => document.getElementById(id);
