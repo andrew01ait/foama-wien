@@ -118,11 +118,4 @@ public class JourneyImportTest {
   } finally {c.stop().destroy();}
  }
  private static class Fake extends HttpURLConnection {final String body;Fake(URL url,String body){super(url);this.body=body;}public int getResponseCode(){return 200;}public InputStream getInputStream(){return new ByteArrayInputStream(body.getBytes(StandardCharsets.UTF_8));}public OutputStream getOutputStream(){return new ByteArrayOutputStream();}public void connect(){}public void disconnect(){}public boolean usingProxy(){return false;}}
- @Test public void activityChecksFirstAndDownloadRequiresSecondExplicitConfirmation()throws Exception{
-  ActivityController<MainActivity> c=Robolectric.buildActivity(MainActivity.class).create().start();MainActivity app=c.get();try{
-   app.repo.nextFetchElapsed=Long.MAX_VALUE;click(app,"Einstellungen");click(app,"App & Updates");c.resume();AtomicInteger opened=new AtomicInteger();String feed=new JSONObject().put("wearVersionCode",BuildConfig.VERSION_CODE+1).put("wearVersion","next").put("wearApkUrl","/apk/next.apk").put("wearApkBytes",4).put("wearApkSha256",String.join("",java.util.Collections.nCopies(64,"0"))).toString();
-   app.updateConnectionFactory=url->{opened.incrementAndGet();return new Fake(url,url.getPath().equals("/update.json")?feed:"test");};app.checkUpdate();completeIo(app,"updateRequest");assertEquals(1,opened.get());WearUpdateDialog dialog=(WearUpdateDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();assertTrue(dialog.isShowing());find(dialog.getWindow().getDecorView(),"Später").performClick();org.robolectric.Shadows.shadowOf(Looper.getMainLooper()).idle();assertEquals(1,opened.get());
-   app.checkUpdate();completeIo(app,"updateRequest");assertEquals(2,opened.get());org.robolectric.Shadows.shadowOf(app.getPackageManager()).setCanRequestPackageInstalls(true);dialog=(WearUpdateDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();find(dialog.getWindow().getDecorView(),"Aktualisieren").performClick();completeIo(app,"updateRequest");assertEquals(3,opened.get());assertEquals(0,app.repo.journeys.all().length());c.pause();
-  }finally{c.stop().destroy();}
- }
 }

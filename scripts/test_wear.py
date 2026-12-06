@@ -49,32 +49,39 @@ def dependencies():
         libraries.append(expanded/'classes.jar')
     return libraries
 
-def run(apk, generated,manifest=None):
+def run(apk, generated,manifest=None,play=False):
     libraries=dependencies()
     libraries.extend(firebase_sdk.libraries()[0])
     sdk=CACHE/'ui-sdk';sdk.mkdir(exist_ok=True)
     for version in ('14-robolectric-10818077-i7','15-robolectric-12650502-i7'):
         name='android-all-instrumented-'+version+'.jar'
         verified_download('https://repo.maven.apache.org/maven2/org/robolectric/android-all-instrumented/'+version+'/'+name,sdk/name)
-    app_classes=CACHE/'wear-test-app';app_classes.mkdir(exist_ok=True)
-    test_classes=CACHE/'wear-test-classes';test_classes.mkdir(exist_ok=True)
+    variant='play' if play else 'sideload'
+    app_classes=CACHE/f'wear-test-app-{variant}';app_classes.mkdir(exist_ok=True)
+    test_classes=CACHE/f'wear-test-classes-{variant}';test_classes.mkdir(exist_ok=True)
     cp=os.pathsep.join(str(p) for p in [*libraries,CACHE/'deps/zxing-core-3.5.3.jar'])
     def command(args):subprocess.run([str(a) for a in args],cwd=ROOT,check=True)
     compiler=java8_compiler()
-    command(compiler+['-classpath',cp,'-d',app_classes,*sorted((ROOT/'wear/app/src/main/java').rglob('*.java')),*sorted(Path(generated).rglob('*.java'))])
+    source=ROOT/'wear/app/src'
+    command(compiler+['-classpath',cp,'-d',app_classes,*sorted((source/'main/java').rglob('*.java')),
+                      *sorted((source/variant/'java').rglob('*.java')),*sorted(Path(generated).rglob('*.java'))])
     cp=str(app_classes)+os.pathsep+cp
-    tests=sorted((ROOT/'wear/ui-test').rglob('*Test.java'))
+    sources=sorted((ROOT/'wear/ui-test').rglob('*.java'))
+    if play:
+        sources=[test for test in sources if test.name not in {'UpdateUiTest.java','RequestCleanupTest.java'}]
+        sources.extend(sorted((ROOT/'wear/ui-test-play').rglob('*.java')))
+    tests=[source for source in sources if source.name.endswith('Test.java')]
     if not tests:raise RuntimeError('Native tests missing')
-    command(compiler+['-classpath',cp,'-d',test_classes,*sorted((ROOT/'wear/ui-test').rglob('*.java'))])
+    command(compiler+['-classpath',cp,'-d',test_classes,*sources])
     config=test_classes/'com/android/tools/test_config.properties';config.parent.mkdir(parents=True,exist_ok=True)
     config.write_text('android_resource_apk='+str(Path(apk).resolve())+'\nandroid_merged_manifest='+str(Path(manifest).resolve() if manifest else ROOT/'wear/app/src/main/AndroidManifest.xml')+'\nandroid_custom_package=at.andrew.foamawien\n')
     result=subprocess.run(['java','-Xmx1536m','-Djava.awt.headless=true','-Drobolectric.offline=true','-Drobolectric.dependency.dir='+str(sdk),'-cp',str(test_classes)+os.pathsep+cp,
         'org.junit.runner.JUnitCore',*('at.foama.wien.'+t.stem for t in tests)],cwd=ROOT,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-    (CACHE/'wear-test-results.txt').write_text(result.stdout);print(result.stdout,flush=True)
+    (CACHE/f'wear-test-results-{variant}.txt').write_text(result.stdout);print(result.stdout,flush=True)
     if result.returncode:raise SystemExit(result.returncode)
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--prepare',action='store_true');parser.add_argument('--apk');parser.add_argument('--generated');parser.add_argument('--manifest');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--prepare',action='store_true');parser.add_argument('--apk');parser.add_argument('--generated');parser.add_argument('--manifest');parser.add_argument('--play',action='store_true');args=parser.parse_args()
     if args.prepare:
         dependencies()
         sdk=CACHE/'ui-sdk';sdk.mkdir(exist_ok=True)
@@ -82,4 +89,4 @@ if __name__=='__main__':
             name='android-all-instrumented-'+version+'.jar'
             verified_download('https://repo.maven.apache.org/maven2/org/robolectric/android-all-instrumented/'+version+'/'+name,sdk/name)
         print('Android test dependencies ready')
-    else:run(args.apk,args.generated,args.manifest)
+    else:run(args.apk,args.generated,args.manifest,args.play)

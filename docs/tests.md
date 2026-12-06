@@ -1,3 +1,7 @@
+## Wear 0.14.6-play.1 · Google-Play-App-Bundle · 06.12.2026
+
+209 native Tests für die Play-Variante und 233 native Tests für den direkten APK-Build bestanden. Das signierte App Bundle wurde mit Bundletool und Jarsigner geprüft. Das Manifest enthält Paket `at.andrew.foamawien`, Versionscode 45, API 35 und das verpflichtende Watch-Merkmal. Der DEX-Check bestätigt die Trennung vom direkten APK-Installer.
+
 ## PWA 0.18.11 · Safari-Installation und Home-Bildschirm-Symbol · 06.12.2026
 
 Der Test prüft die Safari-Schritte und den Einstellungslink. Er lädt für alle Seiten mit Manifest das deklarierte Touch-Icon und prüft Größe, Farbformat, Rückfallpfad und Offline-Cache.

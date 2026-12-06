@@ -4,7 +4,6 @@ import android.Manifest;
 import android.app.*;
 import android.os.*;
 import android.content.*;
-import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -37,6 +36,7 @@ public final class MainActivity extends Activity {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final DetailDisplay detailDisplay=new DetailDisplay(handler);
     private final ExecutorService network=Executors.newSingleThreadExecutor();
+    final WearAppUpdates appUpdates=new WearAppUpdates(this,handler,network);
     private final ExecutorService timetableNetwork=Executors.newSingleThreadExecutor();
     private final ExecutorService railNetwork=Executors.newSingleThreadExecutor();
     private RequestScope railScope;
@@ -44,25 +44,14 @@ public final class MainActivity extends Activity {
     private RailBoards.Query railQuery;
     private RequestScope timetableScope;private Future<?> timetableRequest;private boolean timetableManual;
     private RequestScope requests=new RequestScope();
-    private Future<?> departureRequest,updateRequest;
-    private RequestScope updateScope,fileScope;RequestScope.ConnectionFactory updateConnectionFactory;
+    private Future<?> departureRequest;
+    private RequestScope fileScope;
     private Future<?> fileRequest;private volatile java.io.InputStream fileStream;
     private android.net.Uri pendingFile;private TransferManager.Preview filePreview;private String fileMessage="",fileParent="routes",transferParentSection="";
     static final int IMPORT_FILE=42;
-    private boolean resumed,updating,updateDownloading,updateHandedToInstaller;
-    private WearUpdateDialog updateDialog;
-    private Updater.UpdateInfo permissionUpdate;
-    private long installPermissionOpened;
-    private String updateMessage="",updateDetail="";
-    private boolean updateError;
-    static final long UPDATE_TIMEOUT_MS=5*60*1000L;
+    private boolean resumed;
     WatchPowerSaver powerSaver;private boolean batteryRegistered;private long lastLocationAttempt=-1,lastDepartureAttempt=-1;private String batteryMessage="";
     private final BroadcastReceiver batteryReceiver=new BroadcastReceiver(){public void onReceive(Context context,Intent intent){if(active)readBattery(intent);}};
-    private final Updater.InstallStatus installStatus=this::onInstallStatus;
-    private final Runnable updateTimeout=()->{
-        if(updateDownloading) finishUpdate("Update dauert zu lange.", "Du kannst es erneut versuchen.", true);
-        else if(updateDialog!=null) cancelUpdate();
-    };
     private Object backRegistration;
     private WatchLocation watchLocation;
     private ScrollView scroll;
@@ -131,11 +120,10 @@ public final class MainActivity extends Activity {
         });repo.onFavoritesChanged=push::favoritesChanged;
         boolean fromShortcut=getIntent().hasExtra("foama_shortcut")||getIntent().hasExtra("foama_stop");
         if(getIntent().getBooleanExtra("foama_alerts",false)){screen="alerts";dataPausedForAlerts=true;getIntent().removeExtra("foama_alerts");}
-        Updater.clearDownloadCache(this);applyShortcut(getIntent());
+        appUpdates.initialize();applyShortcut(getIntent());
         if(screen.equals("home")&&!fromShortcut)restoreStationDetail();
         IntentFilter screenFilter=new IntentFilter();screenFilter.addAction(Intent.ACTION_SCREEN_OFF);screenFilter.addAction(Intent.ACTION_SCREEN_ON);
         if(Build.VERSION.SDK_INT>=33)registerReceiver(screenState,screenFilter,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(screenState,screenFilter);
-        Updater.observeInstallStatus(installStatus);
         if(Build.VERSION.SDK_INT>=33)backRegistration=Api33Back.register(this);
         watchLocation=new WatchLocation((LocationManager)getSystemService(LOCATION_SERVICE),handler,getMainExecutor(),new WatchLocation.Callback(){
             public boolean onFix(Location fix){
@@ -159,7 +147,7 @@ public final class MainActivity extends Activity {
         if(screen.equals("more")){refreshMore();if(settingsSection.isEmpty())push.checkAvailability();}
         handler.removeCallbacks(departureTicker);handler.removeCallbacks(renderTicker);
         handler.post(departureTicker);handler.postDelayed(renderTicker,powerSaver.renderInterval());consumePendingFile();
-        resumeUpdateAfterPermission();
+        appUpdates.resumeUpdateAfterPermission();
         if(screen.equals("home")||screen.equals("detail"))renderContent();
         if(ringFullscreen&&ringDialog==null)showFullScreenRings();
         else syncDetailDisplay();
@@ -174,14 +162,14 @@ public final class MainActivity extends Activity {
         boolean wasActive=active;active=false;handler.removeCallbacks(departureTicker);handler.removeCallbacks(renderTicker);handler.removeCallbacks(viewportRefresh);handler.removeCallbacks(gatedRefresh);handler.removeCallbacks(drawDepartures);stopRailRequest();stopAlertsRequest();stopLocation();requests.cancel();if(push!=null)push.pause();
         if(timetableScope!=null)timetableScope.cancel();if(timetableRequest!=null)timetableRequest.cancel(true);timetableRequest=null;timetableScope=null;timetableManual=false;
         if(departureRequest!=null)departureRequest.cancel(true);fetching=false;
-        if(stopUpdate&&(updating||updateDialog!=null))finishUpdate("Update angehalten.","",false);
+        if(stopUpdate)appUpdates.pause();
         cancelFileRead();filePreview=null;
         if(wasActive)repo.pause();if(transfer!=null){closeTransfer();screen=transferFromHome?"home":"more";settingsSection=transferParentSection;}
-        if(!stopUpdate)setUpdateAwake(true);
+        if(!stopUpdate)appUpdates.setUpdateAwake(true);
     }
-    @Override protected void onPause(){resumed=false;PowerManager power=(PowerManager)getSystemService(POWER_SERVICE);boolean visibleUpdate=updateDownloading&&!isFinishing()&&!isChangingConfigurations()&&(power==null||power.isInteractive());stopForegroundWork(!visibleUpdate);super.onPause();}
+    @Override protected void onPause(){resumed=false;PowerManager power=(PowerManager)getSystemService(POWER_SERVICE);boolean visibleUpdate=appUpdates.downloading()&&!isFinishing()&&!isChangingConfigurations()&&(power==null||power.isInteractive());stopForegroundWork(!visibleUpdate);super.onPause();}
     @Override protected void onStop(){stopForegroundWork();super.onStop();}
-    @Override protected void onDestroy(){resumed=false;stopForegroundWork();handler.removeCallbacksAndMessages(null);unregisterReceiver(screenState);Updater.removeInstallObserver(installStatus);if(Build.VERSION.SDK_INT>=33&&backRegistration!=null)Api33Back.unregister(this,backRegistration);network.shutdownNow();timetableNetwork.shutdownNow();railNetwork.shutdownNow();super.onDestroy();}
+    @Override protected void onDestroy(){resumed=false;stopForegroundWork();handler.removeCallbacksAndMessages(null);unregisterReceiver(screenState);appUpdates.destroy();if(Build.VERSION.SDK_INT>=33&&backRegistration!=null)Api33Back.unregister(this,backRegistration);network.shutdownNow();timetableNetwork.shutdownNow();railNetwork.shutdownNow();super.onDestroy();}
     private static final class Api33Back {
         static Object register(MainActivity app){android.window.OnBackInvokedCallback callback=app::navigateBack;app.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,callback);return callback;}
         static void unregister(MainActivity app,Object callback){app.getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((android.window.OnBackInvokedCallback)callback);}
@@ -192,7 +180,7 @@ public final class MainActivity extends Activity {
     private LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     private LinearLayout horizontal(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     TextView text(String value,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);t.setIncludeFontPadding(false);if(bold)t.setTypeface(null,1);return t;}
-    private void space(LinearLayout parent,int height){parent.addView(new View(this),new LinearLayout.LayoutParams(1,dp(height)));}
+    void space(LinearLayout parent,int height){parent.addView(new View(this),new LinearLayout.LayoutParams(1,dp(height)));}
     Button button(String label,String style){
         Button b=new Button(this);b.setAllCaps(false);b.setText(label);b.setTextSize(12);b.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
         b.setGravity(Gravity.CENTER);b.setMinWidth(dp(48));b.setMinimumWidth(dp(48));b.setMinHeight(dp(48));b.setMinimumHeight(dp(48));b.setPadding(dp(9),dp(9),dp(9),dp(9));
@@ -212,7 +200,7 @@ public final class MainActivity extends Activity {
     }
     private void fullButton(LinearLayout parent,String label,Runnable action){fullButton(parent,label,"secondary",action);}
     private void fullButton(LinearLayout parent,String label,String style,Runnable action){Button b=button(label,style);parent.addView(b,new LinearLayout.LayoutParams(-1,-2));b.setOnClickListener(v->action.run());space(parent,7);}
-    private TextView centered(LinearLayout parent,String value,int size,int color,boolean bold){TextView t=text(value,size,color,bold);t.setGravity(Gravity.CENTER);parent.addView(t,new LinearLayout.LayoutParams(-1,-2));return t;}
+    TextView centered(LinearLayout parent,String value,int size,int color,boolean bold){TextView t=text(value,size,color,bold);t.setGravity(Gravity.CENTER);parent.addView(t,new LinearLayout.LayoutParams(-1,-2));return t;}
     private void menuRow(String title,String value,String mark,Runnable action){
         LinearLayout row=horizontal();row.setPadding(dp(10),dp(10),dp(10),dp(10));row.setBackground(new RippleDrawable(ColorStateList.valueOf(0x4073e0b7),bg(CARD,18),null));
         TextView icon=text(mark,19,MINT,true);icon.setGravity(Gravity.CENTER);row.addView(icon,new LinearLayout.LayoutParams(dp(26),-2));
@@ -712,9 +700,9 @@ public final class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent intent){
         super.onNewIntent(intent);setIntent(intent);
         if(intent.getBooleanExtra("foama_alerts",false)){
-            permissionUpdate=null;cancelUpdate();intent.removeExtra("foama_alerts");openAlerts(null);
+            appUpdates.cancelForExternalNavigation();intent.removeExtra("foama_alerts");openAlerts(null);
         }else if(intent.hasExtra("foama_shortcut")||intent.hasExtra("foama_stop")){
-            applyShortcut(intent);permissionUpdate=null;cancelUpdate();stopAlertsRequest();
+            applyShortcut(intent);appUpdates.cancelForExternalNavigation();stopAlertsRequest();
             renderLayout();refresh();
         }
     }
@@ -1235,7 +1223,7 @@ public final class MainActivity extends Activity {
             (selectedTrip.rbl.isEmpty()||candidate.rbl.isEmpty()||selectedTrip.rbl.equals(candidate.rbl));
     }
     private static String clock(long at) { return CLOCK.format(java.time.Instant.ofEpochMilli(at)); }
-    private void section(String value){if(!value.equals("about"))cancelUpdate();settingsSection=value;openingPage=true;scrollRevision++;content.removeAllViews();renderMore();restoreScroll(0);if(value.equals("push")&&active)push.retry();}
+    private void section(String value){if(!value.equals("about"))appUpdates.cancelUpdate();settingsSection=value;openingPage=true;scrollRevision++;content.removeAllViews();renderMore();restoreScroll(0);if(value.equals("push")&&active)push.retry();}
     private void pushButton(String label,String style,boolean enabled,Runnable action){Button b=button(label,style);b.setEnabled(enabled);b.setAlpha(enabled?1:.45f);content.addView(b,new LinearLayout.LayoutParams(-1,-2));b.setOnClickListener(v->action.run());space(content,7);}
     private void renderPush(){
         LinearLayout summary=card(content);summary.setPadding(dp(9),dp(8),dp(9),dp(8));
@@ -1412,22 +1400,14 @@ public final class MainActivity extends Activity {
             if(!operationMessage.isEmpty()){space(content,8);centered(content,operationMessage,12,MINT,false);}
         }else if(settingsSection.equals("about")){
             centered(content,"Installiert · "+BuildConfig.VERSION_NAME,13,MINT,true);space(content,8);
-            if(!updateMessage.isEmpty()){
-                TextView result=centered(content,updateMessage,13,updateError?AMBER:WHITE,true);
-                result.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-                if(!updateDetail.isEmpty()){space(content,3);centered(content,updateDetail,12,MUTED,false);}
-                space(content,9);
-            }
-            Button check=button(updating?"Prüfe Updates …":updateError?"Erneut versuchen":"Auf Update prüfen","primary");
-            check.setEnabled(!updating);check.setOnClickListener(v->checkUpdate());
-            content.addView(check,new LinearLayout.LayoutParams(-1,-2));space(content,7);
+            appUpdates.render(content);
             fullButton(content,"Akku sparen",()->section("battery"));
             fullButton(content,"Abfahrten aktualisieren",()->{returnHome();refresh();});
             space(content,8);centered(content,"Abfahrten alle "+(powerSaver.active?"90":"30")+" s bei sichtbarer App. Keine Ortung im Hintergrund.",12,MUTED,false);
         }else if(settingsSection.equals("battery")){
             centered(content,"Ultra-Sparmodus",16,WHITE,true);space(content,8);centered(content,powerSaver.percent<0?"Akkustand nicht verfügbar":powerSaver.percent+" % Akku · "+(powerSaver.active?"Sparmodus aktiv":"Normalbetrieb"),12,MINT,true);space(content,8);
             fullButton(content,powerSaver.enabled?"✓ Automatisch unter 20 %":"Unter 20 % aktivieren",powerSaver.enabled?"selected":"primary",()->{powerSaver.enabled=!powerSaver.enabled;repo.prefs.edit().putBoolean("ultraBattery",powerSaver.enabled).apply();applyBattery(powerSaver.percent);refreshMore();});
-            centered(content,"Optional: Standort höchstens alle 5 Minuten als einzelne Ortung, Abfahrten alle 90 Sekunden, Anzeige alle 30 Sekunden. Eine manuelle Standortsuche bleibt möglich. Alte Positionen und Abfahrten werden weiterhin als unsicher markiert.",12,MUTED,false);space(content,8);centered(content,"Ab 25 % Akku automatisch zurück zum Normalbetrieb mit Hinweis. Keine Abfragen im Hintergrund. QR-Übertragung und bestätigter Update-Download bleiben sichtbar wach.",12,MUTED,false);
+            centered(content,"Optional: Standort höchstens alle 5 Minuten als einzelne Ortung, Abfahrten alle 90 Sekunden, Anzeige alle 30 Sekunden. Eine manuelle Standortsuche bleibt möglich. Alte Positionen und Abfahrten werden weiterhin als unsicher markiert.",12,MUTED,false);space(content,8);centered(content,"Ab 25 % Akku automatisch zurück zum Normalbetrieb mit Hinweis. Keine Abfragen im Hintergrund. "+(BuildConfig.PLAY_DISTRIBUTION?"QR-Übertragung bleibt sichtbar wach.":"QR-Übertragung und bestätigter Update-Download bleiben sichtbar wach."),12,MUTED,false);
         }else{
             menuRow("Favoriten",repo.favorites.size()+" Station/Linie · "+repo.journeys.all().length()+" Routen","☆",()->section("favorites"));
             menuRow("Abfahrtsanzeige","Tafeln & Details","◉",()->section("display"));
@@ -1446,7 +1426,7 @@ public final class MainActivity extends Activity {
         if(screen.equals("more"))section("import");
         else {screen="more";settingsSection="import";renderLayout();}
     }
-    private void refreshMore(){int y=openingPage?0:scroll.getScrollY();content.removeAllViews();renderMore();restoreScroll(y);}
+    void refreshMore(){int y=openingPage?0:scroll.getScrollY();content.removeAllViews();renderMore();restoreScroll(y);}
     private boolean hasLocationPermission(){return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED||checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED;}
     private void chooseCity(String city){stopLocation();resetDepartureScope();repo.selectCity(city);locationMessage="";detailStop=null;refreshMore();if(active&&hasLocationPermission())startLocation(false);}
     private boolean locationScreen(){return screen.equals("home")&&!showingCommuter()||screen.equals("detail")||screen.equals("approach")||screen.equals("journey")&&currentJourney()!=null&&currentJourney().optJSONObject("from").optString("kind").equals("current")||screen.equals("more")&&settingsSection.equals("location");}
@@ -1482,7 +1462,7 @@ public final class MainActivity extends Activity {
         if(force){timetableManual=true;getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);repo.timetable.updateMessage="Fahrplan wird geprüft …";}
         timetableRequest=timetableNetwork.submit(()->{
             try{repo.timetable.update(scope,force);}catch(Exception ignored){}
-            handler.post(()->{if(active&&timetableScope==scope&&!scope.isCancelled()){if(timetableManual){timetableManual=false;if(!updateDownloading&&transfer==null)getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}if(screen.equals("more")&&settingsSection.equals("timetable"))refreshMore();else if(!screen.equals("more"))renderContent();}});
+            handler.post(()->{if(active&&timetableScope==scope&&!scope.isCancelled()){if(timetableManual){timetableManual=false;if(!appUpdates.downloading()&&transfer==null)getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}if(screen.equals("more")&&settingsSection.equals("timetable"))refreshMore();else if(!screen.equals("more"))renderContent();}});
         });
         if(force&&screen.equals("more"))refreshMore();
     }
@@ -1490,7 +1470,7 @@ public final class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){super.onRequestPermissionsResult(code,permissions,results);if(code==WatchPush.PERMISSION){push.permissionResult();return;}if(code==11&&active){locationDenied=!hasLocationPermission();if(!locationDenied)startLocation(false);else{locationMessage="Standort nicht erlaubt. Freigabe in den App-Einstellungen der Uhr ändern.";updateLocationUi();}}}
     void returnHome(){if(screen.equals("detail"))stopRailRequest();stopAlertsRequest();selectedTrip=null;detailParentStation=null;boolean resumeData=dataPausedForAlerts||screen.equals("file-import")||screen.equals("transfer");if(screen.equals("journey")||screen.equals("approach")||detailFromJourney)resetDepartureScope();detailFromJourney=detailFromStationFavorites=false;dataPausedForAlerts=false;alertsParentSection=null;modesFromHome=false;screen="home";renderLayout();if(active){if(resumeData&&locationScreen())startLocation(false);refresh();}}
     void navigateBack() {
-        if(updateDialog!=null){cancelUpdate();return;}
+        if(appUpdates.cancelDialog())return;
         if(ringDialog!=null){
             ringFullscreen=false;suspendRingWindow();
             syncDetailDisplay();
@@ -1750,174 +1730,7 @@ public final class MainActivity extends Activity {
         }
         fullButton(content,"Andere Datei wählen",this::chooseFavoriteFile);fullButton(content,"Aus PWA per QR",()->{cancelFileRead();filePreview=null;openImportMenu();});fullButton(content,"Zurück","quiet",this::navigateBack);
     }
-    private boolean onUpdatePage(){return screen.equals("more")&&settingsSection.equals("about");}
+    boolean onUpdatePage(){return screen.equals("more")&&settingsSection.equals("about");}
 
-    private RequestScope newUpdateScope(){
-        if(updateScope!=null)updateScope.cancel();
-        updateScope=updateConnectionFactory==null?new RequestScope():new RequestScope(updateConnectionFactory);
-        return updateScope;
-    }
 
-    private boolean updateValid(RequestScope scope){
-        return (active||updateDownloading)&&onUpdatePage()&&updateScope==scope&&!scope.isCancelled();
-    }
-
-    private void setUpdateAwake(boolean awake){
-        for(Window window:new Window[]{getWindow(),updateDialog==null?null:updateDialog.getWindow()})if(window!=null){
-            if(awake)window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        }
-    }
-
-    private void resetUpdateTimeout(){
-        handler.removeCallbacks(updateTimeout);
-        handler.postDelayed(updateTimeout,UPDATE_TIMEOUT_MS);
-    }
-
-    void checkUpdate(){
-        if(!active||!onUpdatePage()||updating||updateDialog!=null||permissionUpdate!=null)return;
-        if(updateHandedToInstaller&&Updater.installPending(this))return;
-        updateHandedToInstaller=false;
-        RequestScope scope=newUpdateScope();
-        updating=true;updateMessage="";updateDetail="";updateError=false;refreshMore();
-        updateRequest=network.submit(()->{
-            try{
-                Updater.UpdateInfo update=Updater.check(this,scope);
-                handler.post(()->{
-                    if(!updateValid(scope))return;
-                    if(update==null)finishUpdate("Auf dem neuesten Stand","",false);
-                    else showUpdateOffer(update,scope);
-                });
-            }catch(Exception e){
-                handler.post(()->{
-                    if(updateValid(scope))finishUpdate("Update-Suche fehlgeschlagen","Prüfe die Verbindung deiner Uhr.",true);
-                });
-            }
-        });
-    }
-
-    private void showUpdateOffer(Updater.UpdateInfo update,RequestScope scope){
-        updating=false;refreshMore();
-        WearUpdateDialog dialog=new WearUpdateDialog(this);
-        updateDialog=dialog;
-        dialog.offer(update,()->startUpdateDownload(update,scope),this::cancelUpdate);
-        dialog.setOnDismissListener(d->{if(updateDialog==dialog)cancelUpdate();});
-        dialog.show();setUpdateAwake(true);resetUpdateTimeout();
-    }
-
-    private void showInstallPermission(Updater.UpdateInfo update,boolean returned){
-        updateDialog.permission(returned,()->openInstallPermission(update),this::cancelUpdate);
-        resetUpdateTimeout();
-    }
-
-    private void openInstallPermission(Updater.UpdateInfo update){
-        if(!active||!onUpdatePage()||updateDialog==null)return;
-        finishUpdate("","",false);
-        permissionUpdate=update;
-        installPermissionOpened=SystemClock.elapsedRealtime();
-        try{Updater.requestInstallPermission(this);}
-        catch(ActivityNotFoundException|SecurityException e){
-            permissionUpdate=null;
-            finishUpdate("Android-Freigabe nicht erreichbar","Öffne die Installationsfreigabe in den Einstellungen der Uhr.",true);
-        }
-    }
-
-    private void resumeUpdateAfterPermission(){
-        Updater.UpdateInfo update=permissionUpdate;
-        permissionUpdate=null;
-        if(update==null||!onUpdatePage())return;
-        RequestScope scope=newUpdateScope();
-        showUpdateOffer(update,scope);
-        if(!getPackageManager().canRequestPackageInstalls())showInstallPermission(update,true);
-        else if(SystemClock.elapsedRealtime()-installPermissionOpened<UPDATE_TIMEOUT_MS)startUpdateDownload(update,scope);
-    }
-
-    private void cancelUpdate(){
-        if(updating||updateDialog!=null){
-            finishUpdate(updateDownloading?"Download abgebrochen.":"","",false);
-        }
-    }
-
-    private void finishUpdate(String title,String detail,boolean error){
-        if(updateScope!=null)updateScope.cancel();
-        if(updateRequest!=null)updateRequest.cancel(true);
-        updateScope=null;updateRequest=null;updating=false;updateDownloading=false;
-        if(!updateHandedToInstaller)Updater.stopObservingInstallSession();
-        handler.removeCallbacks(updateTimeout);
-        setUpdateAwake(false);
-        WearUpdateDialog dialog=updateDialog;
-        updateDialog=null;
-        if(dialog!=null)dialog.dismiss();
-        Updater.clearDownloadCache(this);
-        updateMessage=title;updateDetail=detail;updateError=error;
-        if(active&&onUpdatePage())refreshMore();
-    }
-
-    private void startUpdateDownload(Updater.UpdateInfo update,RequestScope scope){
-        if(!active||!updateValid(scope)||updating)return;
-        if(!getPackageManager().canRequestPackageInstalls()){
-            showInstallPermission(update,false);
-            return;
-        }
-        updating=true;updateDownloading=true;
-        WearUpdateDialog dialog=updateDialog;
-        dialog.download(update,this::cancelUpdate);
-        resetUpdateTimeout();
-        updateRequest=network.submit(()->{
-            try{
-                Updater.download(this,update,new Updater.Callback(){
-                    public void onProgress(long bytes,long total){
-                        handler.post(()->{if(updateValid(scope))dialog.progress(bytes,total);});
-                    }
-                    public void onVerifying(){
-                        handler.post(()->{if(updateValid(scope))dialog.verifying();});
-                    }
-                    public void onApk(java.io.File file){
-                        handler.post(()->{if(updateValid(scope))prepareUpdateInstall(file,scope);});
-                    }
-                },scope);
-            }catch(Exception e){
-                handler.post(()->{
-                    if(updateValid(scope))finishUpdate("Update fehlgeschlagen","Download oder Paketprüfung fehlgeschlagen.",true);
-                });
-            }
-        });
-    }
-
-    private void prepareUpdateInstall(java.io.File file,RequestScope scope){
-        if(!getPackageManager().canRequestPackageInstalls()){
-            finishUpdate("Installationsfreigabe fehlt","Erlaube die Installation in Android.",true);
-            return;
-        }
-        updateDialog.preparing();
-        updateRequest=network.submit(()->{
-            try{
-                Updater.requestInstall(this,file,scope);
-                handler.post(()->{if(updateValid(scope))showInstallHandoff();});
-            }catch(Exception e){
-                handler.post(()->{
-                    if(updateValid(scope))finishUpdate("Installation fehlgeschlagen","Du kannst es erneut versuchen.",true);
-                });
-            }
-        });
-    }
-
-    private void showInstallHandoff(){
-        if(updateHandedToInstaller)return;
-        updateHandedToInstaller=true;
-        finishUpdate("In Android bestätigen","Nach der Installation kannst du foama-wien wieder öffnen.",false);
-    }
-
-    private void onInstallStatus(int result){
-        if(result==PackageInstaller.STATUS_PENDING_USER_ACTION){
-            showInstallHandoff();
-            return;
-        }
-        updateHandedToInstaller=false;
-        if(result==PackageInstaller.STATUS_SUCCESS)
-            finishUpdate("Update installiert","",false);
-        else if(result==PackageInstaller.STATUS_FAILURE_ABORTED)
-            finishUpdate("Installation abgebrochen","",false);
-        else finishUpdate("Installation fehlgeschlagen","Du kannst es erneut versuchen.",true);
-    }
 }
