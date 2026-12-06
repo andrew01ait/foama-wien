@@ -108,6 +108,12 @@
 .welcome-gallery figcaption strong { font-size: 1.125rem; }
 .welcome-gallery figcaption a { width: fit-content; margin: 0; font-size: 1rem; }
 .welcome-page .welcome-features p, .welcome-page .welcome-install-options p { font-size: 1rem; }
+.welcome-install-heading { display: flex; align-items: center; gap: .65rem; }
+.welcome-install-heading img { flex: 0 0 auto; border-radius: .55rem; }
+.welcome-install-heading h3 { margin: 0; }
+.welcome-install-steps { padding-inline-start: 1.4rem; line-height: 1.5; }
+.welcome-install-steps li + li { margin-block-start: .45rem; }
+#ios-install { scroll-margin-block-start: 5rem; }
 .welcome-cities .welcome-panorama { margin: 0 0 1.5rem; border-radius: .85rem; }
 
 @media (max-width: 46rem) {

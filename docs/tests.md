@@ -1,3 +1,7 @@
+## PWA 0.18.11 · Safari-Installation und Home-Bildschirm-Symbol · 06.12.2026
+
+Der Test prüft die Safari-Schritte und den Einstellungslink. Er lädt für alle Seiten mit Manifest das deklarierte Touch-Icon und prüft Größe, Farbformat, Rückfallpfad und Offline-Cache.
+
 ## PWA 0.18.10 · Alle Halte einer Fahrt · 06.12.2026
 
 Die Tests prüfen die Zuordnung zur exakten Fahrplanfahrt, die Reihenfolge aller Halte, wiederholte Halte, den Zeitpunkt an Einstieg und Ausstieg sowie das Nachladen beim Aufklappen. Reale Transitous-Verläufe bestätigen 24 Halte für die geprüfte U6 nach Siebenhirten und 13 Halte für IC 649 ab Salzburg bis zum Flughafen Wien.

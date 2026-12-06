@@ -1,9 +1,9 @@
 {
-  "version": "0.18.10",
+  "version": "0.18.11",
   "wearVersionCode": 44,
   "wearApkUrl": "/apk/foama-wien-wear-0.14.5.apk",
   "wearApkSha256": "970afb7c43ad3f1c599aec0a4a797bee31cdfebf68e3a4c8630075d24b6c4cd4",
-  "changelog": "„Alle Halte der Fahrt“ zeigt in A nach B den vollständigen Verlauf der gewählten Fahrt.",
+  "changelog": "Aktualisierte Safari-Installationsanleitung und eigenes Foama-Symbol für den Home-Bildschirm.",
   "wearVersion": "0.14.5",
   "wearPackage": "at.andrew.foamawien",
   "wearApkBytes": 7837189,
@@ -15,7 +15,7 @@
     "Beim Zurückgehen oder App-Wechsel übernimmt die Uhr wieder die normale Displaysteuerung."
   ],
   "releaseNotes": [
-    "Klappe bei einer Etappe oder unter „Deine Verbindung“ alle Halte der Fahrt auf.",
-    "Die Liste zeigt auch Halte vor dem Einstieg und nach dem Ausstieg. Beide Stationen deiner Etappe sind markiert."
+    "„App & Installation“ verlinkt direkt zur Safari-Anleitung für iPhone und iPad.",
+    "Beim Hinzufügen stellt Foama Apple ein eigenes Bahnsymbol für den Home-Bildschirm bereit."
   ]
 }

@@ -4,7 +4,9 @@ Verbindlicher Master ist `pwa/icons/foama-mark.svg`: die vom Nutzer gewählte **
 
 ## Gemeinsame Erzeugung
 
-`python3 scripts/render_icons.py` rendert 192-/512-Pixel-PNGs und stabile Aliasdateien. Die Installationsdateinamen enthalten die ersten zwölf SHA-256-Zeichen des SVG-Masters; eine geänderte Grafik erhält neue URLs, ein reines App-Update keine neue Logoidentität. Manifest, Apple-Touch-Icon, Offline-Shell und Push verwenden denselben Inhalt.
+`python3 scripts/render_icons.py` rendert 192-/512-Pixel-PNGs für das Manifest, ein deckendes 180-Pixel-PNG für Apple und die zugehörigen Aliasdateien. Die Dateinamen der Installationssymbole enthalten die ersten zwölf SHA-256-Zeichen des SVG-Masters. Manifest, Apple-Touch-Icon, Offline-Shell und Push verwenden dasselbe Motiv.
+
+Alle Seiten mit PWA-Manifest deklarieren das versionierte 180-Pixel-PNG als `apple-touch-icon`. Als Rückfall dient `/apple-touch-icon.png`. Die Anleitung zu „Zu Home-Bildschirm hinzufügen“ steht auf der Willkommensseite unter [iPhone und iPad](../pwa/willkommen.html#ios-install).
 
 `python3 scripts/sync_branding.py` erzeugt `wear/app/src/main/res/drawable/app_icon.xml` aus genau diesem SVG, einschließlich Transformationen, runden Konturen, Augen und Lächeln. Der CLI-Builder führt dies vor dem Kompilieren der Android-Ressourcen aus. Normales und rundes Launcher-Symbol referenzieren die erzeugte Vektorgrafik. Unbekannte Formen/Transformationen lassen die Synchronisierung fehlschlagen, statt stillschweigend alte Symbole zu übernehmen. Der alte gefüllte Bahnvektor aus Wear 0.8.2 ist ersetzt.
 
