@@ -24,6 +24,12 @@ Die Standardkarte ordnet jeden Fußweg dem Einstieg, Umstieg oder Weg zum Ziel z
 
 Die Abfahrtskacheln im Reisedetail zeigen die Uhrzeit an erster Stelle. Bei einem künftigen Einstieg beginnt die Liste ab der geplanten Einstiegszeit. Die Wartezeit beim Umstieg ergibt sich aus der Planung. Bei gespeicherten Wegen zeigt jede Abfahrtskachel zusätzlich, wie viele Minuten es ab jetzt bis zur Abfahrt dauert.
 
+## Alle Halte der Fahrt
+
+Im Reisedetail und unter „Deine Verbindung“ öffnet „Alle Halte der Fahrt“ den vollständigen Verlauf der geplanten Fahrt mit Planzeiten und bekannten Steigen. Einstieg und Ausstieg sind markiert. Halte außerhalb der eigenen Etappe stehen in eigenen Abschnitten.
+
+Foama fragt den Verlauf bei Transitous für die konkrete Fahrplanfahrt erst beim Aufklappen ab. Die Liste richtet sich nach dieser Fahrt, einschließlich ihrer Endstation. Öffne bei einem gespeicherten Weg „Neu planen“, um einen aktuellen Verlauf abzurufen.
+
 ## Andere Wege vergleichen
 
 Vor dem ersten Fußweg stehen alle bekannten Varianten für die ganze Route, einschließlich der Wege mit einem späteren Abzweig. Spätere Abzweige stehen nach dem gemeinsamen Fahrtabschnitt und vor dem nächsten Gehweg, der Wartezeit oder dem Einstieg. Eine Variante, deren nächster Schritt vor der gewählten Ankunft beginnt, rückt zum früheren Entscheidungspunkt. Eine Auswahl in der Gesamtübersicht führt an den Anfang des gewählten Weges. Beim Wechsel am Umstieg scrollt die Ansicht zum ersten abweichenden Schritt einschließlich Fußweg.

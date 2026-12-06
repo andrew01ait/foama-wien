@@ -1,4 +1,4 @@
-import {boardFilters, boardLineFilters, boardOperatorKey} from './board-filters.mjs?v=0.18.9';
+import {boardFilters, boardLineFilters, boardOperatorKey} from './board-filters.mjs?v=0.18.10';
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
 
 const key = 'foama.customBoards.v1';

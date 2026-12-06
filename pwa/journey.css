@@ -656,3 +656,44 @@
 }
 #journeySettingsDialog iframe { display: block; width: 100%; height: 100%; border: 0; }
 #journeySettingsDialog [hidden] { display: none; }
+
+.journey-trip-stops {
+  margin: .7rem 0;
+  border: 1px solid var(--stroke);
+  border-radius: .75rem;
+  background: var(--surface);
+}
+.journey-leg .journey-trip-stops { background: var(--surface2); margin: .55rem 0 0; }
+.journey-trip-stops summary {
+  min-height: 44px;
+  padding: .65rem .75rem;
+  line-height: 1.4;
+  font-size: .88rem;
+  font-weight: 720;
+  cursor: pointer;
+}
+.journey-trip-content { padding: 0 .75rem .65rem; }
+.journey-trip-content p { margin: .25rem 0 .45rem; color: var(--muted); font-size: .78rem; }
+.journey-trip-content [data-trip-status]:empty { margin: 0; }
+.journey-trip-content h4 { margin: .8rem 0 .28rem; color: var(--muted); font-size: .78rem; }
+.journey-trip-list { margin: .25rem 0 .65rem; padding: 0; list-style: none; }
+.journey-trip-stop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: .45rem;
+  padding: .34rem .5rem;
+  border-inline-start: 2px solid var(--stroke);
+  font-size: .85rem;
+  line-height: 1.35;
+}
+.journey-trip-stop strong { font-weight: 630; overflow-wrap: anywhere; }
+.journey-trip-stop[data-journey-point] {
+  border-inline-start-color: var(--mint);
+  border-start-end-radius: .38rem;
+  border-end-end-radius: .38rem;
+  background: var(--mint-deep);
+}
+.journey-trip-stop small, .journey-trip-stop time { color: var(--muted); font-size: .75rem; }
+.journey-trip-stop small { display: block; margin-top: .08rem; }
+.journey-trip-stop time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.journey-trip-content [data-trip-retry] { min-height: 44px; margin-block: .25rem; }

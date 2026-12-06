@@ -1,10 +1,12 @@
 # Aktueller Projektstand
 
-Stand 5. Dezember 2026. **PWA 0.18.9, Wear 0.14.5 / Code 44.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
+Stand 6. Dezember 2026. **PWA 0.18.10, Wear 0.14.5 / Code 44.** Verbindlich sind PWA-/Wear-Konfiguration und Updatefeed. Frühere Details im [Release-Verlauf](docs/release.md) und unter [Tests](docs/tests.md).
 
 „A nach B“ fasst Start, Ziel und Tauschen in einer Karte zusammen. „Meine Orte“ öffnet die Auswahlliste für das jeweilige Feld. Das Zielfeld schlägt die letzten drei Ziele vor. Standardkarten und Zeitachse bleiben beim Wechsel der Routenpräferenz geöffnet. Die Zeitachse zeigt die aktuelle Uhrzeit. Standardkarten und „Meine Routen“ zeigen Fußwege vor dem Einstieg, am Umstieg oder nach dem Ausstieg mit Dauer und verfügbarer Strecke. Im Reisedetail stehen die Abfahrtsuhrzeiten im Vordergrund. Die Einstellungen öffnen sich über der laufenden Reise. [Reiseplanung](docs/journey-planning.md)
 
 In den Darstellungseinstellungen stehen zu allen Farbschemata, Stationskarten, Abfahrtsanzeigen und A-nach-B-Ansichten Vorschauen mit kurzen Beschreibungen.
+
+Das Reisedetail und „Deine Verbindung“ bieten den Verlauf der konkreten Fahrt mit Planzeiten und markiertem Ein- und Ausstieg. [Alle Halte der Fahrt](docs/journey-planning.md#alle-halte-der-fahrt)
 
 Die Hauptnavigation nutzt vier gleich breite Tabs auf der Startseite und unter „A nach B“. „Tafel einstellen“ öffnet die Auswahl und Bearbeitung gespeicherter Tafeln. „Neue Tafel“ öffnet den Editor direkt. Am Handy erlaubt die Stationssuche das Hinzufügen von Stadtverkehr, Bahn und Fernbus mit optionalen Filtern. [Eigene Tafeln und Fahrtdetails](docs/intercity.md#eigene-tafeln-und-fahrtdetails)
 

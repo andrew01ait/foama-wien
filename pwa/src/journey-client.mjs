@@ -24,12 +24,12 @@ export function createJourneyClient({fetch=globalThis.fetch,timeoutMs=23000}={})
    const raw=await response.text();if(raw.length>1000000)throw Error('Antwort zu groß. Bitte erneut versuchen.');
    const data=JSON.parse(raw);if(!response.ok)throw Error(data.error||'Verbindungssuche derzeit nicht verfügbar.');
    if(own.signal.aborted||revision!==current)throw new DOMException('Suche beendet','AbortError');
-   const valid=kind==='map-link'?['point','query'].includes(data.destination?.kind):kind==='walk'?Number.isFinite(data.walk?.durationSeconds):Array.isArray(kind==='plan'?data.journeys:data.places);
+   const valid=kind==='map-link'?['point','query'].includes(data.destination?.kind):kind==='walk'?Number.isFinite(data.walk?.durationSeconds):Array.isArray(kind==='plan'?data.journeys:kind==='trip'?data.stops:data.places);
    if(!valid)throw Error('Unvollständige Antwort des Planungsdienstes.');
    cache.set(key,{data,at:Date.now()});while(cache.size>4)cache.delete(cache.keys().next().value);return data;
   }finally{clearTimeout(timer);if(controller===own)controller=null;}
  }
- return {abort,mapLink:url=>request('map-link',{url}),pinAddress:({lat,lon})=>request('pin-address',{lat,lon}),plan:body=>request('plan',body),places:(text,city)=>request('places',{text,city:city||(()=>{try{const manual=cityPreference(JSON.parse(localStorage.getItem(CITY_PREFERENCE)));return manual==='auto'?recentDetectedCity():manual;}catch{return 'wien';}})()}),walk:body=>request('walk',body)};
+ return {abort,mapLink:url=>request('map-link',{url}),pinAddress:({lat,lon})=>request('pin-address',{lat,lon}),plan:body=>request('plan',body),places:(text,city)=>request('places',{text,city:city||(()=>{try{const manual=cityPreference(JSON.parse(localStorage.getItem(CITY_PREFERENCE)));return manual==='auto'?recentDetectedCity():manual;}catch{return 'wien';}})()}),trip:tripId=>request('trip',{tripId}),walk:body=>request('walk',body)};
 }
 export function createJourneyComparisonClient(options={}){
  const timetable=createJourneyClient(options),transfers=createJourneyClient(options);let revision=0;
