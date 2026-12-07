@@ -1,5 +1,5 @@
-import {sanitizeCustomBoard} from './custom-board-model.mjs?v=0.18.11';
-import {transferBundle} from './transfer.mjs?v=0.18.11';
+import {sanitizeCustomBoard} from './custom-board-model.mjs?v=0.18.12';
+import {transferBundle} from './transfer.mjs?v=0.18.12';
 
 export const COMMUTER_CAPABILITY = 'commuter-board-v1';
 export const COMMUTER_FORMAT = 'foama-commuter-board-v1';

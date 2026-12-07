@@ -47,7 +47,7 @@ test('walking-only and untimed saved routes show only their available informatio
  assert.match(walking, /Ohne Öffis/);
  assert.doesNotMatch(walking, /journey-schematic|Umstieg|zu Fuß|5 Min\./i);
  const direct = journeyOverviewMarkup({legs: [leg('A', 'B', null, {durationSeconds: 900, distanceMeters: 1400})]}, {...format, preview: true});
- assert.match(direct, /Fußweg.*15 Min\. · 1,4 km.*Start → Ziel/s);
+ assert.match(direct, /Fußweg.*15 Min\. · 1,4 km/s);
  assert.doesNotMatch(direct, /zum Einstieg|beim Umstieg|zum Ziel/);
  const saved = journeyOverviewMarkup({savedPath: true, legs: [leg('A', 'B', 'U3')]}, format);
  assert.match(saved, /Gespeicherter Weg.*A.*U3.*B/s);
@@ -83,12 +83,14 @@ test('standard cards place distances, walks and waits before their boarding poin
   {...timed('Aspernstraße', 'Adresse B', null, 25, 30), distanceMeters: 387}
  ];
  const preview = journeyOverviewMarkup({startTime: at(0), endTime: at(30), legs}, {...format, preview: true});
+ assert.equal((preview.match(/class="journey-schematic-walk">/g)||[]).length,3);
+ assert.doesNotMatch(preview,/journey-schematic-walk-points|Steig [12]/);
  const [approach, boarding, transfer, exit] = preview.split(/<span class="journey-schematic-node"[^>]*>/);
- assert.match(approach, /Fußweg zum Einstieg.*3 Min\. · 218 m.*Start → Spittelau.*Wartezeit · 2 Min\./s);
+ assert.match(approach, /Fußweg zum Einstieg.*3 Min\. · 218 m.*Wartezeit · 2 Min\./s);
  assert.match(boarding, /Einstieg.*Spittelau.*<b>U4<\/b>.*4 Min\..*Richtung Hütteldorf/s);
- assert.match(boarding, /Fußweg beim Umstieg.*1 Min\. · 61 m.*Schottenring · Steig 2 → Steig 1.*Wartezeit · 3 Min\./s);
+ assert.match(boarding, /Fußweg beim Umstieg.*1 Min\. · 61 m.*Wartezeit · 3 Min\./s);
  assert.match(transfer, /Umstieg.*Schottenring.*<b>U2<\/b>.*12 Min\..*Richtung Aspernstraße/s);
- assert.match(exit, /Ausstieg.*Aspernstraße.*Fußweg zum Ziel.*5 Min\. · 387 m.*Aspernstraße → Ziel/s);
+ assert.match(exit, /Ausstieg.*Aspernstraße.*Fußweg zum Ziel.*5 Min\. · 387 m/s);
 });
 
 test('saved routes show their recorded walking and ride durations without scheduled times', () => {
@@ -98,7 +100,7 @@ test('saved routes show their recorded walking and ride durations without schedu
   leg('Stephansplatz','Adresse B',null,{durationSeconds:240})
  ];
  const preview = journeyOverviewMarkup({legs}, {...format,preview:true});
- assert.match(preview,/Fußweg zum Einstieg.*2 Min\. · 150 m.*Start → Karlsplatz.*Einstieg.*Karlsplatz.*U1.*3 Min\./s);
- assert.match(preview,/Ausstieg.*Stephansplatz.*Fußweg zum Ziel.*4 Min\..*Stephansplatz → Ziel/s);
+ assert.match(preview,/Fußweg zum Einstieg.*2 Min\. · 150 m.*Einstieg.*Karlsplatz.*U1.*3 Min\./s);
+ assert.match(preview,/Ausstieg.*Stephansplatz.*Fußweg zum Ziel.*4 Min\./s);
  assert.doesNotMatch(preview,/Wartezeit|Invalid Date|<time|4 Min\. ·/);
 });

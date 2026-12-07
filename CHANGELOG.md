@@ -1,3 +1,7 @@
+## PWA 0.18.12 · kompakte Reisevorschau und Details · 07.12.2026
+
+Fußwege stehen dezent in einer Zeile mit Gehzeit und Distanz. Die Reise-Details nutzen dieselben Gehzeilen, Linienfarben und Richtungsangaben; wer einen Fußweg antippt, sieht Steige, Zeiten und Karte. Die Darstellung der Zeitachse und die Wear-App bleiben unverändert.
+
 ## Wear 0.14.5-play.2 · Google Play parallel zur Direktinstallation · 06.12.2026
 
 „Foama Wien Play“ verwendet ein eigenes Android-Paket und kann neben der direkt installierten Foama-App auf derselben Uhr liegen. Beide Builds verwenden die gemeinsame Version 0.14.5. Einstellungen und Favoriten werden pro Installation gespeichert.
