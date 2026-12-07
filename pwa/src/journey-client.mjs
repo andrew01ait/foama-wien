@@ -4,6 +4,22 @@ import {journeyBoardingTargets} from './journey-planning.mjs?v=0.13.0';
 import {mergeJourneyResults} from './journey-options.mjs?v=0.12.18';
 
 export const viennaInput=(date=new Date())=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Vienna',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(date).replace(' ','T');
+export function formatJourneyDate(date){
+ return date.split('-').reverse().join('.');
+}
+export function parseJourneyDate(value){
+ const date=value.trim();
+ const parts=/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(date) || /^(\d{2})(\d{2})(\d{4})$/.exec(date);
+ if(!parts)return '';
+ const [,day,month,year]=parts;
+ const iso=year+'-'+month.padStart(2,'0')+'-'+day.padStart(2,'0');
+ const parsed=new Date(iso+'T00:00:00Z');
+ return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0,10)===iso ? iso : '';
+}
+export function parseJourneyClock(value){
+ const time=/^(2[0-3]|[01]?\d):?([0-5]\d)$/.exec(value.trim());
+ return time ? time[1].padStart(2,'0')+':'+time[2] : '';
+}
 export function viennaTime(value){
  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))throw Error('Bitte Datum und Uhrzeit wählen.');
  const utc=Date.parse(value+'Z');

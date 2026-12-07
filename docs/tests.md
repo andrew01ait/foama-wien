@@ -1,3 +1,7 @@
+## PWA 0.18.15 · Stationssuche und Reisezeit · 07.12.2026
+
+636 Web- und Servertests sowie 24 Python-Tests bestanden. Die Tests prüfen, dass Tippen erst bei Stationsauswahl eine neue Tafel lädt. Auswahl per Treffer und Enter, die Entfernungsliste sowie ungültige Datums- und Zeiteingaben sind abgedeckt. Die Zeitumrechnung prüft beide Wiener Zeitumstellungen.
+
 ## Wear 0.14.5-play.2 · Parallele Installation · 06.12.2026
 
 209 native Tests für Play, 233 für Sideload, 630 Web- und Servertests sowie 24 Python-Tests bestanden. Bundletool und die Signaturprüfung bestätigen das Play-Paket `at.andrew.foamawien.play`, Code 46 und den Anzeigenamen „Foama Wien Play“. Die aus dem Bundle erzeugte APK und die veröffentlichte Direkt-APK deklarieren getrennte Paket- und Berechtigungsnamen. Prüfsumme und Originalsignatur der veröffentlichten Direkt-APK stimmen mit dem Versionsfeed und der Signaturkonfiguration überein. Die Installation aus Google Play auf einer physischen Uhr steht noch aus.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createJourneyClient,viennaInput,viennaTime,journeyMonitorIds,upcomingBoardings} from '../pwa/src/journey-client.mjs';
+import {createJourneyClient,viennaInput,viennaTime,formatJourneyDate,parseJourneyDate,parseJourneyClock,journeyMonitorIds,upcomingBoardings} from '../pwa/src/journey-client.mjs';
 import {normalizeJourneys} from '../pwa/src/journey-planning.mjs';
 import {saveJourneyFavorite,sanitizeJourneyFavorites,savedJourney} from '../pwa/src/journey-favorites.mjs';
 import {readFileSync} from 'node:fs';
@@ -9,6 +9,16 @@ const journey=normalizeJourneys(JSON.parse(readFileSync(new URL('./fixtures/jour
 test('Vienna dates are independent of device timezone and handle both daylight saving transitions',()=>{
  assert.equal(viennaTime('2026-11-08T23:00'),'2026-11-08T22:00:00.000Z');assert.equal(viennaTime('2027-07-10T12:00'),'2027-07-10T10:00:00.000Z');
  assert.throws(()=>viennaTime('2027-03-28T02:30'),/gibt es/);assert.equal(viennaTime('2027-10-31T02:30'),'2027-10-31T00:30:00.000Z');assert.equal(viennaInput(new Date('2026-11-08T22:00Z')),'2026-11-08T23:00');
+});
+test('planning accepts German dates and 24-hour times with or without separators',()=>{
+ assert.equal(formatJourneyDate('2026-12-07'),'07.12.2026');
+ for(const date of ['07.12.2026','7.12.2026','07122026'])assert.equal(parseJourneyDate(date),'2026-12-07');
+ for(const date of ['12/07/2026','31.11.2026','29.02.2027',''])assert.equal(parseJourneyDate(date),'');
+ assert.equal(parseJourneyDate('29.02.2028'),'2028-02-29');
+ for(const time of ['22:54','2254'])assert.equal(parseJourneyClock(time),'22:54');
+ assert.equal(parseJourneyClock('0:00'),'00:00');
+ for(const time of ['10:54 PM','24:00','12:60',''])assert.equal(parseJourneyClock(time),'');
+ assert.equal(viennaTime(parseJourneyDate('07.12.2026')+'T'+parseJourneyClock('22:54')),'2026-12-07T21:54:00.000Z');
 });
 test('search is explicit, uses POST, reuses only a short memory cache and cancels replaced or paused searches',async()=>{
  const calls=[],client=createJourneyClient({fetch:(url,options)=>new Promise(resolve=>calls.push({url,options,resolve}))});assert.equal(calls.length,0);

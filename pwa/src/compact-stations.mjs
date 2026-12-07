@@ -1,10 +1,10 @@
 import {getCatalogue, putCatalogue} from './storage.mjs?v=0.12.18';
 import {countdownMinutes, favoriteMatches} from './core.mjs?v=0.12.18';
-import {boardRouteName, tripIdentity} from './board-identity.mjs?v=0.18.14';
-import {boardFilters, matchesBoardFilters} from './board-filters.mjs?v=0.18.14';
-import {clock, escape, intercityRows} from './board-cards.mjs?v=0.18.14';
-import {nearRailStations, linkedRailStations} from './nearby-rail.mjs?v=0.18.14';
-import {BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard, fetchIntercitySchedule} from './intercity-board.mjs?v=0.18.14';
+import {boardRouteName, tripIdentity} from './board-identity.mjs?v=0.18.15';
+import {boardFilters, matchesBoardFilters} from './board-filters.mjs?v=0.18.15';
+import {clock, escape, intercityRows} from './board-cards.mjs?v=0.18.15';
+import {nearRailStations, linkedRailStations} from './nearby-rail.mjs?v=0.18.15';
+import {BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard, fetchIntercitySchedule} from './intercity-board.mjs?v=0.18.15';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
 
 const railModes = ['sbahn', 'regional'];

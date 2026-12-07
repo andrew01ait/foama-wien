@@ -49,7 +49,10 @@ test('the rendered board includes a station clock, a compact countdown, and the 
   show() { this.open = true; },
   querySelector(selector) {
    if (!elements.has(selector)) {
-    elements.set(selector, Object.assign(new EventTarget(), {classList: {toggle() {}}, querySelectorAll: () => [], querySelector: this.querySelector.bind(this)}));
+    elements.set(selector, Object.assign(new EventTarget(), {
+     classList: {toggle() {}}, querySelectorAll: () => [], querySelector: this.querySelector.bind(this),
+     setAttribute() {}, removeAttribute() {},
+    }));
    }
    return elements.get(selector);
   }
@@ -91,7 +94,7 @@ test('the local departure board targets only the requested station without chang
  const nodes = new Map();
  const get = selector => {
   if (!nodes.has(selector)) nodes.set(selector,Object.assign(new EventTarget(),{
-   classList:{toggle(){}},querySelectorAll:()=>[],querySelector:get,
+   classList:{toggle(){}},querySelectorAll:()=>[],querySelector:get,setAttribute(){},removeAttribute(){},
   }));
   return nodes.get(selector);
  };
@@ -159,7 +162,10 @@ test('intercity typing narrows station options without querying departures until
  t.after(() => { globalThis.fetch = original; });
  const nodes = new Map(), selections = [];
  const get = selector => {
-  if (!nodes.has(selector)) nodes.set(selector, Object.assign(new EventTarget(), {querySelector:get, querySelectorAll:() => []}));
+  if (!nodes.has(selector)) nodes.set(selector, Object.assign(new EventTarget(), {
+   children:[], querySelector:get, querySelectorAll:() => [], select() {},
+   setAttribute(key, value) { this[key] = value; }, removeAttribute(key) { delete this[key]; },
+  }));
   return nodes.get(selector);
  };
  const board = createIntercityBoard({
@@ -168,8 +174,12 @@ test('intercity typing narrows station options without querying departures until
  });
  board.show('rail',{city:'linz', station:'rail:at:44:41164'});
  await new Promise(setImmediate);
- const search = get('#intercityStationSearch'), station = get('#intercityStation');
+ const search = get('#intercityStationSearch'), station = get('#intercityStationResults');
  const initial = requests.length;
+ assert.match(search.value, /Wien Hauptbahnhof/);
+ assert.equal(station.hidden, true);
+ search.dispatchEvent(new Event('focus'));
+ assert.equal(search['aria-expanded'], 'true');
  assert.match(station.innerHTML, /Wien Hauptbahnhof/);
  assert.doesNotMatch(station.innerHTML, /Linz Hauptbahnhof/);
  assert.equal(selections[0].city,'wien');
@@ -183,11 +193,23 @@ test('intercity typing narrows station options without querying departures until
  search.dispatchEvent(Object.assign(new Event('keydown', {cancelable:true}), {key:'Enter'}));
  assert.equal(selections.at(-1).station, 'rail:at:49:1248');
  assert.ok(requests.length > initial);
+ assert.equal(search.value, 'Wien Siemensstraße');
+ assert.equal(station.hidden, true);
  await new Promise(setImmediate);
  search.value = 'nicht-vorhanden';
  search.dispatchEvent(new Event('input'));
- assert.equal(station.disabled, true);
+ assert.equal(station.hidden, true);
  assert.equal(get('#intercityStationMatches').textContent, 'Keine passende Station gefunden.');
+ search.dispatchEvent(Object.assign(new Event('keydown', {cancelable:true}), {key:'Escape'}));
+ assert.equal(search.value, 'Wien Siemensstraße');
+ assert.equal(selections.length, 2);
+ search.value = 'westbahnhof';
+ search.dispatchEvent(new Event('input'));
+ assert.match(station.innerHTML, /Wien Westbahnhof/);
+ station.closest = () => ({dataset:{stationIndex:'0'}});
+ station.dispatchEvent(new Event('click'));
+ assert.equal(search.value, 'Wien Westbahnhof');
+ assert.equal(selections.length, 3);
  board.close();
 });
 
@@ -211,8 +233,8 @@ test('nearby railway and coach choices are sorted by location and only load a bo
  const nodes = new Map(), document = {hidden:false, defaultView:{isSecureContext:true}};
  const get = selector => {
   if (!nodes.has(selector)) nodes.set(selector, Object.assign(new EventTarget(), {
-   ownerDocument:document, querySelector:get, querySelectorAll:() => [],
-   setAttribute() {}, focus() { this.focused = true; },
+   ownerDocument:document, children:[], querySelector:get, querySelectorAll:() => [],
+   setAttribute() {}, removeAttribute() {}, focus() { this.focused = true; },
   }));
   return nodes.get(selector);
  };
@@ -224,7 +246,7 @@ test('nearby railway and coach choices are sorted by location and only load a bo
  const click = element => element.dispatchEvent(new Event('click'));
  const yieldUi = () => new Promise(setImmediate);
  const nearestButton = get('#intercityNearby');
- const field = get('#intercityStationField'), panel = get('#intercityNearbyResults'), list = get('ul');
+ const matches = get('#intercityStationResults'), panel = get('#intercityNearbyResults'), list = get('ul');
  const positionAt = stop => ({coords:{latitude:stop.lat, longitude:stop.lon, accuracy:20}});
  const ids = () => [...list.innerHTML.matchAll(/data-nearby-id="([^"]+)"/g)].map(match => match[1]);
  const rail = stations.find(stop => stop.id === 'rail:at:49:1248');
@@ -235,7 +257,7 @@ test('nearby railway and coach choices are sorted by location and only load a bo
  assert.equal(nearestButton.disabled, false);
  const before = requests.length;
  click(nearestButton);
- assert.equal(field.hidden, true);
+ assert.equal(matches.hidden, true);
  fixes.at(-1).resolve(positionAt(rail)); await yieldUi();
  assert.equal(ids()[0], rail.id);
  assert.equal(ids().length, 6);
@@ -246,8 +268,8 @@ test('nearby railway and coach choices are sorted by location and only load a bo
  list.closest = () => ({dataset:{nearbyId:rail.id}});
  click(list);
  assert.equal(selections.at(-1).station, rail.id);
- assert.equal(get('#intercityStation').value, rail.id);
- assert.equal(get('#intercityStation').focused, true);
+ assert.equal(get('#intercityStationSearch').value, rail.name);
+ assert.equal(nearestButton.focused, true);
  assert.equal(panel.hidden, true);
  assert.ok(requests.some(path => path.includes(encodeURIComponent(rail.id))));
 
@@ -268,9 +290,9 @@ test('nearby railway and coach choices are sorted by location and only load a bo
  const search = get('#intercityStationSearch');
  search.value = 'Erdberg';
  search.dispatchEvent(new Event('input'));
- assert.equal(field.hidden, false);
+ assert.equal(matches.hidden, false);
  assert.equal(panel.hidden, true);
- assert.match(get('#intercityStation').innerHTML, /Erdberg/);
+ assert.match(matches.innerHTML, /Erdberg/);
 });
 
 test('own board walking labels use the routed distance and identify the direct-distance fallback', () => {
@@ -329,7 +351,7 @@ test('the board stays open when fullscreen is denied and exits page fullscreen w
  const button = new EventTarget(), label = {textContent:'Vollbild'}, status = {textContent:''};
  const elements = new Map([['#boardFullscreen', button], ['#boardFullscreenLabel', label], ['#boardStatus', status]]);
  function querySelector(selector) {
-  if (!elements.has(selector)) elements.set(selector, Object.assign(new EventTarget(), {querySelector}));
+  if (!elements.has(selector)) elements.set(selector, Object.assign(new EventTarget(), {querySelector,setAttribute(){},removeAttribute(){}}));
   return elements.get(selector);
  }
  const dialog = Object.assign(new EventTarget(), {open: true, ownerDocument: document, querySelector});

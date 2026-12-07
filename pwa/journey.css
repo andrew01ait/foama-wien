@@ -49,6 +49,41 @@
   border-radius: 13px;
   margin: 10px 0 8px;
 }
+.journey-time-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: .55rem;
+}
+.journey-time-fields[hidden] { display: none; }
+.journey-time-fields label { font-size: .875rem; }
+.journey-date-field { position: relative; }
+.journey-date-field:has(.journey-calendar-button:not([hidden])) #journeyDate {
+  padding-inline-end: 2.85rem;
+}
+.journey-time .journey-native-date {
+  position: absolute;
+  inset: auto .15rem 0 auto;
+  width: 1px;
+  min-height: 0;
+  height: 1px;
+  border: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.journey-calendar-button {
+  position: absolute;
+  inset: 2px 2px 2px auto;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  border: 0;
+  border-radius: .5rem;
+  background: transparent;
+  color: var(--muted);
+}
+.journey-calendar-button:hover { color: var(--text); background: var(--surface2); }
+.journey-calendar-button[hidden] { display: none; }
 .journey-options legend { padding-inline: .25rem; font-size: .82rem; font-weight: 750; }
 .journey-options p { margin: .45rem 0 0; font-size: .75rem; color: var(--muted); }
 @container (max-width: 283px) {
