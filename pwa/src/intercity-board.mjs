@@ -1,10 +1,10 @@
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
-import {boardFilters, boardOperators, intercityBoardUrl} from './board-filters.mjs?v=0.18.14';
-import {boardOperator} from './board-identity.mjs?v=0.18.14';
-import {createOperatorPicker} from './board-operator-picker.mjs?v=0.18.14';
-import {intercityRows, option} from './board-cards.mjs?v=0.18.14';
-import {normalizedStationName, searchStations} from './station-search.mjs?v=0.18.14';
-import {createNearbyStationPicker} from './board-nearby.mjs?v=0.18.14';
+import {boardFilters, boardOperators, intercityBoardUrl} from './board-filters.mjs?v=0.18.15';
+import {boardOperator} from './board-identity.mjs?v=0.18.15';
+import {createOperatorPicker} from './board-operator-picker.mjs?v=0.18.15';
+import {escape, intercityRows} from './board-cards.mjs?v=0.18.15';
+import {normalizedStationName, searchStations} from './station-search.mjs?v=0.18.15';
+import {createNearbyStationPicker} from './board-nearby.mjs?v=0.18.15';
 
 const storageKey = 'foama.fernverkehr.tafel.v1.';
 const typicalStation = {rail: /Hauptbahnhof$/, coach: /Erdberg|Girardigasse|Südbahnstraße|Wissensturm|Salzburg Süd/};
@@ -22,7 +22,7 @@ export function boardKind(value) {
 
 export function loadIntercityCatalogue() {
  return catalogueRequest ||= (async () => {
-  const response = await fetch('./data/intercity/stations.json?v=0.18.14', {credentials: 'omit'});
+  const response = await fetch('./data/intercity/stations.json?v=0.18.15', {credentials: 'omit'});
   if (!response.ok) throw Error('Stationsliste konnte nicht geladen werden.');
   const data = await response.json();
   if (!Array.isArray(data.stations)) throw Error('Stationsliste unvollständig.');
@@ -71,9 +71,10 @@ export function addFilterSummary(filters) {
 export function createIntercityBoard({dialog, getCity, onSelection, setSettings, renderCards, store = globalThis.localStorage}) {
  const document = dialog.ownerDocument;
  const panel = dialog.querySelector('#intercityFilter');
- const stationPicker = dialog.querySelector('#intercityStation');
  const stationSearch = dialog.querySelector('#intercityStationSearch');
+ const stationList = dialog.querySelector('#intercityStationResults');
  const stationMatches = dialog.querySelector('#intercityStationMatches');
+ const nearbyButton = dialog.querySelector('#intercityNearby');
  const feedback = dialog.querySelector('#intercityFeedback');
  const status = dialog.querySelector('#intercityStatus');
  const retry = dialog.querySelector('#intercityRetry');
@@ -84,20 +85,16 @@ export function createIntercityBoard({dialog, getCity, onSelection, setSettings,
  const filterPanel = dialog.querySelector('#intercityFilterDetails');
  let kind, city, catalogue, results, controller, station, nextCheck = 0, loading = 0, failed = false;
  let stations = [], matches = [], operators = [];
+ let activeStation = -1;
  let filters = boardFilters();
- const stationField = dialog.querySelector('#intercityStationField');
  const nearby = createNearbyStationPicker({
-  button:dialog.querySelector('#intercityNearby'),
+  button:nearbyButton,
   panel:dialog.querySelector('#intercityNearbyResults'),
   getStations:() => stations,
-  onOpen:expanded => { stationField.hidden = stationMatches.hidden = expanded; },
+  onOpen:expanded => { if (expanded) closeStationSearch(); },
   onSelect:stop => {
-   const changed = station !== stop;
-   station = stop;
-   stationSearch.value = '';
-   filterStations();
-   if (changed) selectStation();
-   stationPicker.focus({preventScroll:true});
+   chooseStation(stop);
+   nearbyButton.focus({preventScroll:true});
   },
  });
 
@@ -105,16 +102,48 @@ export function createIntercityBoard({dialog, getCity, onSelection, setSettings,
   try { return store.getItem(storageKey + kind + '.' + city); }
   catch { return null; }
  }
- function filterStations() {
-  const query = normalizedStationName(stationSearch.value).replace(/\bhbf\b/g, 'hauptbahnhof');
+ function closeStationSearch() {
+  stationSearch.value = station?.name || '';
+  stationSearch.setAttribute('aria-expanded', 'false');
+  stationSearch.removeAttribute('aria-activedescendant');
+  stationList.hidden = true;
+  stationList.innerHTML = '';
+  stationMatches.textContent = '';
+  matches = [];
+  activeStation = -1;
+ }
+ function highlightStation(index, scroll = false) {
+  stationList.children[activeStation]?.setAttribute('aria-selected', 'false');
+  activeStation = index;
+  const option = stationList.children[index];
+  if (index < 0) {
+   stationSearch.removeAttribute('aria-activedescendant');
+   return;
+  }
+  stationSearch.setAttribute('aria-activedescendant', 'intercityStationOption-'+index);
+  option?.setAttribute('aria-selected', 'true');
+  if (scroll) option?.scrollIntoView({block:'nearest'});
+ }
+ function showStationMatches() {
+  nearby.close();
+  const value = stationSearch.value;
+  const query = value === station?.name ? '' : normalizedStationName(value).replace(/\bhbf\b/g, 'hauptbahnhof');
   matches = query ? searchStations(stations, query, stations.length) : stations;
-  const includesStation = matches.includes(station);
-  stationPicker.innerHTML = (includesStation ? '' : '<option value="" disabled>Station auswählen</option>') +
-   matches.map(item => option(item.name, item.id)).join('');
-  stationPicker.disabled = matches.length === 0;
-  stationPicker.value = includesStation ? station.id : '';
+  stationList.innerHTML = matches.map((item, index) =>
+   '<li class="board-station-choice" role="option" aria-selected="false" id="intercityStationOption-'+index+'" data-station-index="'+index+'">'+escape(item.name)+'</li>'
+  ).join('');
+  stationList.hidden = matches.length === 0;
+  stationSearch.setAttribute('aria-expanded', String(!stationList.hidden));
+  highlightStation(query && matches.length ? 0 : matches.indexOf(station));
   stationMatches.textContent = query ? matches.length === 0 ? 'Keine passende Station gefunden.'
    : matches.length === 1 ? 'Eine Station gefunden.' : matches.length+' Stationen gefunden.' : '';
+ }
+ function chooseStation(stop) {
+  if (!stop) return;
+  const changed = station !== stop;
+  station = stop;
+  closeStationSearch();
+  if (changed) selectStation();
  }
  function updateStations(preferred) {
   stations = catalogue.filter(item => item.kind === kind && item.city === city);
@@ -123,8 +152,7 @@ export function createIntercityBoard({dialog, getCity, onSelection, setSettings,
    stations.find(item => typicalStation[kind].test(item.name)) || stations[0];
   stationSearch.disabled = stations.length === 0;
   nearby.setAvailable(stations.length > 0);
-  stationSearch.value = '';
-  filterStations();
+  closeStationSearch();
   selectStation();
  }
  function selectStation() {
@@ -217,24 +245,35 @@ export function createIntercityBoard({dialog, getCity, onSelection, setSettings,
   if (!catalogue) void loadCatalog();
   else render(Date.now());
  });
- stationSearch.addEventListener('input', () => { nearby.close(); filterStations(); });
- stationSearch.addEventListener('keydown', event => {
-  if (event.key !== 'Enter' || event.isComposing || !matches.length) return;
-  event.preventDefault();
-  nearby.close();
-  if (matches.length === 1) {
-   if (station !== matches[0]) {
-    station = matches[0];
-    stationPicker.value = station.id;
-    selectStation();
-   }
-  } else stationPicker.focus();
+ stationSearch.addEventListener('focus', () => {
+  stationSearch.select();
+  showStationMatches();
  });
- stationPicker.addEventListener('change', () => {
-  const match = matches.find(item => item.id === stationPicker.value);
-  if (!match || match === station) return;
-  station = match;
-  selectStation();
+ stationSearch.addEventListener('click', () => { if (stationList.hidden) showStationMatches(); });
+ stationSearch.addEventListener('input', showStationMatches);
+ stationSearch.addEventListener('blur', closeStationSearch);
+ stationList.addEventListener('mousedown', event => event.preventDefault());
+ stationList.addEventListener('click', event => {
+  const index = Number(event.target.closest('[data-station-index]')?.dataset.stationIndex);
+  chooseStation(matches[index]);
+ });
+ stationSearch.addEventListener('keydown', event => {
+  if (event.isComposing) return;
+  if (event.key === 'Escape' && (!stationList.hidden || stationSearch.value !== station?.name)) {
+   event.preventDefault();
+   event.stopPropagation();
+   closeStationSearch();
+  }
+  if (event.key === 'Enter' && matches.length) {
+   event.preventDefault();
+   chooseStation(matches[Math.max(0, activeStation)]);
+  }
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+   event.preventDefault();
+   if (stationList.hidden) { showStationMatches(); return; }
+   const next = activeStation + (event.key === 'ArrowDown' ? 1 : -1);
+   highlightStation(Math.max(0, Math.min(matches.length-1, next)), true);
+  }
  });
  form?.addEventListener('submit', event => {
   event.preventDefault();
@@ -255,6 +294,7 @@ export function createIntercityBoard({dialog, getCity, onSelection, setSettings,
   controller = null;
   nextCheck = 0;
   station = null;
+  closeStationSearch();
   results = null;
   kind = null;
   panel.hidden = true;
@@ -270,10 +310,6 @@ export function createIntercityBoard({dialog, getCity, onSelection, setSettings,
   if (catalogue) updateStations(options.station);
   else {
    stationSearch.disabled = true;
-   stationSearch.value = '';
-   stationMatches.textContent = '';
-   stationPicker.innerHTML = '';
-   stationPicker.disabled = true;
    void loadCatalog(options.station);
    render(Date.now());
   }

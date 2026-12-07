@@ -1,8 +1,12 @@
 // Local adapter used only by the managed Sites preview daemon.
 import {createServer} from 'node:http';
+import {parseArgs} from 'node:util';
 import worker from '../dist/server/index.js';
 import {localD1} from '../site/local-d1.mjs';
 const DB=localD1();
+const {values:options}=parseArgs({options:{
+ host:{type:'string'},port:{type:'string'},strictPort:{type:'boolean'},
+}});
 const entries=new Map();
 const previewCache={async match(request){const value=entries.get(request.url);return value&&value.expires>Date.now()?value.response.clone():undefined;},async put(request,response){const maxAge=Number(response.headers.get('cache-control')?.match(/max-age=(\d+)/)?.[1]||0);entries.set(request.url,{response,expires:Date.now()+maxAge*1000});}};
 globalThis.caches={open:async()=>previewCache};
@@ -15,4 +19,4 @@ createServer(async(incoming,outgoing)=>{
   outgoing.writeHead(response.status,Object.fromEntries(response.headers));
   outgoing.end(Buffer.from(await response.arrayBuffer()));
  }catch{outgoing.writeHead(500);outgoing.end('Preview error');}
-}).listen(Number(process.env.PORT||4173),process.env.HOST||'0.0.0.0');
+}).listen(Number(options.port||process.env.PORT||4173),options.host||process.env.HOST||'0.0.0.0');

@@ -1,3 +1,7 @@
+## Abfahrt und Ankunft eingeben
+
+Für **Abfahrt** und **Ankunft** zeigt Foama das Datum als TT.MM.JJJJ und Uhrzeiten in Wiener Ortszeit im 24-Stunden-Format. Auf der Zahlentastatur kannst du beide Werte auch ohne Trennzeichen eingeben. Die Planung berücksichtigt die Wiener Sommer- und Winterzeit.
+
 ## Zeitachse
 
 Unter „Einstellungen → Darstellung → Verbindungsanzeige für A nach B“ oder direkt über den Suchergebnissen wechselst du zwischen Standard und Zeitachse. Foama speichert die Auswahl auf dem Gerät. Die Spalten verwenden dieselbe Wiener Uhrzeitskala. Linienfarben kennzeichnen Fahrten, Schraffur kennzeichnet Fußwege und gestrichelte Flächen zeigen Wartezeiten. Bei einem Datumswechsel zeigt die Skala den jeweiligen Tag. Auf schmalen Displays kannst du seitlich durch die Verbindungen wischen. Tippe auf eine Spalte für die Reisedetails.

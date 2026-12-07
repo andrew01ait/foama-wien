@@ -983,6 +983,9 @@
   display: grid;
   gap: .3rem;
 }
+.intercity-station-results { margin-block-start: 0; }
+.intercity-station-results[hidden] { display: none; }
+.intercity-station-results [role="option"] { cursor: pointer; }
 .board-station-choice {
   display: flex;
   align-items: center;
@@ -1000,6 +1003,10 @@
 .board-station-choice span { min-width: 0; overflow-wrap: anywhere; }
 .board-station-choice small { display: block; color: var(--muted); }
 .board-station-choice:is(:hover,:focus-visible) { background: var(--surface2); }
+.intercity-station-results [aria-selected="true"] {
+  border-color: var(--mint);
+  background: var(--surface2);
+}
 .board-picker-map { height: min(44dvh, 23rem); min-height: 13rem; margin-top: .55rem; width: 100%; background: var(--surface2); border-radius: .6rem; }
 .board-picker-map .journey-map-popup { display: grid; gap: .4rem; }
 #boardSelectedMode, #boardSelectedDirections { font-size: .875rem; color: var(--muted); }

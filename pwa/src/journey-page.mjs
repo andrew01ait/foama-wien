@@ -7,12 +7,12 @@ import {mountOnwardSearch} from './journey-onward.mjs?v=0.12.18';
 import {journeyFamily,journeyPathKey,journeyBranch,journeyTransfers} from './journey-variants.mjs?v=0.12.18';
 import {mergeSettings,parseWlMonitors,countdownMinutes,availableDeparts} from './core.mjs?v=0.12.18';
 import {applyDepartureDisplay,createThemeController} from './theme.mjs?v=0.12.18';
-import {MODE_CHOICES,modeButtonMarkup,bindModeToggles} from './transport-controls.mjs?v=0.18.14';
-import {createJourneyClient,createJourneyComparisonClient,viennaInput,viennaTime,upcomingBoardings,focusedJourneyBoardings,journeyWarningTargets,journeyMonitorIds} from './journey-client.mjs?v=0.18.14';
+import {MODE_CHOICES,modeButtonMarkup,bindModeToggles} from './transport-controls.mjs?v=0.18.15';
+import {createJourneyClient,createJourneyComparisonClient,viennaInput,viennaTime,formatJourneyDate,parseJourneyDate,parseJourneyClock,upcomingBoardings,focusedJourneyBoardings,journeyWarningTargets,journeyMonitorIds} from './journey-client.mjs?v=0.18.15';
 import {rankedJourneyIndices,compareJourneyOptions,reverseJourneyEndpoints} from './journey-options.mjs?v=0.12.18';
-import {mountJourneyPlaces} from './journey-places-ui.mjs?v=0.18.14';
+import {mountJourneyPlaces} from './journey-places-ui.mjs?v=0.18.15';
 import {journeyLineDepartures,uniqueJourneyPlaces} from './journey-planning.mjs?v=0.13.0';
-import {sanitizeJourneyFavorites,saveJourneyFavorite,savedJourney} from './journey-favorites.mjs?v=0.18.14';
+import {sanitizeJourneyFavorites,saveJourneyFavorite,savedJourney} from './journey-favorites.mjs?v=0.18.15';
 import {createFavoriteMenuController} from './favorite-menu.mjs?v=0.12.18';
 import {createJourneyMap} from './journey-map.mjs?v=0.12.18';
 import {currentMapPosition,publishMapPosition} from './map-position.mjs?v=0.12.18';
@@ -25,12 +25,12 @@ import {retainDepartures} from './departure-cache.mjs?v=0.12.18';
 import {vehicleAccessibilityMarkup,departureCorrectionMarkup} from './departure-indicators.mjs?v=0.12.18';
 import {jsonExportName} from './export-file.mjs?v=0.12.18';
 import {bindAppShare} from './app-share.mjs?v=0.12.18';
-import {mountAppMasthead} from './app-masthead.mjs?v=0.18.14';
-import {journeyOverviewMarkup,journeyWalkHeading,journeyWalkPosition} from './journey-overview.mjs?v=0.18.14';
-import {mountJourneyDisplay} from './journey-display.mjs?v=0.18.14';
-import {journeyTimelineMarkup,updateJourneyTimelineNow} from './journey-timeline.mjs?v=0.18.14';
-import {mountRecentDestinations} from './journey-recents.mjs?v=0.18.14';
-import {journeyTripStopsDisclosure,mountJourneyTripStops} from './journey-trip-stops.mjs?v=0.18.14';
+import {mountAppMasthead} from './app-masthead.mjs?v=0.18.15';
+import {journeyOverviewMarkup,journeyWalkHeading,journeyWalkPosition} from './journey-overview.mjs?v=0.18.15';
+import {mountJourneyDisplay} from './journey-display.mjs?v=0.18.15';
+import {journeyTimelineMarkup,updateJourneyTimelineNow} from './journey-timeline.mjs?v=0.18.15';
+import {mountRecentDestinations} from './journey-recents.mjs?v=0.18.15';
+import {journeyTripStopsDisclosure,mountJourneyTripStops} from './journey-trip-stops.mjs?v=0.18.15';
 
 const $=id=>document.getElementById(id),escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
@@ -501,6 +501,7 @@ async function search({openFirst=false}={}){
  if(state.share?.focusUnresolved())return;
  cancelSearch();const revision=state.revision;busy(true);status('Start und Ziel werden geprüft …');
  try{
+  const when=$('journeyWhen').value, scheduled=when==='now'?null:plannedTime();
   // Resolve typed addresses before requesting GPS, so a typo never causes an
   // unnecessary permission prompt. Never silently pick an ambiguous place.
   for(const kind of ['from','to'])if(!state[kind]&&!(await lookupPlace(kind,{automatic:true,revision})))return;
@@ -509,7 +510,7 @@ async function search({openFirst=false}={}){
   if(document.hidden||revision!==state.revision)return;
   if(!coordinate(state.from)||!coordinate(state.to))throw Error('Bitte Start und Ziel auswählen.');
   if(state.from.lat===state.to.lat&&state.from.lon===state.to.lon)throw Error('Start und Ziel sind gleich. Bitte ein anderes Ziel wählen.');
-  const point=p=>({lat:p.lat,lon:p.lon}),when=$('journeyWhen').value,request={from:point(state.from),to:point(state.to),time:when==='now'?new Date(Math.floor(Date.now()/60000)*60000).toISOString():viennaTime($('journeyTime').value),arriveBy:when==='arrive',modes:settings.modes,speed:settings.speed,buffer:settings.buffer};
+  const point=p=>({lat:p.lat,lon:p.lon}),request={from:point(state.from),to:point(state.to),time:scheduled??new Date(Math.floor(Date.now()/60000)*60000).toISOString(),arriveBy:when==='arrive',modes:settings.modes,speed:settings.speed,buffer:settings.buffer};
   recentDestinations.remember(state.to);recentDestinations.close();
   status('Schnelle Wege und Wege mit wenig Umstiegen werden verglichen …');invalidateResults();const result=await client.plan(request);if(document.hidden||revision!==state.revision)return;
   await ensureJourneyCities(journeyCities(result.journeys));if(document.hidden||revision!==state.revision)return;
@@ -524,7 +525,24 @@ async function search({openFirst=false}={}){
  }catch(error){if(revision===state.revision)status(error.name==='AbortError'?'Suche angehalten oder zu langsam. Bitte erneut versuchen.':error.message);}
  finally{if(revision===state.revision)busy(false);}
 }
-function setTime(value){$('journeyWhen').value=value;for(const button of document.querySelectorAll('[data-journey-when]'))button.setAttribute('aria-pressed',String(button.dataset.journeyWhen===value));const later=value!=='now';$('journeyTime').hidden=$('journeyTimeLabel').hidden=!later;}
+function plannedTime(){
+ const dateField=$('journeyDate'), timeField=$('journeyTime');
+ const date=parseJourneyDate(dateField.value), time=parseJourneyClock(timeField.value);
+ if(!date){
+  dateField.focus();
+  throw Error('Bitte gib ein gültiges Datum im Format TT.MM.JJJJ ein.');
+ }
+ if(!time){
+  timeField.focus();
+  throw Error('Bitte gib die Uhrzeit im 24-Stunden-Format HH:MM ein.');
+ }
+ return viennaTime(date+'T'+time);
+}
+function setTime(value){
+ $('journeyWhen').value=value;
+ for(const button of document.querySelectorAll('[data-journey-when]'))button.setAttribute('aria-pressed',String(button.dataset.journeyWhen===value));
+ $('journeyTimeFields').hidden=value==='now';
+}
 function saveRoute(){
  const journey=state.selected;if(!journey)return;const existing=state.favorites.find(f=>f.id===journey.favoriteId);
  if(existing){removeFavorite(existing.id);showSteps();return;}
@@ -543,7 +561,31 @@ $('journeySwap').addEventListener('click',()=>{
  cancelSearch();invalidateResults();
  selectPoint('from',to);selectPoint('to',from);
 });
-$('journeyTime').value=viennaInput();$('journeyTime').addEventListener('change',()=>{cancelSearch();invalidateResults();});
+const journeyDate=$('journeyDate'), journeyTime=$('journeyTime'), journeyCalendar=$('journeyCalendar'), calendarButton=$('journeyCalendarButton');
+const [initialDate, initialTime]=viennaInput().split('T');
+journeyDate.value=formatJourneyDate(initialDate);
+journeyTime.value=initialTime;
+function journeyTimeChanged(){cancelSearch();invalidateResults();}
+journeyDate.addEventListener('blur',()=>{
+ const date=parseJourneyDate(journeyDate.value);
+ if(date)journeyDate.value=formatJourneyDate(date);
+});
+journeyTime.addEventListener('blur',()=>{
+ const time=parseJourneyClock(journeyTime.value);
+ if(time)journeyTime.value=time;
+});
+journeyDate.addEventListener('input',journeyTimeChanged);
+journeyTime.addEventListener('input',journeyTimeChanged);
+calendarButton.hidden=typeof journeyCalendar.showPicker!=='function';
+calendarButton.addEventListener('click',()=>{
+ journeyCalendar.value=parseJourneyDate(journeyDate.value)||viennaInput().split('T')[0];
+ try{journeyCalendar.showPicker();}catch{journeyDate.focus();}
+});
+journeyCalendar.addEventListener('change',()=>{
+ if(!journeyCalendar.value)return;
+ journeyDate.value=formatJourneyDate(journeyCalendar.value);
+ journeyTimeChanged();
+});
 document.querySelectorAll('[data-journey-when]').forEach(button=>button.addEventListener('click',()=>{cancelSearch();invalidateResults();setTime(button.dataset.journeyWhen);}));
 function renderJourneyModes(){
  $('journeyModes').innerHTML=MODE_CHOICES.map(([id])=>modeButtonMarkup(id,settings.modes[id]!==false,{compact:true})).join('');

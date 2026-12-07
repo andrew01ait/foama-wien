@@ -1,4 +1,4 @@
-import {MODE_CHOICES, modeIconMarkup} from './transport-controls.mjs?v=0.18.14';
+import {MODE_CHOICES, modeIconMarkup} from './transport-controls.mjs?v=0.18.15';
 
 const MINUTE = 60_000;
 const TICK_MINUTES = [5, 10, 15, 20, 30, 60, 120, 240, 480, 720];

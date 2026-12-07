@@ -1,3 +1,7 @@
+## PWA 0.18.15 · Stationssuche und Reisezeit · 07.12.2026
+
+Bei Bahn- und Fernbustafeln lassen sich Stationen direkt aus den Suchtreffern öffnen. Abfahrt und Ankunft in „A nach B“ zeigen das Datum als TT.MM.JJJJ und Uhrzeiten im 24-Stunden-Format.
+
 ## PWA 0.18.14 · einfachere Web-App-Installation · 07.12.2026
 
 Die Landingpage und der erste Einstellungsbereich bieten einen klaren Installationsbutton. Wenn der Browser die Installation nicht direkt anbietet, erklären kurze Schritte das Hinzufügen unter Android, iOS und am Computer. Die PWA-Identität und die Wear-App bleiben gleich.
