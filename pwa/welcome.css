@@ -151,3 +151,8 @@
 .welcome-support-codes figure { width: min(100%, 16rem); margin: 0; }
 .welcome-support-codes img { display: block; width: 100%; height: auto; border-radius: .625rem; background: #fff; }
 .welcome-support-codes figcaption { margin-top: .5rem; color: var(--muted); font-size: .875rem; }
+
+.welcome-actions > a[hidden]{display:none}
+.welcome-install-options .install-recommended{order:-1;border-color:var(--mint)}
+.welcome-installed{color:var(--mint);font-weight:650}
+#installieren{scroll-margin-block-start:5rem}

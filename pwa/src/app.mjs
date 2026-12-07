@@ -7,25 +7,25 @@ import {createTimetable,mergeTimetableDepartures} from './timetable.mjs?v=0.12.1
 import {installMapPositions,publishMapPosition,clearMapPosition,setMapPositionExternalTracking} from './map-position.mjs?v=0.12.18';
 import {createAppUpdates} from './app-updates.mjs?v=0.12.18';
 import {bindAppShare} from './app-share.mjs?v=0.12.18';
-import {mountAppMasthead} from './app-masthead.mjs?v=0.18.11';
-import {mountJourneyDisplay} from './journey-display.mjs?v=0.18.11';
+import {mountAppMasthead} from './app-masthead.mjs?v=0.18.14';
+import {mountJourneyDisplay} from './journey-display.mjs?v=0.18.14';
 import {createNotifications} from './notifications.mjs?v=0.12.18&r=3';
 import {visibleStationIds,bindStationViewport} from './station-viewport.mjs?v=0.12.18';
 import {jsonExportName} from './export-file.mjs?v=0.12.18';
-import {transferableJourneys} from './journey-favorites.mjs?v=0.18.11';
-import {mergeTransferBundle} from './transfer.mjs?v=0.18.11';
+import {transferableJourneys} from './journey-favorites.mjs?v=0.18.14';
+import {mergeTransferBundle} from './transfer.mjs?v=0.18.14';
 import {warningsForTargets,createWarningPanel,updateWarningPanel,stationNoticeSections,trafficNoticeMarkup as noticeMarkup} from './warning-panel.mjs?v=0.12.18';
 import {createFavoriteMenuController} from './favorite-menu.mjs?v=0.12.18';
-import {MODE_CHOICES,modeButtonMarkup,compactFiltersMarkup,bindModeToggles,bindLocationDisclosure} from './transport-controls.mjs?v=0.18.11';
+import {MODE_CHOICES,modeButtonMarkup,compactFiltersMarkup,bindModeToggles,bindLocationDisclosure} from './transport-controls.mjs?v=0.18.14';
 import {applyDepartureDisplay,createThemeController} from './theme.mjs?v=0.12.18';
-import {favoriteEntries,groupFavoriteEntries,moveFavoriteStation,removeFavoriteStation,addStationFavorite,favoriteDistanceText,favoriteStopIds} from './favorite-state.mjs?v=0.18.11';
-import {openStationFavoritePicker} from './favorite-picker.mjs?v=0.18.11';
-import {buildFavoriteCatalog,createFavoriteTransit,favoriteStopLabel,isIntercityFavoriteStop} from './favorite-transit.mjs?v=0.18.11';
-import {fetchBoardChoices,loadIntercityCatalogue} from './intercity-board.mjs?v=0.18.11';
-import {matchesBoardFilters,stationWords} from './board-filters.mjs?v=0.18.11';
-import {intercityPreviewTime} from './board-cards.mjs?v=0.18.11';
-import {boardRouteName,tripIdentity} from './board-identity.mjs?v=0.18.11';
-import {connectionsAtStation} from './station-search.mjs?v=0.18.11';
+import {favoriteEntries,groupFavoriteEntries,moveFavoriteStation,removeFavoriteStation,addStationFavorite,favoriteDistanceText,favoriteStopIds} from './favorite-state.mjs?v=0.18.14';
+import {openStationFavoritePicker} from './favorite-picker.mjs?v=0.18.14';
+import {buildFavoriteCatalog,createFavoriteTransit,favoriteStopLabel,isIntercityFavoriteStop} from './favorite-transit.mjs?v=0.18.14';
+import {fetchBoardChoices,loadIntercityCatalogue} from './intercity-board.mjs?v=0.18.14';
+import {matchesBoardFilters,stationWords} from './board-filters.mjs?v=0.18.14';
+import {intercityPreviewTime} from './board-cards.mjs?v=0.18.14';
+import {boardRouteName,tripIdentity} from './board-identity.mjs?v=0.18.14';
+import {connectionsAtStation} from './station-search.mjs?v=0.18.14';
 import {createLocationController,locationMessage} from './location.mjs?v=0.12.18';
 import {updateLocation,locationSnapshot,positionAgeText} from './location-state.mjs?v=0.12.18';
 import {MODE_LABELS,stationLines,stationPriority,stationQueryIncomplete,stationMatchesModes,selectStopIds,enrichStops,nearbyMapStops} from './station-catalog.mjs?v=0.12.18';
@@ -36,17 +36,17 @@ import {createAddressLookup} from './address-index.mjs?v=0.12.18';
 import {googleMapsLocation,googleMapsWalk,openStreetMapWalk} from './map-links.mjs?v=0.12.18';
 import {mountPublicPlaceMarkers,publicPlaceKinds,publicPlaceLabel,showNearbyPublicPlaces} from './public-places.mjs?v=0.12.18';
 import {updateTrafficCache,readTrafficCache,saveTrafficCache,mergeTrafficCaches,TRAFFIC_STORAGE_KEY,noticePriorityGroups,trafficAtStation,affectedNoticeLines} from './traffic-info.mjs?v=0.12.18';
-import {createDebugging} from './debugging.mjs?v=0.18.11&r=2';
+import {createDebugging} from './debugging.mjs?v=0.18.14&r=2';
 import {DEFAULTS,MAX_STOP_IDS,mergeSettings,parseWlStopsCsv,parseWlMonitors,normalizeApiDate,modeFromWl,badnerBahnRoute,withinRadius,haversineMeters,walkingMinutes,reachability,countdownMinutes,availableDeparts,railDepartures,dedupeFavorites,favoriteKey,favoriteMatches} from './core.mjs?v=0.12.18';
 import {mergeObservedLines,evidenceForStation} from './line-evidence.mjs?v=0.12.18';
 import {getCatalogue,putCatalogue} from './storage.mjs?v=0.12.18';
 import {departureAtStation,connectionDepartures,connectionRequestIds,lineHasCurrentDeparture,createConnectionNavigation,connectionUrlTarget} from './connection-detail.mjs?v=0.12.18';
 import {createStationVehiclePanel} from './vehicle-strip.mjs?v=0.12.18';
-import {createNearbyRail,nearbyRailMarkup,railLocalId} from './nearby-rail.mjs?v=0.18.11';
-import {compactNearby,compactFavorites} from './compact-stations.mjs?v=0.18.11';
-import {createCompactView} from './compact-view.mjs?v=0.18.11';
+import {createNearbyRail,nearbyRailMarkup,railLocalId} from './nearby-rail.mjs?v=0.18.14';
+import {compactNearby,compactFavorites} from './compact-stations.mjs?v=0.18.14';
+import {createCompactView} from './compact-view.mjs?v=0.18.14';
 import {createBoardCalls} from './board-calls.mjs?v=0.13.6';
-import {createDepartureBoard} from './departure-board.mjs?v=0.18.11';
+import {createDepartureBoard} from './departure-board.mjs?v=0.18.14';
 const $=id=>document.getElementById(id), escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const journeySettingsFrame=window.parent!==window&&new URLSearchParams(location.search).get('settings')==='journey';
 mountAppMasthead($('appHeader'));
@@ -56,13 +56,13 @@ const timetable=createTimetable();
 let plannedDepartures=[],scheduleRequest=null,regionalRequest=null,regionalRetry=0,regionalCycle=0;const cityLoads=new Map();
 let walkingMatrixRequest=null,nearbyPinMap=null,nearbyPinRadius=null,renderNearbyPinStations=null,nearbyPinGeneration=0;
 let renderNearbyPinPlaces;
-const appUpdates=createAppUpdates({version:'0.18.11'});
+const appUpdates=createAppUpdates({version:'0.18.14'});
 const keys={settings:'foama.settings.v1',favorites:'foama.favorites.v1',stops:'foama.stops.v1',rail:'foama.rail.v1',departures:'foama.departures.v1',lines:'foama.stationLines.v1'};
 function datasetDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window))return reject(Error('IndexedDB fehlt'));const request=indexedDB.open('foama-wien',1);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('datasets'))db.createObjectStore('datasets');};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});}
 async function datasetGet(key){let db;try{db=await datasetDB();return await new Promise((resolve,reject)=>{const tx=db.transaction('datasets','readonly'),request=tx.objectStore('datasets').get(key);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error);});}catch{return null;}finally{db?.close();}}
 async function datasetPut(key,value){const db=await datasetDB();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('datasets','readwrite');tx.objectStore('datasets').put(value,key);tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error);});}finally{db.close();}}
 function retrieve(key,fallback){try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}}
-const state={settings:mergeSettings(retrieve(keys.settings,{})),favorites:dedupeFavorites(retrieve(keys.favorites,[])),stops:[],rail:null,position:null,manual:false,nearby:[],expanded:new Set(),departures:[],fetchError:'',locationError:'',routes:new Map(),lastWlFetch:0,lastRefresh:null,watchId:null,timer:null,renderTimer:null,fetchLock:false,mode:'',transfer:null,config:{apiBase:'',version:'0.18.11'},idleMode:false,stopsUnavailable:false,lastQueryKey:'',nextFetchTimer:null,lastRouteAt:0,lastWlData:[],map:null,liveSource:'auto'};
+const state={settings:mergeSettings(retrieve(keys.settings,{})),favorites:dedupeFavorites(retrieve(keys.favorites,[])),stops:[],rail:null,position:null,manual:false,nearby:[],expanded:new Set(),departures:[],fetchError:'',locationError:'',routes:new Map(),lastWlFetch:0,lastRefresh:null,watchId:null,timer:null,renderTimer:null,fetchLock:false,mode:'',transfer:null,config:{apiBase:'',version:'0.18.14'},idleMode:false,stopsUnavailable:false,lastQueryKey:'',nextFetchTimer:null,lastRouteAt:0,lastWlData:[],map:null,liveSource:'auto'};
 Object.assign(state,{locationData:{},locationPhase:'ready',locationInfo:{phase:'ready'},nearbyAnchor:null,addressLookup:null,bundledStops:[],learnedLines:retrieve(keys.lines,{}),apiFailures:0,retryAt:0,batchCycle:0,queriedIds:new Set(),platformChecks:new Map(),positionMap:null});
 const themeControl=createThemeController({preference:state.settings.theme});
 applyDepartureDisplay(state.settings.departureDisplay);
@@ -1078,7 +1078,7 @@ async function init(){
     if(url.searchParams.get('returnTo')==='journey')url.searchParams.delete('returnTo');
     window.history.replaceState(window.history.state,'',url);
   }
-  try{const config=await fetchJson('./config.json?v=0.18.11');state.config={...state.config,...config};}catch{}
+  try{const config=await fetchJson('./config.json?v=0.18.14');state.config={...state.config,...config};}catch{}
   configureUI();
   bindEvents();
   appUpdates.start();

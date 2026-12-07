@@ -636,3 +636,10 @@ button.station-line-button.line-unconfirmed>.route-pill,.connection-destination.
 [data-app-style="stadtplan"] :is(.app, dialog:not(.departure-board)) :focus-visible { outline-color: var(--mint); }
 [data-app-style="stadtplan"] :is(.map-frame, .journey-picker-map, .journey-route-map) { background-color: var(--surface2); }
 [data-app-style="stadtplan"] .nearby-pin-marker { background-color: var(--stadt-red); }
+
+.settings-install-button{display:flex;width:100%;min-height:44px;align-items:center;justify-content:center;text-align:center}
+.settings-install-help{margin-top:.7rem;padding:.65rem .75rem;border:1px solid var(--stroke);border-radius:.6rem;background:var(--surface2)}
+.settings-install-help p{margin:0 0 .45rem}
+.settings-install-state{color:var(--mint);font-weight:650}
+.settings-install-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:.15rem .65rem}
+.settings-install-links a{display:flex;align-items:center;min-height:44px;padding:.2rem 0;color:var(--text);text-decoration:underline;text-underline-offset:.18em}

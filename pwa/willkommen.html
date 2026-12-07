@@ -38,7 +38,7 @@
 </script>
 <link rel="icon" type="image/svg+xml" href="./icons/foama-mark.svg?v=0.12.18"><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="./icons/foama-apple-180-d8c4ae76a1db.png"><meta name="apple-mobile-web-app-title" content="foama-wien">
 <script src="./src/site-theme.js?v=0.12.18"></script>
-<link rel="stylesheet" href="./style.css?v=0.15.0"><link rel="stylesheet" href="./welcome.css?v=0.18.11">
+<link rel="stylesheet" href="./style.css?v=0.18.14"><link rel="stylesheet" href="./welcome.css?v=0.18.14">
 <link rel="stylesheet" href="./site-pages.css?v=0.12.18">
 </head>
 <body><a class="welcome-skip" href="#inhalt">Zum Inhalt</a><div class="app site-page welcome-page">
@@ -52,7 +52,7 @@
 <main id="inhalt">
 <section class="welcome-hero" aria-labelledby="welcomeTitle">
 <div class="welcome-intro"><h1 id="welcomeTitle">Öffis, die du <span class="accent">noch erreichst.</span></h1><p class="welcome-lead">Wie lange gehst du zur Haltestelle und wann fährt die nächste Bahn? Foama zeigt dir beides für Wien, Graz, Linz, Salzburg und Innsbruck.</p>
-<div class="welcome-actions"><a class="primary-btn" href="./">Abfahrten öffnen</a><a class="outline-btn" href="#installieren">Als App installieren</a></div>
+<div class="welcome-actions"><a class="primary-btn" href="#installieren" data-install-app>App installieren</a><a class="outline-btn" href="./">Im Browser öffnen</a></div>
 <ul class="welcome-trust" aria-label="Gut zu wissen"><li>Ohne Konto</li><li>Favoriten auf deinem Gerät</li><li>Handy &amp; Wear OS</li></ul></div>
 <figure class="welcome-route-shot">
  <a class="welcome-image-link" href="./images/foama-reiseuebersicht.jpg" aria-label="Reiseübersicht in Originalgröße öffnen">
@@ -135,11 +135,11 @@
 <figure class="welcome-panorama"><img src="./images/foama-vier-staedte-v1.webp" srcset="./images/foama-vier-staedte-960.webp 960w, ./images/foama-vier-staedte-v1.webp 1920w" sizes="(min-width: 1040px) 990px, calc(100vw - 48px)" width="1920" height="819" alt="Illustration der vier Städte mit Wiener U-Bahn, Straßenbahnen in Graz und Linz und Salzburger Obus." loading="lazy" decoding="async"></figure>
 <div><p class="eyebrow">EINE APP · DEINE STADT</p><h2 id="citiesTitle">Wien. Graz. Linz. Salzburg. Innsbruck.</h2><p>Wähle deine Stadt oder lass Foama sie bei freigegebenem Standort erkennen. Welche Daten und Funktionen verfügbar sind, zeigt dir unser Städtevergleich.</p></div>
 <nav class="welcome-city-links" aria-label="Funktionen nach Stadt"><a href="./staedte.html?stadt=wien">Wien <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a><a href="./staedte.html?stadt=graz">Graz <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a><a href="./staedte.html?stadt=linz">Linz <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a><a href="./staedte.html?stadt=salzburg">Salzburg <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a><a href="./staedte.html?stadt=innsbruck">Innsbruck <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a></nav><a class="welcome-text-link" href="./staedte.html">Alle Städte &amp; Funktionen vergleichen <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a></section>
-<section id="installieren" class="welcome-section welcome-install" aria-labelledby="installTitle"><p class="eyebrow">DEIN STARTBILDSCHIRM · DEINE ÖFFIS</p><h2 id="installTitle">Foama wie eine App nutzen.</h2><p>Du kannst sofort im Browser loslegen oder Foama auf deinem Startbildschirm ablegen. Deine installierte App öffnet direkt den Abfahrtsmonitor.</p>
-<div class="welcome-install-prompt" data-install-panel><button type="button" class="primary-btn" data-install-app hidden>Jetzt installieren</button></div>
+<section id="installieren" class="welcome-section welcome-install" aria-labelledby="installTitle"><p class="eyebrow">DEIN STARTBILDSCHIRM · DEINE ÖFFIS</p><h2 id="installTitle">Foama installieren</h2><p>Ohne App-Store und ohne Konto. Das Symbol auf deinem Startbildschirm öffnet direkt den Abfahrtsmonitor.</p>
+<p class="welcome-installed" data-install-status role="status" hidden>Foama ist auf diesem Gerät als App eingerichtet.</p>
 <div class="welcome-install-options">
- <article><h3>Android &amp; Desktop</h3><p>Wähle im Chrome-Menü <strong>„App installieren“</strong>. Steht dort „Zum Startbildschirm hinzufügen“ oder „Installieren und Verknüpfung erstellen“, wähle anschließend <strong>„Installieren“</strong>.</p><a href="#android-teilen">Orte auf Android teilen</a></article>
- <article id="ios-install">
+ <article id="android-install" data-install-card="android"><h3>Android</h3><ol class="welcome-install-steps"><li>Öffne Foama in <strong>Chrome</strong>. Ein Link aus WhatsApp oder Teams kann zuerst in einem eingebauten Browser landen.</li><li>Tippe auf <strong>⋮ → Zum Startbildschirm hinzufügen → Installieren</strong>. Wenn im Menü direkt „App installieren“ steht, wähle das.</li><li>Öffne Foama über das neue Symbol. Für das Teilen von Orten mit Foama wähle „Installieren“ statt einer bloßen Verknüpfung, wenn Chrome beides anbietet.</li></ol><a href="#android-teilen">Orte auf Android teilen</a></article>
+ <article id="ios-install" data-install-card="ios">
   <div class="welcome-install-heading"><img src="./icons/foama-apple-180-d8c4ae76a1db.png" alt="" width="36" height="36"><h3>iPhone &amp; iPad</h3></div>
   <ol class="welcome-install-steps">
    <li>Öffne Foama in <strong>Safari</strong> und tippe auf <strong>Teilen</strong>. Je nach Layout findest du „Teilen“ im Seitenmenü (…).</li>
@@ -149,6 +149,7 @@
   </ol>
   <p>Fehlt der Eintrag? Tippe am Ende des Teilen-Menüs auf <strong>„Aktionen bearbeiten“</strong> und füge ihn hinzu.</p>
  </article>
+ <article data-install-card="desktop"><h3>Computer</h3><p>In Chrome oder Edge: Nutze das Installationssymbol in der Adressleiste oder den Eintrag „Installieren“ im Browsermenü. In Safari auf dem Mac: <strong>Ablage → Zum Dock hinzufügen</strong>.</p></article>
 </div>
 <p class="welcome-install-note">Die Uhr-App wird separat installiert. <a href="./wear.html">Download &amp; Anleitung für Wear OS <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a></p>
 </section>
@@ -192,4 +193,4 @@
 </section>
 </main>
 <footer class="site-footer"><span>foama · Öffis, die du noch erreichst.</span><nav class="related-apps" aria-label="Weitere Informationen"><a href="./">Abfahrtsmonitor</a><a href="./staedte.html">Städte &amp; Funktionen</a><a href="./linienkarte.html">Linienkarte · Wien</a><a href="./fahrzeuge.html">Fahrzeuge im Anflug</a><a href="./wear.html">Uhr-App</a><a href="./licenses.html">Daten &amp; Lizenzen</a><a href="./impressum.html">Impressum</a><a href="https://github.com/andrew01ait/foama-wien" target="_blank" rel="noopener noreferrer">GitHub <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 8-8M4 4h8v8"/></svg></a></nav><small data-welcome-versions>PWA 0.12.18</small></footer>
-</div><script type="module" src="./src/welcome-page.mjs?v=0.12.18"></script></body></html>
+</div><script type="module" src="./src/welcome-page.mjs?v=0.18.14"></script></body></html>

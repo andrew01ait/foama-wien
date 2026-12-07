@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 import {journeyBranch,journeyTransfers} from '../pwa/src/journey-variants.mjs';
 import {mountOnwardSearch,onwardOptions,onwardRequest} from '../pwa/src/journey-onward.mjs';
+import {journeyWalkHeading,journeyWalkPosition} from '../pwa/src/journey-overview.mjs';
 import {journeyTripStopsDisclosure} from '../pwa/src/journey-trip-stops.mjs';
 
 const time=min=>new Date(Date.UTC(2026,10,19,8,min)).toISOString();
@@ -27,11 +28,16 @@ test('start and all transfer disclosures precede the relevant walks, also for a 
   const state={selected:journey,family:[journey,atStart,atFirst,atSecond],from:walk.from,to:last.to,stops:[],favorites:[],openNotices:new Set(),walk:null};
   const ui=new Map();
   function $(id){if(!ui.has(id))ui.set(id,{setAttribute(){},querySelectorAll(){return [];}});return ui.get(id);}
-  const ctx=vm.createContext({state,$,journeyBranch,journeyTransfers,journeyTripStopsDisclosure,escape:String,stationName:p=>p.name,stopName:p=>p.name,badge:l=>l.route,
+  const ctx=vm.createContext({state,$,journeyBranch,journeyTransfers,journeyTripStopsDisclosure,journeyWalkHeading,journeyWalkPosition,escape:String,stationName:p=>p.name,stopName:p=>p.name,badge:l=>l.route,
    rides:j=>j.legs.filter(l=>l.mode!=='walk'),minutes:s=>Math.ceil(s/60),clock:()=>'',date:()=>'',summary:()=>'',liveMarkup:()=>'',journeyPathKey:()=>'',journeyTrafficNotices:()=>[],journeyNoticeMarkup:()=>'',renderRouteOverview(){},comparisonMarkup:()=>'',clearWalkMaps(){}});
   vm.runInContext(source.slice(source.indexOf('function variantChoices('),source.indexOf('function renderCurrent(')),ctx);
   ctx.showSteps();
   const html=$('journeySteps').innerHTML;
+  assert.match(html,/data-walk-toggle="0" aria-expanded="false" aria-controls="journeyWalkPanel-0".*?Fußweg zum Einstieg.*?3 Min\..*?id="journeyWalkPanel-0" class="journey-walk-panel" hidden/s);
+  assert.match(html,/journey-detail-ride.*?Einstieg.*?U6.*?Richtung Umstieg 1/s);
+  assert.match(html,/journey-detail-boarding"><span class="journey-schematic-kind">Einstieg<\/span>(?:<span class="journey-leg-meta">.*?<\/span>)?<\/div><h3 class="journey-leg-station.*?>Einstieg<\/h3><button[^>]+journey-connection-heading/s);
+  assert.match(html,/journey-detail-ride-line">U6(?:<span class="journey-schematic-duration">6 Min\.<\/span>)?<\/span><span class="journey-schematic-direction">Richtung Umstieg 1<\/span>/);
+
   const order=['data-variant-slot="origin"','data-walk-toggle="0"','data-live-leg="1"','data-variant-slot="arrival-1"','data-walk-toggle="2"','data-live-leg="3"','data-variant-slot="arrival-3"','data-walk-toggle="4"'];
   let previous=-1;
   for(const marker of order){const position=html.indexOf(marker);assert.ok(position>previous,marker);previous=position;}

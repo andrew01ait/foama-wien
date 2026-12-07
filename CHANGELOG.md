@@ -1,3 +1,15 @@
+## PWA 0.18.14 · einfachere Web-App-Installation · 07.12.2026
+
+Die Landingpage und der erste Einstellungsbereich bieten einen klaren Installationsbutton. Wenn der Browser die Installation nicht direkt anbietet, erklären kurze Schritte das Hinzufügen unter Android, iOS und am Computer. Die PWA-Identität und die Wear-App bleiben gleich.
+
+## PWA 0.18.13 · Reisedetails auf schmalen Displays · 07.12.2026
+
+Einstiegszeit und Steig stehen am Stationskopf. Liniennummer und Fahrzeit bleiben zusammen; längere Richtungsangaben nutzen die Kartenbreite statt einer engen Randspalte. Live-Abfahrten brauchen weniger Platz. Die Gesamtdauer in der Vorschau ist gleich groß wie die Abfahrts- und Ankunftszeit. Fußwegvorschau und Wear-App bleiben unverändert.
+
+## PWA 0.18.12 · kompakte Reisevorschau und Details · 07.12.2026
+
+Fußwege stehen dezent in einer Zeile mit Gehzeit und Distanz. Die Reise-Details nutzen dieselben Gehzeilen, Linienfarben und Richtungsangaben; wer einen Fußweg antippt, sieht Steige, Zeiten und Karte. Die Darstellung der Zeitachse und die Wear-App bleiben unverändert.
+
 ## Wear 0.14.5-play.2 · Google Play parallel zur Direktinstallation · 06.12.2026
 
 „Foama Wien Play“ verwendet ein eigenes Android-Paket und kann neben der direkt installierten Foama-App auf derselben Uhr liegen. Beide Builds verwenden die gemeinsame Version 0.14.5. Einstellungen und Favoriten werden pro Installation gespeichert.

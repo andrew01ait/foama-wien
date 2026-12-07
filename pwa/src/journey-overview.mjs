@@ -1,5 +1,5 @@
 import {journeyTransfers} from './journey-variants.mjs?v=0.12.18';
-import {sectionDuration, timedJourneySections} from './journey-timeline.mjs?v=0.18.11';
+import {sectionDuration, timedJourneySections} from './journey-timeline.mjs?v=0.18.14';
 
 const walkLabels = {
  start: 'Fußweg zum Einstieg',
@@ -13,16 +13,13 @@ function walkingDistance(meters) {
  return meters < 1000 ? Math.max(1, Math.round(meters)) + ' m' : (meters / 1000).toFixed(1).replace('.', ',') + ' km';
 }
 
-function walkingEndpoints(leg, legs, stationName) {
- const from = leg === legs[0] ? 'Start' : stationName(leg.from);
- const to = leg === legs.at(-1) ? 'Ziel' : stationName(leg.to);
- const fromPlatform = leg.from.platform ? 'Steig ' + leg.from.platform : '';
- const toPlatform = leg.to.platform ? 'Steig ' + leg.to.platform : '';
- if (from && from === to) {
-  const platforms = [...new Set([fromPlatform, toPlatform].filter(Boolean))].join(' → ');
-  return [from, platforms].filter(Boolean).join(' · ');
- }
- return [[from, fromPlatform].filter(Boolean).join(' · '), [to, toPlatform].filter(Boolean).join(' · ')].filter(Boolean).join(' → ');
+export function journeyWalkPosition(index, total) {
+ return total === 1 ? 'direct' : index === 0 ? 'start' : index === total - 1 ? 'end' : 'transfer';
+}
+
+export function journeyWalkHeading(position, duration, distance, escape) {
+ const measures = [duration, walkingDistance(distance)].filter(Boolean).join(' · ');
+ return `<span class="journey-schematic-walk-head"><span class="journey-walk-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="m7 21 3-5m6 5-2-5-3-3 1-5m-6 6 3-4 3-2 3 3h4"/></svg>${walkLabels[position]}</span><span class="journey-schematic-walk-measures">${escape(measures)}</span></span>`;
 }
 
 export function journeyOverviewMarkup(journey, {stationName, badge, escape, date, minutes, preview = false}) {
@@ -70,12 +67,10 @@ export function journeyOverviewMarkup(journey, {stationName, badge, escape, date
     const label = section.kind === 'wait' ? 'Wartezeit' : section.label;
     return `<span class="journey-schematic-wait">${escape(label)} · ${escape(section.duration)}</span>`;
    }
-   const endpoints = walkingEndpoints(section.leg, journey.legs, stationName);
-   const measures = [section.duration, section.distance].filter(Boolean).join(' · ');
-   return `<span class="journey-schematic-walk">
-    <span class="journey-schematic-walk-head"><span>${walkLabels[position]}</span><span class="journey-schematic-walk-measures">${escape(measures)}</span></span>
-    ${endpoints ? `<span class="journey-schematic-walk-points">${escape(endpoints)}</span>` : ''}
-   </span>`;
+   const from = position === 'transfer' ? stationName(section.leg.from) : '';
+   const to = position === 'transfer' ? stationName(section.leg.to) : '';
+   const distinctStops = from && to && from !== to;
+   return `<span class="journey-schematic-walk">${journeyWalkHeading(position, section.duration, section.leg.distanceMeters, escape)}${distinctStops ? `<span class="journey-schematic-walk-points">${escape(from)} → ${escape(to)}</span>` : ''}</span>`;
   }).join('');
   return `<span class="journey-schematic-segments"${position === 'transfer' ? ' data-transfer' : ''}>${rows}</span>`;
  };
