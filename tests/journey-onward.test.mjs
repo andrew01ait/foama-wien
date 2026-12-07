@@ -35,6 +35,9 @@ test('start and all transfer disclosures precede the relevant walks, also for a 
   const html=$('journeySteps').innerHTML;
   assert.match(html,/data-walk-toggle="0" aria-expanded="false" aria-controls="journeyWalkPanel-0".*?Fußweg zum Einstieg.*?3 Min\..*?id="journeyWalkPanel-0" class="journey-walk-panel" hidden/s);
   assert.match(html,/journey-detail-ride.*?Einstieg.*?U6.*?Richtung Umstieg 1/s);
+  assert.match(html,/journey-detail-boarding"><span class="journey-schematic-kind">Einstieg<\/span>(?:<span class="journey-leg-meta">.*?<\/span>)?<\/div><h3 class="journey-leg-station.*?>Einstieg<\/h3><button[^>]+journey-connection-heading/s);
+  assert.match(html,/journey-detail-ride-line">U6(?:<span class="journey-schematic-duration">6 Min\.<\/span>)?<\/span><span class="journey-schematic-direction">Richtung Umstieg 1<\/span>/);
+
   const order=['data-variant-slot="origin"','data-walk-toggle="0"','data-live-leg="1"','data-variant-slot="arrival-1"','data-walk-toggle="2"','data-live-leg="3"','data-variant-slot="arrival-3"','data-walk-toggle="4"'];
   let previous=-1;
   for(const marker of order){const position=html.indexOf(marker);assert.ok(position>previous,marker);previous=position;}

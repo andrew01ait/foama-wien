@@ -1,3 +1,7 @@
+## PWA 0.18.13 · Reisedetails auf schmalen Displays · 07.12.2026
+
+Einstiegszeit und Steig stehen am Stationskopf. Liniennummer und Fahrzeit bleiben zusammen; längere Richtungsangaben nutzen die Kartenbreite statt einer engen Randspalte. Live-Abfahrten brauchen weniger Platz. Die Gesamtdauer in der Vorschau ist gleich groß wie die Abfahrts- und Ankunftszeit. Fußwegvorschau und Wear-App bleiben unverändert.
+
 ## PWA 0.18.12 · kompakte Reisevorschau und Details · 07.12.2026
 
 Fußwege stehen dezent in einer Zeile mit Gehzeit und Distanz. Die Reise-Details nutzen dieselben Gehzeilen, Linienfarben und Richtungsangaben; wer einen Fußweg antippt, sieht Steige, Zeiten und Karte. Die Darstellung der Zeitachse und die Wear-App bleiben unverändert.

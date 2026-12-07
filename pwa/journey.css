@@ -720,15 +720,39 @@
 .journey-walk-panel{padding:.1rem .25rem .55rem}
 .journey-walk-panel .journey-walk-points{font-size:.875rem}
 .journey-detail-ride{border:1px solid var(--stroke);border-radius:12px;padding:.32rem .62rem .48rem .85rem}
-.journey-detail-ride .journey-leg-head{
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42%);column-gap:.6rem;row-gap:0;
-  align-items:start;
+.journey-detail-ride .journey-leg-head{display:block}
+.journey-detail-boarding{
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;
+  gap:.15rem .65rem;
 }
-.journey-detail-ride .journey-leg-station{grid-row:2;grid-column:1}
-.journey-detail-ride .journey-leg-meta{grid-row:3;grid-column:1;max-width:none}
+.journey-detail-ride .journey-leg-meta{max-width:none;justify-content:end}
+.journey-detail-ride .journey-leg-station{margin:0}
 .journey-detail-ride .journey-connection-heading{
-  grid-row:2 / span 2;grid-column:2;min-width:0;min-height:44px;
-  padding:.18rem 0;display:grid;justify-items:end;gap:.1rem;text-align:end;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;
+  min-height:44px;margin:0 0 .1rem;padding:.2rem 0;gap:.12rem .65rem;
 }
-.journey-detail-ride .journey-schematic-direction{display:block;max-inline-size:100%}
-.journey-detail-ride .journey-detail-ride-line{display:flex;flex-wrap:wrap;justify-content:end;align-items:baseline;gap:.25rem}
+.journey-detail-ride .journey-schematic-direction{
+  flex:1 1 8rem;min-width:0;max-inline-size:none;text-align:start;overflow-wrap:break-word;
+  font-size:.8rem;
+}
+.journey-detail-ride .journey-detail-ride-line{
+  display:inline-flex;flex:none;align-items:baseline;gap:.3rem;
+}
+@media (max-width:540px){
+  .journey-detail-ride .journey-live-list{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,5rem),1fr));
+  }
+  .journey-detail-ride .journey-departure{
+    display:grid;justify-items:start;gap:.1rem;min-width:0;padding:.35rem .45rem;
+  }
+  .journey-detail-ride .journey-departure>strong{font-size:clamp(1rem,5vw,1.3rem);line-height:1.15}
+  .journey-detail-ride .journey-departure>span{line-height:1.2}
+}
+
+/* The total and the departure/arrival pair carry equal weight in the route card. */
+.journey-app{--journey-key-time-size:clamp(1.05rem,5.4vw,1.4375rem)}
+.journey-result-head{align-items:baseline;flex-wrap:wrap;gap:.12rem .65rem}
+.journey-result-head > :is(strong,span),.journey-summary-duration{
+  font-size:var(--journey-key-time-size,1.4375rem);
+  line-height:1.2;font-weight:800;font-variant-numeric:tabular-nums;
+}

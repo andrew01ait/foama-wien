@@ -1,10 +1,10 @@
 import {favoriteKey, favoriteMatches, reachability} from './core.mjs?v=0.12.18';
-import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.18.12';
-import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.18.12';
-import {createCustomBoard} from './custom-board.mjs?v=0.18.12';
+import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.18.13';
+import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.18.13';
+import {createCustomBoard} from './custom-board.mjs?v=0.18.13';
 import {createBoardCalls} from './board-calls.mjs?v=0.13.6';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
-import {isIntercityFavoriteStop} from './favorite-transit.mjs?v=0.18.12';
+import {isIntercityFavoriteStop} from './favorite-transit.mjs?v=0.18.13';
 
 const MAX_FAVORITES = 3;
 const MAX_DEPARTURES = 4;
