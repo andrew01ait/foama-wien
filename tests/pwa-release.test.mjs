@@ -29,8 +29,8 @@ test('installable pages provide the Apple Home Screen icon and the Safari instal
   assert.ok(worker.includes(JSON.stringify(icon)));
   assert.ok(worker.includes(JSON.stringify('./apple-touch-icon.png')));
   const settings=home.match(/<details id="settingsApp"[\s\S]*?<\/details>/)?.[0]??'';
-  assert.match(settings,/href="\.\/willkommen\.html#ios-install"/);
-  const guide=welcome.match(/<article id="ios-install">([\s\S]*?)<\/article>/)?.[1]??'';
+  assert.match(settings,/href="\.\/willkommen\.html#installieren" data-install-app/);
+  const guide=welcome.match(/<article id="ios-install"[^>]*>([\s\S]*?)<\/article>/)?.[1]??'';
   assert.ok(guide.includes(`src="${icon}"`));
   assert.match(guide,/Safari[\s\S]*Teilen[\s\S]*Zu Home-Bildschirm hinzufügen[\s\S]*Als Web-App öffnen[\s\S]*Hinzufügen[\s\S]*Aktionen bearbeiten/);
 });
@@ -183,7 +183,7 @@ test('diagnostics controls export valid JSON after hosting success and network f
     const text=await (await fetch(downloads[0].url)).text();
     const report=JSON.parse(text);
     assert.equal(report.format,'foama-wien-api-diagnose-v1');
-    assert.equal(report.version,'0.18.13');
+    assert.equal(report.version,'0.18.14');
     assert.equal(report.events[0].category,'hosting-ok');
     assert.equal(report.events[0].httpStatus,200);
     assert.equal(report.events[1].category,'browser-network');
@@ -254,7 +254,7 @@ test('service worker installs the complete shell and serves app and diagnostics 
   let activation;handlers.message({data:{type:'FOAMA_ACTIVATE_UPDATE'},waitUntil:promise=>activation=promise});await activation;
   assert.equal(skipped,true,'the update action explicitly activates the waiting worker');
   assert.equal(stores.has('foama-old-shell'),false);
-  for(const path of ['/','/diagnose.html','/staedte.html','/willkommen.html','/impressum.html','/licenses.html','/wear.html','/src/site-theme.js?v=0.12.18','/site-pages.css?v=0.12.18','/fahrplan.html','/linienkarte.html','/src/line-map-page.mjs?v=0.12.18','/src/timetable-pdf.mjs?v=0.12.18','/src/journey-overview.mjs?v=0.18.13','/src/journey-recents.mjs?v=0.18.13','/src/install.mjs','/manifest.webmanifest','/departure-display.css?v=0.18.13','/style.css?v=0.18.13','/departure-board.css?v=0.18.13','/src/departure-board.mjs?v=0.18.13','/src/board-nearby.mjs?v=0.18.13','/src/intercity-board.mjs?v=0.18.13','/src/board-calls.mjs?v=0.13.6','/src/custom-board-map.mjs?v=0.13.8','/src/walking-map.mjs?v=0.13.6','/src/board-filters.mjs?v=0.18.13','/data/cities/innsbruck.json?v=0.13.0','/vendor/doto/doto-latin.woff2','/vendor/doto/doto-latin-ext.woff2']){
+  for(const path of ['/','/diagnose.html','/staedte.html','/willkommen.html','/impressum.html','/licenses.html','/wear.html','/src/site-theme.js?v=0.12.18','/site-pages.css?v=0.12.18','/fahrplan.html','/linienkarte.html','/src/line-map-page.mjs?v=0.12.18','/src/timetable-pdf.mjs?v=0.12.18','/src/journey-overview.mjs?v=0.18.14','/src/journey-recents.mjs?v=0.18.14','/src/install.mjs','/manifest.webmanifest','/departure-display.css?v=0.18.14','/style.css?v=0.18.14','/departure-board.css?v=0.18.14','/src/departure-board.mjs?v=0.18.14','/src/board-nearby.mjs?v=0.18.14','/src/intercity-board.mjs?v=0.18.14','/src/board-calls.mjs?v=0.13.6','/src/custom-board-map.mjs?v=0.13.8','/src/walking-map.mjs?v=0.13.6','/src/board-filters.mjs?v=0.18.14','/data/cities/innsbruck.json?v=0.13.0','/vendor/doto/doto-latin.woff2','/vendor/doto/doto-latin-ext.woff2']){
     let pending;handlers.fetch({request:new Request(origin+path),respondWith:promise=>pending=promise});
     const response=await pending;assert.equal(response.status,200);assert.ok((await response.text()).length>0);
   }

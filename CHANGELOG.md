@@ -1,3 +1,7 @@
+## PWA 0.18.14 · einfachere Web-App-Installation · 07.12.2026
+
+Die Landingpage und der erste Einstellungsbereich bieten einen klaren Installationsbutton. Wenn der Browser die Installation nicht direkt anbietet, erklären kurze Schritte das Hinzufügen unter Android, iOS und am Computer. Die PWA-Identität und die Wear-App bleiben gleich.
+
 ## PWA 0.18.13 · Reisedetails auf schmalen Displays · 07.12.2026
 
 Einstiegszeit und Steig stehen am Stationskopf. Liniennummer und Fahrzeit bleiben zusammen; längere Richtungsangaben nutzen die Kartenbreite statt einer engen Randspalte. Live-Abfahrten brauchen weniger Platz. Die Gesamtdauer in der Vorschau ist gleich groß wie die Abfahrts- und Ankunftszeit. Fußwegvorschau und Wear-App bleiben unverändert.

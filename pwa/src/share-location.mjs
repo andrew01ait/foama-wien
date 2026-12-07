@@ -1,5 +1,5 @@
 import {coordinate} from './journey-geometry.mjs?v=0.12.18';
-import {normalizedStationName} from './station-search.mjs?v=0.18.13';
+import {normalizedStationName} from './station-search.mjs?v=0.18.14';
 import {addressParts,compatibleAddress,describeSharedPin,postalAddress} from './shared-address.mjs?v=0.12.18';
 
 const links = /(?:https?:\/\/|geo:)[^\s<>"“”]+/gi;
