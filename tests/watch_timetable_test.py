@@ -44,6 +44,60 @@ class WatchTimetableTests(unittest.TestCase):
                 self.assertEqual(json.loads(archive.read('manifest.json'))['validThrough'], '2026-12-12')
             self.assertEqual('2026-11-09', first['validFrom'])
 
+    def test_separate_wear_import_does_not_replace_pwa_timetable(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            public = self.fixture(root)
+            override = root / 'data/wear-timetable/wien'
+            override.mkdir(parents=True)
+            for file in public.iterdir():
+                (override / file.name).write_bytes(file.read_bytes())
+            source = override / 'manifest.json'
+            manifest = json.loads(source.read_text())
+            manifest.update(validFrom='2026-12-13', validThrough='2027-03-12')
+            source.write_text(json.dumps(manifest))
+            data = prepare(root)
+            self.assertEqual('2027-03-12', data['validThrough'])
+            self.assertEqual('2026-12-12', json.loads((public / 'manifest.json').read_text())['validThrough'])
+            self.assertEqual(data, json.loads((public / 'watch.json').read_text()))
+            self.assertTrue((public / data['filename']).is_file())
+            self.assertFalse((override / data['filename']).exists())
+
+    def test_published_wear_source_has_city_departures_each_day_and_fits_the_installed_app(self):
+        root = Path(__file__).resolve().parents[1]
+        source = root / 'data/wear-timetable/wien'
+        if not source.exists():
+            self.skipTest('No independent Wear source')
+        import datetime as dt
+        from collections import Counter, defaultdict
+        from shutil import copytree
+        with tempfile.TemporaryDirectory() as temp:
+            isolated = Path(temp)
+            copytree(source, isolated / 'data/wear-timetable/wien')
+            public = isolated / 'pwa/data/timetables/wien'
+            public.mkdir(parents=True)
+            data = prepare(isolated)
+            self.assertLess(data['bytes'], 4 * 1024 * 1024)
+            self.assertGreaterEqual(data['stations'], 1500)
+            counts = defaultdict(Counter)
+            with zipfile.ZipFile(public / data['filename']) as archive:
+                manifest = json.loads(archive.read('manifest.json'))
+                self.assertEqual(len(archive.namelist()), 33)
+                for key in manifest['shards']:
+                    packed = archive.read(key + '.json')
+                    self.assertLess(len(packed), 768 * 1024)
+                    unpacked = gzip.decompress(base64.b64decode(json.loads(packed)['payload']))
+                    self.assertLess(len(unpacked), 2 * 1024 * 1024)
+                    for groups in json.loads(unpacked).values():
+                        for _, _, mode, _, _, service, departures in groups:
+                            for day in manifest['services'][service]:
+                                counts[day][mode] += len(departures)
+            day = dt.date.fromisoformat(data['validFrom'])
+            while day <= dt.date.fromisoformat(data['validThrough']):
+                for mode in ('metro', 'tram', 'bus'):
+                    self.assertGreater(counts[day.isoformat()][mode], 1000, (day, mode))
+                day += dt.timedelta(days=1)
+
     def test_bad_shard_cannot_be_packaged(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

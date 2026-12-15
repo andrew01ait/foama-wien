@@ -1,0 +1,1 @@
+November 2026 Wiener Linien GTFS/RBL-derived test data, CC BY 4.0 (Stadt Wien / Wiener Linien). The calendar, vehicle data and geometry match the dated live captures. Production data is verified separately against its current manifest.

@@ -1,6 +1,18 @@
 import {badnerBahnRoute,directionEquivalent,directionKey} from './core.mjs?v=0.12.18';
 import {departureIsFresh} from './departure-cache.mjs?v=0.12.18';
 
+// Departure feasibility and the preferred safety buffer are independent.
+export function connectionReach(departureIso,{walkMinutes,bufferMinutes=0,atStop=false,dataUsable=true,now=Date.now()}={}){
+ const when=Date.parse(departureIso),walk=atStop?0:walkMinutes;
+ if(!dataUsable||!Number.isFinite(when)||!Number.isFinite(walk)||walk<0)return {status:'unknown',label:'Erreichbarkeit ungewiss'};
+ const margin=(when-now)/60_000-walk;
+ if(when<now)return {status:'missed',label:'Abfahrtszeit vorbei'};
+ if(margin<0)return {status:'missed',label:'Gehzeit voraussichtlich zu lang'};
+ if(margin<bufferMinutes)return {status:'tight',label:'Erreichbar · Reserve kürzer als gewählt'};
+ if(margin-bufferMinutes<3)return {status:'tight',label:'Erreichbar · wenig Spielraum'};
+ return {status:'good',label:atStop?'Vor Ort · Zeit bis zur Abfahrt':'Gut erreichbar'};
+}
+
 export function departureAtStation(stop,departure){
  return !!stop&&(departure.source==='gtfs'?departure.stopId===stop.id:departure.provider==='wl'?stop.provider==='wl'&&(stop.rbl||[]).map(String).includes(String(departure.rbl)):departure.provider==='transitous'?stop.provider==='transitous'&&departure.stopId===stop.id:departure.provider==='rail'&&stop.provider==='rail'&&(stop.platformIds||[stop.id.slice(5)]).includes(departure.stopId));
 }

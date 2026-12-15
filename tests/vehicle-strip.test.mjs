@@ -6,8 +6,8 @@ import {decodeVehiclePilot,pilotGeometry} from '../pwa/src/vehicle-tracker.mjs';
 import {createStationVehicleMap,stationVehicleGeometry} from '../pwa/src/vehicle-map.mjs';
 import {decodeJourneyPolyline} from '../pwa/src/journey-geometry.mjs';
 const json=async p=>JSON.parse(await readFile(new URL(p,import.meta.url),'utf8'));
-const [index,manifest,mapIndex]=await Promise.all([json('../pwa/data/vehicle-pilot/index.json'),json('../pwa/data/timetables/wien/manifest.json'),json('../pwa/data/line-maps/wien/index.json')]);
-const entry=index.lines.find(l=>l.id==='bus|48A'),data=await decodeVehiclePilot(await json('../pwa/data/vehicle-pilot/'+entry.file)),line=await json('../pwa/data/line-maps/wien/'+entry.file),direction=data.directions.find(d=>d.gtfsDirection==='0'&&d.stops.length===22),target={route:'48A',mode:'bus',stopId:direction.stops[8].id,towards:direction.towards};
+const [index,manifest,mapIndex]=await Promise.all([json('./fixtures/2026-11-vienna/vehicle-pilot/index.json'),json('./fixtures/2026-11-vienna/timetables/wien/manifest.json'),json('./fixtures/2026-11-vienna/line-maps/wien/index.json')]);
+const entry=index.lines.find(l=>l.id==='bus|48A'),data=await decodeVehiclePilot(await json('./fixtures/2026-11-vienna/vehicle-pilot/'+entry.file)),line=await json('./fixtures/2026-11-vienna/line-maps/wien/'+entry.file),direction=data.directions.find(d=>d.gtfsDirection==='0'&&d.stops.length===22),target={route:'48A',mode:'bus',stopId:direction.stops[8].id,towards:direction.towards};
 class Element{
  constructor(tag){this.tag=tag;this.children=[];this.style={setProperty(){}};this.dataset={};this.attributes={};this.handlers=new Map();this.selectors=new Map();this.classList={toggle(){}};this.clientWidth=320;}
  querySelector(selector){if(!this.selectors.has(selector))this.selectors.set(selector,new Element(selector));return this.selectors.get(selector);}
@@ -99,7 +99,7 @@ test('startup view toggles keep only the readiness placeholder and defer the map
 });
 
 test('real bus IDs and selected vehicle survive schematic/map switching; second map tap deselects',async()=>{
- const d=dom(),originalNow=Date.now,recording=await json('./fixtures/vehicle-station-live.json'),context=recording.contexts.find(c=>c.route==='48A'),bus=await decodeVehiclePilot(await json('../pwa/data/vehicle-pilot/'+context.file)),route=bus.directions.find(d=>d.id===context.direction);let now=Date.parse(recording.snapshots[0].foamaMonitorAt),mapOptions,selected='',state,loads=0;
+ const d=dom(),originalNow=Date.now,recording=await json('./fixtures/vehicle-station-live.json'),context=recording.contexts.find(c=>c.route==='48A'),bus=await decodeVehiclePilot(await json('./fixtures/2026-11-vienna/vehicle-pilot/'+context.file)),route=bus.directions.find(d=>d.id===context.direction);let now=Date.parse(recording.snapshots[0].foamaMonitorAt),mapOptions,selected='',state,loads=0;
  Date.now=()=>now;const panel=createStationVehiclePanel({target:{...context,towards:route.towards,rbls:context.ids},dataSource:{index:async()=>({index}),line:async()=>{loads++;return {data:{...bus,directions:[route]},line,manifest};}},mapFactory:options=>{mapOptions=options;return {element:new Element('map'),show(){},hide(){},dispose(){},render(s){state=s;},setSelected(id){selected=id;}};}});
  try{
   panel.element.open=true;panel.element.emit('toggle');await flush();for(const raw of recording.snapshots){now=Math.max(Date.parse(raw.foamaMonitorAt),Date.parse(raw.message.serverTime));panel.ingest(raw);}
@@ -111,7 +111,7 @@ test('real bus IDs and selected vehicle survive schematic/map switching; second 
 });
 
 test('recorded station positions replace startup information, stay visible while held and restore it on expiry',async()=>{
- const d=dom(),originalNow=Date.now,recording=await json('./fixtures/vehicle-station-live.json'),context=recording.contexts.find(c=>c.route==='48A'),bus=await decodeVehiclePilot(await json('../pwa/data/vehicle-pilot/'+context.file)),route=bus.directions.find(d=>d.id===context.direction);let now=Date.parse(recording.snapshots[0].foamaMonitorAt);
+ const d=dom(),originalNow=Date.now,recording=await json('./fixtures/vehicle-station-live.json'),context=recording.contexts.find(c=>c.route==='48A'),bus=await decodeVehiclePilot(await json('./fixtures/2026-11-vienna/vehicle-pilot/'+context.file)),route=bus.directions.find(d=>d.id===context.direction);let now=Date.parse(recording.snapshots[0].foamaMonitorAt);
  Date.now=()=>now;const panel=createStationVehiclePanel({target:{...context,towards:route.towards,rbls:context.ids},dataSource:{index:async()=>({index}),line:async()=>({data:{...bus,directions:[route]},line,manifest})}});
  try{
   panel.element.open=true;panel.element.emit('toggle');await flush();const progress=panel.element.querySelector('.station-vehicle-readiness'),holder=panel.element.querySelector('.station-vehicle-strip'),message=panel.element.querySelector('.station-vehicle-message'),strip=holder.children[0];
@@ -151,7 +151,7 @@ test('a failed map module reports a recoverable fallback while leaving the schem
 
 
 test('a reopened connection panel immediately uses whole-line evidence, IDs and update time from the other document',async()=>{
- const d=dom(),originalNow=Date.now,recording=await json('./fixtures/vehicle-station-live.json'),context=recording.contexts.find(c=>c.route==='48A'),bus=await decodeVehiclePilot(await json('../pwa/data/vehicle-pilot/'+context.file)),route=bus.directions.find(d=>d.id===context.direction),values=new Map(),storage={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v)};let now=Date.parse(recording.snapshots[0].foamaMonitorAt),loads=0;
+ const d=dom(),originalNow=Date.now,recording=await json('./fixtures/vehicle-station-live.json'),context=recording.contexts.find(c=>c.route==='48A'),bus=await decodeVehiclePilot(await json('./fixtures/2026-11-vienna/vehicle-pilot/'+context.file)),route=bus.directions.find(d=>d.id===context.direction),values=new Map(),storage={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v)};let now=Date.parse(recording.snapshots[0].foamaMonitorAt),loads=0;
  Date.now=()=>now;const dataSource={index:async()=>({index}),line:async()=>{loads++;return {data:bus,line,manifest};}},options={target:{...context,towards:route.towards,rbls:context.ids},dataSource,sessionOptions:{storage,now:()=>now}};
  let panel=createStationVehiclePanel(options);
  try{

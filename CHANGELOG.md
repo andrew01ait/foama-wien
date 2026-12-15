@@ -1,3 +1,11 @@
+## PWA 0.18.17 · Wiener Fahrplan und Vor-Ort-Modus · 15.12.2026
+
+Die Web-App verwendet den offiziellen Wiener-Linien-Fahrplan vom 13.12.2026 bis 12.03.2027, einschließlich konsistenter Linien- und Fahrzeugpakete. Wenn Echtzeitdaten fehlen, erscheinen verfügbare geplante Abfahrten als Fahrplan. In der Verbindungsansicht setzt „Ich bin an der Haltestelle“ die Gehzeit vorübergehend auf null, ohne Standort oder Reserve-Einstellung zu ändern. Puffer und tatsächliche Gehzeit werden getrennt angezeigt. Wear-Download und ÖBB-Daten unverändert.
+
+## Wear · Wiener Offline-Fahrplandaten · 14.12.2026
+
+Offizielles Wiener-Linien-GTFS, 1.685 Stationen, gültig 13.12.2026–12.03.2027. Nur der separat abrufbare Offline-Fahrplan der Uhr ändert sich. APK, App-Versionen, Web-Fahrplan und ÖBB-Daten bleiben unverändert.
+
 ## PWA 0.18.15 · Stationssuche und Reisezeit · 07.12.2026
 
 Bei Bahn- und Fernbustafeln lassen sich Stationen direkt aus den Suchtreffern öffnen. Abfahrt und Ankunft in „A nach B“ zeigen das Datum als TT.MM.JJJJ und Uhrzeiten im 24-Stunden-Format.

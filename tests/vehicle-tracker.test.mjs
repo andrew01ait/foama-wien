@@ -3,8 +3,8 @@ import {decodeVehiclePilot,validateVehiclePilot,normalizePilotSnapshot,createVeh
 import {createVehiclePoller} from '../pwa/src/vehicle-poller.mjs';
 import {serviceDayStart} from '../pwa/src/timetable.mjs';import {decodeJourneyPolyline} from '../pwa/src/journey-geometry.mjs';
 const json=async path=>JSON.parse(await readFile(new URL(path,import.meta.url),'utf8'));
-const [pilot,manifest,line,recording]=await Promise.all([json('./fixtures/u6-pilot-data.json'),json('../pwa/data/timetables/wien/manifest.json'),json('../pwa/data/line-maps/wien/bae72e3f0bcb480d.json'),json('./fixtures/u6-pilot-live.json')]);
-const fullPilot=await decodeVehiclePilot(await json('../pwa/data/vehicle-pilot/u6.json'));
+const [pilot,manifest,line,recording]=await Promise.all([json('./fixtures/u6-pilot-data.json'),json('./fixtures/2026-11-vienna/timetables/wien/manifest.json'),json('./fixtures/2026-11-vienna/line-maps/wien/bae72e3f0bcb480d.json'),json('./fixtures/u6-pilot-live.json')]);
+const fullPilot=await decodeVehiclePilot(await json('./fixtures/2026-11-vienna/vehicle-pilot/u6.json'));
 const fullRecording=await json('./fixtures/u6-full-live.json');
 const clone=x=>structuredClone(x),at=r=>Math.min(Date.parse(r.foamaMonitorAt),Date.parse(r.message.serverTime));
 test('real U6 snapshots retain one temporary ID through both southbound station handovers and interpolate the same trip',()=>{
@@ -73,7 +73,7 @@ test('short turns and arrival-only termini have bounded, explicitly uncertain sc
  const tracker=createVehicleTracker(s.d,s.m);for(const delta of [120000,150000])tracker.ingest({...s.snapshot(s.start+delta),rows:s.snapshot(s.start+delta).rows.filter(r=>r.index<2)});const approach=tracker.view(s.start+150000).tracks[0];assert.equal(approach.position.basis,'schedule-bridge');assert.equal(tracker.view(s.start+185000).tracks[0].position.basis,'terminal-estimate');const ended=tracker.view(s.start+201000);assert.equal(ended.tracks[0].id,approach.id);assert.equal(ended.tracks[0].position,null);assert.match(ended.tracks[0].status,/Endstation/);assert.equal(ended.events.filter(e=>e.kind==='end').length,1);
 });
 test('compressed pilot rejects mismatched envelopes and incomplete monitor-side coverage',async()=>{
- const envelope=await json('../pwa/data/vehicle-pilot/u6.json');await assert.rejects(decodeVehiclePilot({...envelope,version:'different'}));await assert.rejects(decodeVehiclePilot({...envelope,encoding:'plain'}));const bad=clone(fullPilot);bad.directions[0].stops[3].rbl=null;assert.throws(()=>validateVehiclePilot(bad,manifest,line));
+ const envelope=await json('./fixtures/2026-11-vienna/vehicle-pilot/u6.json');await assert.rejects(decodeVehiclePilot({...envelope,version:'different'}));await assert.rejects(decodeVehiclePilot({...envelope,encoding:'plain'}));const bad=clone(fullPilot);bad.directions[0].stops[3].rbl=null;assert.throws(()=>validateVehiclePilot(bad,manifest,line));
 });
 const tick=()=>new Promise(setImmediate);
 function clockHarness(){let now=100000,sequence=0;const timers=new Map(),values=new Map();return {now:()=>now,storage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)},schedule:(fn,ms)=>{timers.set(++sequence,{fn,at:now+ms});return sequence;},cancel:id=>timers.delete(id),advance(ms){now+=ms;for(const [id,t] of [...timers])if(t.at<=now){timers.delete(id);t.fn();}},timers,values};}

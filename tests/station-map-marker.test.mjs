@@ -8,7 +8,7 @@ test('Giefinggasse and Paukerwerkstraße use physical platforms from the install
  const points=JSON.parse(await readFile(new URL('../pwa/data/station-map-points.json',import.meta.url),'utf8'));
  for(const [name,expected] of [['Giefinggasse',[48.267875,16.426297]],['Paukerwerkstraße',[48.269681,16.426665]]]){
   const stop=catalogue.stops.find(s=>s.name===name);
-  assert.deepEqual(stationMapPosition(stop,points,stationLines(stop),'2026-11-12'),expected);
+  assert.deepEqual(stationMapPosition(stop,points,stationLines(stop),'2026-12-15'),expected);
   assert.notDeepEqual(expected,[stop.lat,stop.lon]);
  }
 });

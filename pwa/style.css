@@ -643,3 +643,5 @@ button.station-line-button.line-unconfirmed>.route-pill,.connection-destination.
 .settings-install-state{color:var(--mint);font-weight:650}
 .settings-install-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:.15rem .65rem}
 .settings-install-links a{display:flex;align-items:center;min-height:44px;padding:.2rem 0;color:var(--text);text-decoration:underline;text-underline-offset:.18em}
+
+.connection-at-stop{justify-self:start;min-height:44px;margin-top:6px;max-width:100%;font-size:0.9rem;text-align:left}

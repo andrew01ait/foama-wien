@@ -1,12 +1,12 @@
 import {CITY_PROFILES} from './city-profiles.mjs?v=0.13.0';
 import {haversineMeters} from './core.mjs?v=0.12.18';
 import {createJourneyMap} from './journey-map.mjs?v=0.13.5';
-import {boardFilters, boardLineFilters, matchesBoardFilters, MAX_BOARD_LINES, stationWords} from './board-filters.mjs?v=0.18.15';
-import {escape} from './board-cards.mjs?v=0.18.15';
-import {boardSymbol} from './board-identity.mjs?v=0.18.15';
-import {createFilterPicker, createOperatorPicker} from './board-operator-picker.mjs?v=0.18.15';
-import {addFilterSummary, fetchBoardChoices, loadIntercityCatalogue} from './intercity-board.mjs?v=0.18.15';
-import {createNearbyStationPicker} from './board-nearby.mjs?v=0.18.15';
+import {boardFilters, boardLineFilters, matchesBoardFilters, MAX_BOARD_LINES, stationWords} from './board-filters.mjs?v=0.18.17';
+import {escape} from './board-cards.mjs?v=0.18.17';
+import {boardSymbol} from './board-identity.mjs?v=0.18.17';
+import {createFilterPicker, createOperatorPicker} from './board-operator-picker.mjs?v=0.18.17';
+import {addFilterSummary, fetchBoardChoices, loadIntercityCatalogue} from './intercity-board.mjs?v=0.18.17';
+import {createNearbyStationPicker} from './board-nearby.mjs?v=0.18.17';
 
 const kindNames = {local:'Stadtverkehr', rail:'Bahn', coach:'Fernbus'};
 const colors = {local:'#187769', rail:'#aa2d3f', coach:'#236fac'};

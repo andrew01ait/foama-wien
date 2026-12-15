@@ -1,9 +1,9 @@
 {
-  "version": "0.18.15",
+  "version": "0.18.17",
   "wearVersionCode": 44,
   "wearApkUrl": "/apk/foama-wien-wear-0.14.5.apk",
   "wearApkSha256": "970afb7c43ad3f1c599aec0a4a797bee31cdfebf68e3a4c8630075d24b6c4cd4",
-  "changelog": "Direkte Stationsauswahl und Reisezeiten im deutschen Format.",
+  "changelog": "Wiener Fahrplandaten bei Live-Ausfällen und Vor-Ort-Modus.",
   "wearVersion": "0.14.5",
   "wearPackage": "at.andrew.foamawien",
   "wearApkBytes": 7837189,
@@ -15,7 +15,7 @@
     "Beim Zurückgehen oder App-Wechsel übernimmt die Uhr wieder die normale Displaysteuerung."
   ],
   "releaseNotes": [
-    "Bei Bahn und Fernbus lassen sich Stationen direkt aus der Suche öffnen.",
-    "Abfahrt und Ankunft zeigen Datum und Uhrzeit im deutschen Format mit 24-Stunden-Uhr."
+    "Aktueller Wiener Fahrplan als Ersatz, wenn Live-Daten fehlen.",
+    "In der Verbindungsansicht lässt sich der Fußweg mit „Ich bin an der Haltestelle“ ausblenden. Die gewünschte Reserve bleibt separat sichtbar."
   ]
 }

@@ -2,7 +2,9 @@
 
 Die APK enthält den vollständigen vorhandenen Wiener-Linien-Sollfahrplan für 1.695 Stationen. Stationskatalog mit 1.812 Einträgen, Koordinaten und Linien ist bereits lokal. Der erste Offline-Start benötigt keinen vorausgehenden Stationsabruf oder Favoritenimport. Nähe benötigt eine brauchbare Geräteposition; Stations-/Linienfavoriten und gespeicherte Routen benötigen keine Ortung.
 
-Das deterministisch erzeugte Fahrplanarchiv umfasst **1.966.697 Bytes**, gültig **09.11.–12.12.2026**. Quelle: offizielles Wiener-Linien-GTFS, Stadt Wien, CC BY 4.0. Alle vorhandenen Linien/Richtungen und aufgelösten Kalender sind enthalten. ÖBB, andere Städte und Kartenkacheln sind nicht Bestandteil dieses Pakets.
+Das ursprünglich mitgelieferte Fahrplanarchiv umfasst **1.966.697 Bytes**, gültig **09.11.–12.12.2026**. Quelle: offizielles Wiener-Linien-GTFS, Stadt Wien, CC BY 4.0. Alle vorhandenen Linien/Richtungen und aufgelösten Kalender sind enthalten. ÖBB, andere Städte und Kartenkacheln sind nicht Bestandteil dieses Pakets.
+
+Das separat ladbare Wiener Paket vom 14.12.2026 umfasst **2.475.548 Bytes**, 1.685 Stationen, gültig **13.12.2026–12.03.2027**. Das veröffentlichte APK bleibt unverändert.
 
 ## Gültigkeit und Erneuerung
 
@@ -21,7 +23,7 @@ Eine Metadatenprüfung ist **kein neuer GTFS-Import**. Der Server muss einen tat
 
 ## Datenfluss und Speicher
 
-`scripts/prepare_watch_timetable.py` baut aus dem kanonischen `pwa/data/timetables/wien/manifest.json` und den 32 geprüften Stationspaketen ein reproduzierbares ZIP und `watch.json`. Kalender, Quell-SHA und Fahrplanversion bleiben gebunden. Native Assets werden bei `sync_wear_assets.py` erzeugt; der Site-Build erzeugt dieselben öffentlichen Downloadbytes. Generierte ZIPs gehören nicht in den Quellcode; alle kanonischen Daten und der Generator sind im Source-ZIP enthalten.
+`scripts/prepare_watch_timetable.py` baut aus dem kanonischen `pwa/data/timetables/wien/manifest.json` und den 32 geprüften Stationspaketen ein reproduzierbares ZIP und `watch.json`. Kalender, Quell-SHA und Fahrplanversion bleiben gebunden. Ein separat geprüfter Wear-Import kann vorübergehend unter `data/wear-timetable/wien` liegen: Dann nutzt der Generator dessen Manifest und 32 Pakete statt des Web-Fahrplans, um die Web-Karten und Fahrzeugdaten unverändert zu lassen. Beim nächsten gemeinsamen Import den separaten Quellordner entfernen. Native Assets werden bei `sync_wear_assets.py` erzeugt; der Site-Build erzeugt dieselben öffentlichen Downloadbytes. Generierte ZIPs gehören nicht in den Quellcode; alle kanonischen Daten und der Generator sind im Source-ZIP enthalten.
 
 `OfflineTimetable` liest das mitgelieferte Archiv und maximal zwei spätere private Pakete. Höchstens drei entpackte Stationsgruppen und 64 Stationszeilen bleiben im Arbeitsspeicher. Die Abfahrten werden bei jedem Lesen neu zeitlich gefiltert und nicht als frische Live-/API-Zeilen in den alten Cache geschrieben. Fahrplanabfahrten tragen FAHRPLAN, keine erfundenen Quellabrufzeitstempel, Fahrzeugpositionen oder sichere Erreichbarkeit.
 
