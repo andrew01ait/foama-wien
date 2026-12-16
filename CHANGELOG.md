@@ -1,3 +1,8 @@
+## PWA 0.18.19
+
+- Einstellungen → Geräte verbinden: Haltestellen-/Linienfavoriten und eigene Tafeln zwischen zwei Browsern verschlüsselt abgleichen. Einmaliger Code, lokaler Gerätename, Konfliktauflösung und Trennen mit Bestätigung. Routen, GPS, Tafel-Ausgangspunkte, Benachrichtigungen und Geräteeinstellungen bleiben lokal.
+- Wear 0.14.5 und die Wiener Fahrplandaten bleiben unverändert.
+
 ## PWA 0.18.18 · Vor-Ort-Chip · 16.12.2026
 
 „Schon da?“ steht direkt neben der Gehzeit. Vor Ort zeigt die Ansicht „An der Haltestelle“ mit „Rückgängig“ und blendet die Fußweg-Schaltfläche aus. Abfahrtszeiten, Reserve und Uhr-App bleiben unverändert.

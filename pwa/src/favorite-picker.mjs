@@ -1,7 +1,7 @@
 import {favoriteKey} from './core.mjs?v=0.12.18';
-import {favoriteStopLabel} from './favorite-transit.mjs?v=0.18.18';
-import {escape} from './board-cards.mjs?v=0.18.18';
-import {searchStations} from './station-search.mjs?v=0.18.18';
+import {favoriteStopLabel} from './favorite-transit.mjs?v=0.18.19';
+import {escape} from './board-cards.mjs?v=0.18.19';
+import {searchStations} from './station-search.mjs?v=0.18.19';
 
 const previewCount = 6;
 

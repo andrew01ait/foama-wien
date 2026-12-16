@@ -42,3 +42,10 @@ export const stationCheckDays=sqliteTable('foama_station_check_days',{
 export const journeyBudget=sqliteTable('foama_journey_budget',{
  id:text('id').primaryKey(),kind:text('kind').notNull(),hour:integer('hour').notNull(),count:integer('count').notNull()
 });
+export const deviceSyncLimits=sqliteTable('foama_device_limits',{
+ id:text('id').primaryKey(),count:integer('count').notNull(),expires:integer('expires').notNull(),
+},t=>[index('foama_device_limits_expires_idx').on(t.expires)]);
+export const deviceSyncPairs=sqliteTable('foama_device_pairs',{
+ id:text('id').primaryKey(),ownerHash:text('owner_hash').notNull(),guestHash:text('guest_hash'),inviteHash:text('invite_hash'),
+ version:integer('version').notNull(),envelope:text('envelope').notNull(),expires:integer('expires').notNull(),
+},t=>[index('foama_device_pairs_expires_idx').on(t.expires)]);

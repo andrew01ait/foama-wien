@@ -43,6 +43,13 @@
       "when": 1794257657148,
       "tag": "0005_vengeful_mimic",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797460160463,
+      "tag": "0006_wise_tyrannus",
+      "breakpoints": true
     }
   ]
 }
