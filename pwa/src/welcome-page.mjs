@@ -1,4 +1,4 @@
-import './install.mjs?v=0.18.17';
+import './install.mjs?v=0.18.18';
 
 
 async function showReleaseNotes(){

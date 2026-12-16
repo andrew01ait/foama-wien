@@ -1,3 +1,7 @@
+## PWA 0.18.18 · Vor-Ort-Chip · 16.12.2026
+
+„Schon da?“ steht direkt neben der Gehzeit. Vor Ort zeigt die Ansicht „An der Haltestelle“ mit „Rückgängig“ und blendet die Fußweg-Schaltfläche aus. Abfahrtszeiten, Reserve und Uhr-App bleiben unverändert.
+
 ## PWA 0.18.17 · Wiener Fahrplan und Vor-Ort-Modus · 15.12.2026
 
 Die Web-App verwendet den offiziellen Wiener-Linien-Fahrplan vom 13.12.2026 bis 12.03.2027, einschließlich konsistenter Linien- und Fahrzeugpakete. Wenn Echtzeitdaten fehlen, erscheinen verfügbare geplante Abfahrten als Fahrplan. In der Verbindungsansicht setzt „Ich bin an der Haltestelle“ die Gehzeit vorübergehend auf null, ohne Standort oder Reserve-Einstellung zu ändern. Puffer und tatsächliche Gehzeit werden getrennt angezeigt. Wear-Download und ÖBB-Daten unverändert.
