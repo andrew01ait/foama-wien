@@ -1,5 +1,5 @@
 import {journeyTransfers} from './journey-variants.mjs?v=0.12.18';
-import {sectionDuration, timedJourneySections} from './journey-timeline.mjs?v=0.18.19';
+import {sectionDuration, timedJourneySections} from './journey-timeline.mjs?v=0.18.20';
 
 const walkLabels = {
  start: 'Fußweg zum Einstieg',

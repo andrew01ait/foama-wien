@@ -41,12 +41,13 @@ export function createAppUpdates({version,document=globalThis.document,window=gl
    let timeout;
    const finish=error=>{unschedule(timeout);worker.removeEventListener('statechange',changed);error?reject(error):resolve();};
    const changed=()=>{if(['installed','activated'].includes(worker.state))finish();else if(worker.state==='redundant')finish(Error('installation failed'));};
-   timeout=schedule(()=>finish(Error('installation timed out')),30_000);worker.addEventListener('statechange',changed);changed();
+   timeout=schedule(()=>finish(Error('installation timed out')),120_000);worker.addEventListener('statechange',changed);changed();
   });
  }
  function activateWaiting(worker){
   return new Promise((resolve,reject)=>{
    const service=navigator.serviceWorker;
+   if(service.controller===worker||worker.state==='activated'){resolve();return;}
    const finish=error=>{unschedule(timeout);service.removeEventListener('controllerchange',changed);error?reject(error):resolve();};
    const changed=()=>finish();
    const timeout=schedule(()=>finish(Error('activation timed out')),30_000);
@@ -59,13 +60,21 @@ export function createAppUpdates({version,document=globalThis.document,window=gl
   try{
    if(navigator.onLine===false)throw Error('offline');
    if(registration){
-    let deadline;
-    try{await Promise.race([registration.update(),new Promise((_,reject)=>{deadline=schedule(()=>reject(Error('update timed out')),30_000);})]);}finally{unschedule(deadline);}
-    if(registration.installing)await waitForWorker(registration.installing);
+    if(!registration.waiting&&!registration.installing){
+     let deadline;
+     try{await Promise.race([registration.update(),new Promise((_,reject)=>{deadline=schedule(()=>reject(Error('update timed out')),60_000);})]);}finally{unschedule(deadline);}
+    }
+    if(!registration.waiting&&registration.installing)await waitForWorker(registration.installing);
     if(registration.waiting)await activateWaiting(registration.waiting);
    }
    window.location.reload();
-  }catch{status.textContent='Aktualisierung gerade nicht möglich. Bitte erneut versuchen.';}
+  }catch{
+   // Network-first navigation can load the confirmed release even if installing
+   // the offline copy was interrupted. Only reload for an explicitly selected,
+   // known newer app while online; never clear storage or unregister the worker.
+   if(latestVersion&&navigator.onLine!==false)window.location.reload();
+   else status.textContent='Aktualisierung gerade nicht möglich. Bitte erneut versuchen.';
+  }
   finally{busy=false;button.disabled=false;button.textContent='Jetzt aktualisieren';}
  }
  const resumed=()=>{if(document.hidden){clearTimer();request?.abort();}else{void check();plan();}};

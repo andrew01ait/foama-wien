@@ -184,7 +184,7 @@ test('diagnostics controls export valid JSON after hosting success and network f
     const text=await (await fetch(downloads[0].url)).text();
     const report=JSON.parse(text);
     assert.equal(report.format,'foama-wien-api-diagnose-v1');
-    assert.equal(report.version,'0.18.19');
+    assert.equal(report.version,'0.18.20');
     assert.equal(report.events[0].category,'hosting-ok');
     assert.equal(report.events[0].httpStatus,200);
     assert.equal(report.events[1].category,'browser-network');
@@ -228,11 +228,7 @@ test('service worker installs the complete shell and serves app and diagnostics 
     async open(name){
       if(!stores.has(name))stores.set(name,new Map());
       const store=stores.get(name);
-      return {async addAll(paths){for(const path of paths){
-        const url=new URL(absolute(path));
-        const name=url.pathname==='/'?'index.html':url.pathname.slice(1);
-        store.set(url.href,new Response(await readFile(new URL(name,pwa))));
-      }},async put(req,res){store.set(absolute(req),res);}};
+      return {async put(req,res){store.set(absolute(req),res);}};
     },
     async match(req){for(const store of stores.values()){
       const response=store.get(absolute(req));if(response)return response.clone();
@@ -241,21 +237,26 @@ test('service worker installs the complete shell and serves app and diagnostics 
     async delete(key){return stores.delete(key);}
   };
   const pushSource=await source('src/push-worker.js');
-  let context;
+  let context,onlineInstall=true;
   context=vm.createContext({caches,URL,Promise,location:{origin},importScripts(){new vm.Script(pushSource).runInContext(context);},
-    self:{addEventListener:(type,fn)=>handlers[type]=fn,skipWaiting:async()=>{skipped=true;},clients:{claim:async()=>{claimed=true;}}},
-    fetch:async()=>{networkCalls++;throw Error('offline');}
+    self:{location:{href:origin+'/sw.js'},addEventListener:(type,fn)=>handlers[type]=fn,skipWaiting:async()=>{skipped=true;},clients:{claim:async()=>{claimed=true;}}},
+    fetch:async input=>{
+      if(!onlineInstall){networkCalls++;throw Error('offline');}
+      const path=new URL(absolute(input)).pathname;
+      return new Response(await readFile(new URL(path==='/'?'index.html':path.slice(1),pwa)));
+    }
   });
   new vm.Script(await source('sw.js')).runInContext(context);
   for(const type of ['install','activate']){
     let pending;handlers[type]({waitUntil:promise=>pending=promise});await pending;
   }
+  onlineInstall=false;
   assert.equal(claimed,true);
   assert.equal(skipped,false,'installing an update must not activate it without the user action');
   let activation;handlers.message({data:{type:'FOAMA_ACTIVATE_UPDATE'},waitUntil:promise=>activation=promise});await activation;
   assert.equal(skipped,true,'the update action explicitly activates the waiting worker');
   assert.equal(stores.has('foama-old-shell'),false);
-  for(const path of ['/','/diagnose.html','/staedte.html','/willkommen.html','/impressum.html','/licenses.html','/wear.html','/src/site-theme.js?v=0.12.18','/site-pages.css?v=0.12.18','/fahrplan.html','/linienkarte.html','/src/line-map-page.mjs?v=0.12.18','/src/timetable-pdf.mjs?v=0.12.18','/src/journey-overview.mjs?v=0.18.19','/src/journey-recents.mjs?v=0.18.19','/src/install.mjs','/manifest.webmanifest','/departure-display.css?v=0.18.19','/style.css?v=0.18.19','/departure-board.css?v=0.18.19','/src/departure-board.mjs?v=0.18.19','/src/board-nearby.mjs?v=0.18.19','/src/intercity-board.mjs?v=0.18.19','/src/board-calls.mjs?v=0.13.6','/src/custom-board-map.mjs?v=0.13.8','/src/walking-map.mjs?v=0.13.6','/src/board-filters.mjs?v=0.18.19','/data/cities/innsbruck.json?v=0.13.0','/vendor/doto/doto-latin.woff2','/vendor/doto/doto-latin-ext.woff2']){
+  for(const path of ['/','/diagnose.html','/staedte.html','/willkommen.html','/impressum.html','/licenses.html','/wear.html','/src/site-theme.js?v=0.12.18','/site-pages.css?v=0.12.18','/fahrplan.html','/linienkarte.html','/src/line-map-page.mjs?v=0.12.18','/src/timetable-pdf.mjs?v=0.12.18','/src/journey-overview.mjs?v=0.18.20','/src/journey-recents.mjs?v=0.18.20','/src/install.mjs','/manifest.webmanifest','/departure-display.css?v=0.18.20','/style.css?v=0.18.20','/departure-board.css?v=0.18.20','/src/departure-board.mjs?v=0.18.20','/src/board-nearby.mjs?v=0.18.20','/src/intercity-board.mjs?v=0.18.20','/src/board-calls.mjs?v=0.13.6','/src/custom-board-map.mjs?v=0.13.8','/src/walking-map.mjs?v=0.13.6','/src/board-filters.mjs?v=0.18.20','/data/cities/innsbruck.json?v=0.13.0','/vendor/doto/doto-latin.woff2','/vendor/doto/doto-latin-ext.woff2']){
     let pending;handlers.fetch({request:new Request(origin+path),respondWith:promise=>pending=promise});
     const response=await pending;assert.equal(response.status,200);assert.ok((await response.text()).length>0);
   }

@@ -1,3 +1,7 @@
+## 0.18.20
+
+- Der Offline-Speicher lädt jede Datei nur einmal und behält bisherige Adressen bei. Wenn ein bestätigtes Online-Update nicht fertig installiert wird, öffnet der Updateknopf die aktuelle Online-Version. Favoriten und Einstellungen bleiben bestehen.
+
 ## PWA 0.18.19
 
 - Einstellungen → Geräte verbinden: Haltestellen-/Linienfavoriten und eigene Tafeln zwischen zwei Browsern verschlüsselt abgleichen. Einmaliger Code, lokaler Gerätename, Konfliktauflösung und Trennen mit Bestätigung. Routen, GPS, Tafel-Ausgangspunkte, Benachrichtigungen und Geräteeinstellungen bleiben lokal.

@@ -1,5 +1,5 @@
-import {DeviceSyncClient} from './device-sync-client.mjs?v=0.18.19';
-import {localDeviceState,storeDeviceState} from './device-sync-model.mjs?v=0.18.19';
+import {DeviceSyncClient} from './device-sync-client.mjs?v=0.18.20';
+import {localDeviceState,storeDeviceState} from './device-sync-model.mjs?v=0.18.20';
 
 export function mountDeviceSync(root,{onApply=()=>{},doc=root.ownerDocument,win=doc.defaultView,store=win.localStorage}={}){
  const by=id=>root.querySelector('#'+id),group=root.closest('details');

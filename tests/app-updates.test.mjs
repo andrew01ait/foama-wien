@@ -37,7 +37,7 @@ test('a waiting worker activates only after update now and reload follows contro
  const registration=events({waiting:worker,installing:null,async update(){updateCalls++;}});
  h.updates.setRegistration(registration);h.updates.start();await h.flush();assert.equal(messages,0);assert.equal(h.reloads,0);
  assert.equal(h.get('appUpdateText').textContent,'Offline und Push aktualisieren');assert.equal(h.get('appUpdateVersion').textContent,'App 0.1.29');assert.doesNotMatch(h.get('appUpdateText').textContent,/Neue Version/);
- await h.click();assert.equal(updateCalls,1);assert.equal(messages,1);assert.equal(h.reloads,1);h.updates.destroy();
+ await h.click();assert.equal(updateCalls,0);assert.equal(messages,1);assert.equal(h.reloads,1);h.updates.destroy();
 });
 test('a waiting offline worker never overwrites a known newer app version with an unversioned update notice',async()=>{
  const h=harness();h.updates.start();await h.flush();
@@ -49,6 +49,15 @@ test('a worker already installing at registration is detected, and failed/offlin
  const h=harness({latest:'0.1.29'}),worker=events({state:'installing'});
  const registration=events({waiting:null,installing:worker,async update(){throw Error('network');}});
  h.updates.setRegistration(registration);h.updates.start();await h.flush();worker.state='installed';worker.emit('statechange');assert.equal(h.get('appUpdate').hidden,false);
- await h.click();assert.equal(h.reloads,0);assert.equal(h.get('appUpdateNow').disabled,false);assert.match(h.get('appUpdateStatus').textContent,/erneut versuchen/);
+ registration.installing=null;await h.click();assert.equal(h.reloads,0);assert.equal(h.get('appUpdateNow').disabled,false);assert.match(h.get('appUpdateStatus').textContent,/erneut versuchen/);
  h.navigator.onLine=false;await h.click();assert.equal(h.reloads,0);h.updates.destroy();
+});
+
+test('if offline install fails, a known newer release still opens online without resetting data',async()=>{
+ const h=harness(),registration=events({waiting:null,installing:null,async update(){throw Error('failed');}});
+ h.updates.setRegistration(registration);h.updates.start();await h.flush();
+ assert.equal(h.reloads,0);
+ await h.click();assert.equal(h.reloads,1);
+ h.navigator.onLine=false;await h.click();assert.equal(h.reloads,1);
+ h.updates.destroy();
 });
