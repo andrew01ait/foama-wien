@@ -1,10 +1,10 @@
 import {favoriteKey, favoriteMatches, reachability} from './core.mjs?v=0.12.18';
-import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.18.15';
-import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.18.15';
-import {createCustomBoard} from './custom-board.mjs?v=0.18.15';
+import {boardKind, createIntercityBoard} from './intercity-board.mjs?v=0.18.20';
+import {clock, createBoardCards, createTripDetails, escape} from './board-cards.mjs?v=0.18.20';
+import {createCustomBoard} from './custom-board.mjs?v=0.18.20';
 import {createBoardCalls} from './board-calls.mjs?v=0.13.6';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
-import {isIntercityFavoriteStop} from './favorite-transit.mjs?v=0.18.15';
+import {isIntercityFavoriteStop} from './favorite-transit.mjs?v=0.18.20';
 
 const MAX_FAVORITES = 3;
 const MAX_DEPARTURES = 4;
@@ -262,6 +262,11 @@ export function createDepartureBoard({dialog, getEntries, getCity, getDepartures
   selectView(kind);
   render();
   onTargets();
+ },
+ reloadCustom() {
+  if (!dialog.open) return;
+  if (kind === 'custom') {custom?.show();render();onTargets();}
+  else if (kind === 'favorites') {refreshFavorites();render();onTargets();}
  },
  refreshFavorites() {
   if (dialog.open && kind === 'favorites') { refreshFavorites(); render(); }

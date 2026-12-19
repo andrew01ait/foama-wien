@@ -5,27 +5,41 @@ import {readFileSync} from 'node:fs';
 import {stationVehicleTracks} from '../pwa/src/vehicle-data.mjs';
 
 function hosts(primaryId,liveId,vehicleId){
- const stats={refreshes:0,disconnects:0,mounts:0,focusCalls:0};
+ const stats={refreshes:0,disconnects:0,mounts:0,focusCalls:0,walkControls:0,walkMarkup:""};
  const focused={dataset:{},focus(){stats.focusCalls++;}};
  const panel={open:true,selected:'chosen-variant',contains:node=>node===focused};
  const ui=new Map([
   [primaryId,{contains:()=>true,set innerHTML(value){stats.disconnects++;panel.open=false;}}],
-  [liveId,{set innerHTML(value){stats.refreshes++;}}],
+  [liveId,{set innerHTML(value){stats.refreshes++;},insertAdjacentHTML(position,markup){assert.equal(position,"afterend");assert.match(markup,/id="connectionAtStop"/);stats.walkControls++;stats.walkMarkup=markup;const attributes=new Map([["aria-pressed","false"]]);ui.set("connectionAtStop",{textContent:"Schon da?",getAttribute:name=>attributes.get(name),setAttribute:(name,value)=>attributes.set(name,value)});}}],
   [vehicleId,{append(){stats.mounts++;}}],
   ['connectionNotices',{set innerHTML(value){}}],
+  ['connectionWalkText',{}],['connectionReserve',{}],['connectionAtStop',null],['connectionActions',{}],
   ['connectionHeading',{set innerHTML(value){}}]
  ]);
- return {stats,panel,focused,$:id=>{assert.ok(ui.has(id),id);return ui.get(id);}};
+ return {stats,panel,focused,ui,$:id=>{assert.ok(ui.has(id),id);return ui.get(id);}};
 }
 
 test('connection countdown and monitor refreshes never detach the open vehicle panel or refocus its controls',()=>{
  const source=readFileSync(new URL('../pwa/src/app.mjs',import.meta.url),'utf8');
  const h=hosts('connectionContent','connectionDepartures','connectionVehicles');
  const state={focusedConnection:{stopId:'wl:test',route:'U6',mode:'metro',towards:'Floridsdorf',ids:[]},vehicleStrip:{element:h.panel},favorites:[],position:null,settings:{buffer:1},platformChecks:new Map(),fetchError:''};
- const context=vm.createContext({state,$:h.$,document:{activeElement:h.focused},findStop:()=>({id:'wl:test',name:'Thaliastraße U',provider:'wl'}),MODE_LABELS:{metro:'U-Bahn'},connectionDepartures:()=>[],displayDepartures:()=>[],reachFor:()=>({}),escape:String,lineHasCurrentDeparture:()=>false,routeBadge:()=>'<b>U6</b>',connectionRefreshText:()=>'',stationNotices:()=>'',URLSearchParams,Date});
+ const context=vm.createContext({state,$:h.$,document:{activeElement:h.focused},findStop:()=>({id:'wl:test',name:'Thaliastraße U',provider:'wl'}),MODE_LABELS:{metro:'U-Bahn'},connectionDepartures:()=>[],displayDepartures:()=>[],connectionReach:()=>({}),locationNow:()=>({reliable:false}),usableForReach:()=>false,escape:String,lineHasCurrentDeparture:()=>false,routeBadge:()=>'<b>U6</b>',connectionRefreshText:()=>'',stationNotices:()=>'',URLSearchParams,Date});
  vm.runInContext(source.slice(source.indexOf('function renderConnection('),source.indexOf('function renderFavoriteTools(')),context);
  for(let i=0;i<4;i++)context.renderConnection();
- assert.equal(h.stats.refreshes,4);assert.equal(h.stats.disconnects,0);assert.equal(h.stats.mounts,0);assert.equal(h.stats.focusCalls,0);assert.equal(h.panel.open,true);assert.equal(h.panel.selected,'chosen-variant');
+ assert.equal(h.stats.refreshes,4);assert.equal(h.stats.walkControls,1);assert.equal(h.stats.disconnects,0);assert.equal(h.stats.mounts,0);assert.equal(h.stats.focusCalls,0);assert.equal(h.panel.open,true);assert.equal(h.panel.selected,'chosen-variant');
+ assert.match(h.stats.walkMarkup,/<div class="connection-walk-row"><strong id="connectionWalkText"[^>]*><\/strong><button[^>]*>Schon da\?<\/button><\/div>/);
+ assert.doesNotMatch(h.ui.get('connectionActions').innerHTML,/id="connectionMap" hidden/);
+ state.atStopUntil=Date.now()+60_000;context.renderConnection();
+ assert.equal(h.ui.get('connectionWalkText').textContent,'An der Haltestelle ✓');
+ assert.equal(h.ui.get('connectionAtStop').textContent,'Rückgängig');
+ assert.equal(h.ui.get('connectionAtStop').getAttribute('aria-pressed'),'true');
+ assert.match(h.ui.get('connectionActions').innerHTML,/id="connectionMap" hidden/);
+ assert.match(h.ui.get('connectionActions').innerHTML,/Fahrplan &amp; PDF/);
+ assert.equal(h.ui.get('connectionReserve').textContent,'Gewünschte Reserve: 1 Min.');
+ state.atStopUntil=0;context.renderConnection();
+ assert.equal(h.ui.get('connectionAtStop').textContent,'Schon da?');
+ assert.doesNotMatch(h.ui.get('connectionActions').innerHTML,/id="connectionMap" hidden/);
+ assert.equal(h.stats.walkControls,1);
 });
 
 test('A-to-B station refreshes update departures without remounting the vehicle panel',()=>{

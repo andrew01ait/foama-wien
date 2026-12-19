@@ -12,7 +12,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def prepare(root=ROOT):
-    source = root / 'pwa/data/timetables/wien'
+    public = root / 'pwa/data/timetables/wien'
+    # An independently verified Wear data-only release may precede the PWA
+    # rollout, whose line maps and vehicle predictions share its timetable.
+    override = root / 'data/wear-timetable/wien'
+    source = override if (override / 'manifest.json').is_file() else public
     manifest_bytes = (source / 'manifest.json').read_bytes()
     manifest = json.loads(manifest_bytes)
     if manifest['format'] != 1 or manifest['timezone'] != 'Europe/Vienna':
@@ -38,13 +42,13 @@ def prepare(root=ROOT):
     # Bind calendar/provenance edits too, even if the departure version stays unchanged.
     digest = hashlib.sha256(payload).hexdigest()
     filename = 'watch-' + digest[:20] + '.zip'
-    for old in source.glob('watch-*.zip'):
+    for old in public.glob('watch-*.zip'):
         if old.name != filename:
             old.unlink()
-    (source / filename).write_bytes(payload)
+    (public / filename).write_bytes(payload)
     metadata = {key: manifest[key] for key in ('format', 'city', 'timezone', 'version', 'validFrom', 'validThrough', 'sourceSha256')}
     metadata.update(filename=filename, bytes=len(payload), sha256=digest, stations=len(manifest['stations']))
-    (source / 'watch.json').write_text(json.dumps(metadata, ensure_ascii=False, separators=(',', ':')) + '\n')
+    (public / 'watch.json').write_text(json.dumps(metadata, ensure_ascii=False, separators=(',', ':')) + '\n')
     destination = root / 'wear/app/src/main/assets/timetable-wien.zip'
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_bytes(payload)

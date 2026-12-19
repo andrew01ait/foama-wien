@@ -66,7 +66,30 @@ test('station shards persist for a cold offline load, remain bound to their cale
 });
 test('real official Vienna timetable covers Westbahnhof independently, without fabricated RBL mappings or line 1/2 associations',async()=>{
  const base=new URL('../pwa/data/timetables/wien/',import.meta.url),meta=JSON.parse(await readFile(new URL('manifest.json',base),'utf8'));
- const cache=createTimetable({now:()=>now,get:async()=>null,put:async()=>{},fetch:async url=>Response.json(JSON.parse(await readFile(new URL(url.replace('./data/timetables/wien/','').split('?')[0],base),'utf8')))});
+ const cache=createTimetable({now:()=>Date.parse("2026-12-15T11:00:00Z"),get:async()=>null,put:async()=>{},fetch:async url=>Response.json(JSON.parse(await readFile(new URL(url.replace('./data/timetables/wien/','').split('?')[0],base),'utf8')))});
  const rows=await cache.load([stop]);assert.ok(rows.some(d=>d.route==='U6'));assert.ok(rows.some(d=>d.route==='U3'));assert.ok(rows.every(d=>!['1','2'].includes(d.route)&&!d.rbl&&d.source==='gtfs'));
- assert.equal(meta.validThrough,'2026-12-12');assert.ok(Object.keys(meta.stations).length>1500);
+ assert.equal(meta.validThrough,'2027-03-12');assert.ok(Object.keys(meta.stations).length>1500);
+});
+test('31A at both reported stops falls back at 17:36 Vienna, preserves live precedence and reopens offline after caching',async()=>{
+ const base=new URL('../pwa/data/timetables/wien/',import.meta.url),saved=new Map(),at=Date.parse('2026-12-15T17:36:00+01:00');
+ const catalogue=JSON.parse(await readFile(new URL('../pwa/data/stops.json',import.meta.url),'utf8'));
+ const stations=['wl:60200325','wl:60200495'].map(id=>catalogue.stops.find(s=>s.id===id));
+ const get=async key=>saved.get(key),put=async(key,value)=>saved.set(key,value);
+ const fetch=async url=>Response.json(JSON.parse(await readFile(new URL(url.replace('./data/timetables/wien/','').split('?')[0],base),'utf8')));
+ const online=createTimetable({fetch,get,put,now:()=>at});
+ const planned=await online.load(stations),target={route:'31A',mode:'bus',towards:'Kagraner Platz U'};
+ for(const station of stations){
+  const next=connectionDepartures(station,target,mergeTimetableDepartures([],planned,stations,at),at)[0];
+  assert.equal(next.actual,'2026-12-15T16:39:00.000Z');
+  assert.equal(next.quality,'schedule');assert.equal(next.source,'gtfs');
+ }
+ const [station]=stations.slice(1);
+ const live={provider:'wl',rbl:station.rbl[0],route:'31A',towards:'Kagraner Platz U',mode:'bus',quality:'live',fetchedAt:new Date(at).toISOString(),actual:'2026-12-15T16:42:00.000Z'};
+ assert.equal(connectionDepartures(station,target,mergeTimetableDepartures([live],planned,stations,at),at)[0],live);
+ const offline=createTimetable({fetch:async()=>{throw Error('offline');},get,put,now:()=>at});
+ assert.deepEqual(await offline.load(stations),planned);
+ const prior=createTimetable({fetch,get,put,now:()=>Date.parse('2026-12-25T17:36:00+01:00')});
+ assert.equal(connectionDepartures(station,target,await prior.load(stations),Date.parse('2026-12-25T17:36:00+01:00'))[0].actual,'2026-12-25T16:44:00.000Z');
+ const expired=createTimetable({fetch,get,put,now:()=>Date.parse('2027-03-13T17:36:00+01:00')});
+ assert.deepEqual(await expired.load(stations),[]);
 });

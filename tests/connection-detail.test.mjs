@@ -173,3 +173,15 @@ test('opening a link replaces its initial entry and a standalone Back returns to
  assert.equal(entries.length,1);assert.equal(win.history.state.existing,'kept');assert.equal(changes.at(-1).route,'U6');
  nav.back();assert.equal(changes.at(-1),null);assert.equal(entries[0].hash,'/#naehe');assert.equal(win.history.state.foamaConnection,null);nav.stop();
 });
+
+test('at the 31A stop, a four-minute reserve is not mistaken for four minutes of walking',async()=>{
+ const {connectionReach}=await import('../pwa/src/connection-detail.mjs');
+ const now=Date.parse('2026-12-15T17:39:00+01:00'),departure='2026-12-15T17:42:50+01:00';
+ const settings={bufferMinutes:4,now};
+ assert.equal(connectionReach(departure,{...settings,walkMinutes:3}).status,'tight');
+ assert.deepEqual(connectionReach(departure,{...settings,walkMinutes:3,atStop:true}),{status:'tight',label:'Erreichbar · Reserve kürzer als gewählt'});
+ assert.equal(connectionReach(departure,{...settings,walkMinutes:5}).status,'missed');
+ assert.equal(connectionReach(departure,{...settings,walkMinutes:null}).status,'unknown');
+ assert.equal(connectionReach(departure,{...settings,atStop:true,dataUsable:false}).status,'unknown');
+ assert.equal(connectionReach(departure,{...settings,atStop:true,now:now+5*60_000}).label,'Abfahrtszeit vorbei');
+});
