@@ -1,9 +1,9 @@
 {
-  "version": "0.18.15",
+  "version": "0.18.25",
   "wearVersionCode": 44,
   "wearApkUrl": "/apk/foama-wien-wear-0.14.5.apk",
   "wearApkSha256": "970afb7c43ad3f1c599aec0a4a797bee31cdfebf68e3a4c8630075d24b6c4cd4",
-  "changelog": "Direkte Stationsauswahl und Reisezeiten im deutschen Format.",
+  "changelog": "A nach B: Beim Einstieg ist die geplante Linie und Richtung vorausgewählt.",
   "wearVersion": "0.14.5",
   "wearPackage": "at.andrew.foamawien",
   "wearApkBytes": 7837189,
@@ -15,7 +15,7 @@
     "Beim Zurückgehen oder App-Wechsel übernimmt die Uhr wieder die normale Displaysteuerung."
   ],
   "releaseNotes": [
-    "Bei Bahn und Fernbus lassen sich Stationen direkt aus der Suche öffnen.",
-    "Abfahrt und Ankunft zeigen Datum und Uhrzeit im deutschen Format mit 24-Stunden-Uhr."
+    "Tippe auf die Einstiegshaltestelle: Du siehst zuerst nur die Abfahrten deiner geplanten Linie und Richtung.",
+    "Über „Alle Abfahrten“ öffnest du die vollständige Haltestellenansicht. Uhr-App und Offline-Fahrplan unverändert."
   ]
 }

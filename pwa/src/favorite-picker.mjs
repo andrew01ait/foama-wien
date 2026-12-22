@@ -1,7 +1,7 @@
 import {favoriteKey} from './core.mjs?v=0.12.18';
-import {favoriteStopLabel} from './favorite-transit.mjs?v=0.18.15';
-import {escape} from './board-cards.mjs?v=0.18.15';
-import {searchStations} from './station-search.mjs?v=0.18.15';
+import {favoriteStopLabel} from './favorite-transit.mjs?v=0.18.25';
+import {escape} from './board-cards.mjs?v=0.18.25';
+import {searchStations} from './station-search.mjs?v=0.18.25';
 
 const previewCount = 6;
 
@@ -116,9 +116,9 @@ export function openStationFavoritePicker({dialog, root, stops, nearby = [], ini
   chooseSource(sources[0]);
  }
 
- function save(connection) {
+ function save(connection,trustedAction) {
   if (!selected || isSaved(connection)) return;
-  onSave(toFavorite(connection));
+  onSave(toFavorite(connection),trustedAction);
   renderConnections();
   $('favoritePickerFeedback').textContent = connection ? 'Verbindung gespeichert.' : 'Station gespeichert.';
  }
@@ -147,12 +147,12 @@ export function openStationFavoritePicker({dialog, root, stops, nearby = [], ini
   }
   if (button.dataset.saveConnection !== undefined) {
    const connection = connections[Number(button.dataset.saveConnection)];
-   if (connection) save(connection);
-  } else if (button.id === 'saveWholeStation') save(null);
+   if (connection) save(connection,event.isTrusted);
+  } else if (button.id === 'saveWholeStation') save(null,event.isTrusted);
   else if (button.id === 'reloadFavoriteConnections' && source) void load();
   else if (button.id === 'saveManualConnection') {
    const route = $('favoriteRoute').value.trim(), towards = $('favoriteTowards').value.trim();
-   if (route) save({route,towards});
+   if (route) save({route,towards},event.isTrusted);
    else $('favoritePickerFeedback').textContent = 'Bitte gib die Linie an.';
   }
  };

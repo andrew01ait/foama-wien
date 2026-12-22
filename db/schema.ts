@@ -1,4 +1,5 @@
-import {sqliteTable,text,integer,index,uniqueIndex} from 'drizzle-orm/sqlite-core';
+import {sql} from 'drizzle-orm';
+import {sqliteTable,text,integer,index,uniqueIndex,primaryKey,check} from 'drizzle-orm/sqlite-core';
 export const transfers=sqliteTable('foama_transfers',{
  id:text('id').primaryKey(),readHash:text('read_hash').notNull(),writeHash:text('write_hash').notNull(),
  expires:integer('expires').notNull(),state:text('state').notNull().default('waiting'),
@@ -42,3 +43,42 @@ export const stationCheckDays=sqliteTable('foama_station_check_days',{
 export const journeyBudget=sqliteTable('foama_journey_budget',{
  id:text('id').primaryKey(),kind:text('kind').notNull(),hour:integer('hour').notNull(),count:integer('count').notNull()
 });
+export const deviceSyncLimits=sqliteTable('foama_device_limits',{
+ id:text('id').primaryKey(),count:integer('count').notNull(),expires:integer('expires').notNull(),
+},t=>[index('foama_device_limits_expires_idx').on(t.expires)]);
+export const deviceSyncPairs=sqliteTable('foama_device_pairs',{
+ id:text('id').primaryKey(),ownerHash:text('owner_hash').notNull(),guestHash:text('guest_hash'),inviteHash:text('invite_hash'),
+ version:integer('version').notNull(),envelope:text('envelope').notNull(),expires:integer('expires').notNull(),
+},t=>[index('foama_device_pairs_expires_idx').on(t.expires)]);
+
+// App usage: daily aggregate cells only, never events or user/device identifiers.
+export const siteUsageDaily=sqliteTable('site_usage_daily',{
+ day:text('day').notNull(),kind:text('kind').notNull(),source:text('source').notNull(),
+ country:text('country').notNull(),n:integer('n').notNull().default(0)
+},t=>[primaryKey({columns:[t.day,t.kind,t.source,t.country]}),
+ check('site_usage_daily_kind_ck',sql`${t.kind} IN ('landing','pwa')`)]);
+export const siteUsageAdmin=sqliteTable('site_usage_admin',{
+ id:integer('id').primaryKey(),salt:text('salt').notNull(),passwordHash:text('password_hash').notNull(),
+ attempts:integer('attempts').notNull().default(0),attemptWindow:integer('attempt_window').notNull().default(0)
+},t=>[check('site_usage_admin_id_ck',sql`${t.id}=1`)]);
+export const siteUsageSessions=sqliteTable('site_usage_sessions',{
+ tokenHash:text('token_hash').primaryKey().notNull(),expires:integer('expires').notNull()
+});
+export const siteUsageAndroid=sqliteTable('site_usage_android',{
+ day:text('day').primaryKey().notNull(),activeUsers:integer('active_users').notNull()
+},t=>[check('site_usage_android_users_ck',sql`${t.activeUsers}>=0`)]);
+export const siteUsageExchanges=sqliteTable('site_usage_exchanges',{
+ day:text('day').notNull(),kind:text('kind').notNull(),n:integer('n').notNull().default(0)
+},t=>[primaryKey({columns:[t.day,t.kind]}),
+ check('site_usage_exchanges_kind_ck',sql`${t.kind} IN ('device-sync','contact-sync','online-turn','phone-transfer','live-share','referee-room')`)]);
+
+export const siteUsageDeviceDaily=sqliteTable('site_usage_device_daily',{
+ day:text('day').notNull(),kind:text('kind').notNull(),device:text('device').notNull(),
+ n:integer('n').notNull().default(0)
+},t=>[primaryKey({columns:[t.day,t.kind,t.device]}),
+ check('site_usage_device_kind_ck',sql`${t.kind} IN ('landing','pwa')`),
+ check('site_usage_device_type_ck',sql`${t.device} IN ('computer','phone','tablet','unknown')`)]);
+
+export const siteUsageFeatureDaily=sqliteTable('site_usage_feature_daily',{
+ day:text('day').notNull(),feature:text('feature').notNull(),n:integer('n').notNull().default(0)
+},t=>[primaryKey({columns:[t.day,t.feature]})]);

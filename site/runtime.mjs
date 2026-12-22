@@ -1,3 +1,6 @@
+import {FOAMA_FEATURES} from '../pwa/src/usage-features.mjs';
+import {foamaInsights} from './usage-insights.mjs';
+import {handleAnalytics,recordDataExchange} from './site-analytics.mjs';
 import {serveNativeRelease,nativeReleaseApi} from './native-releases.mjs';
 import {createWearApproach} from './wear-approach.mjs';
 import {CITY_PROFILES} from '../pwa/src/city-profiles.mjs';
@@ -26,6 +29,15 @@ export function createSiteWorker(apiWorker,assets){
   const catalogue=()=>pushCatalog??=(assets['/data/stops.json']?JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(assets['/data/stops.json'].base64),character=>character.charCodeAt(0)))).stops:[]);
   return {scheduled(controller,env,ctx){return apiWorker.scheduled?.(controller,env,ctx);},async fetch(request,env,ctx){
     const url=new URL(request.url);
+    if(url.pathname==='/admin'||url.pathname.startsWith('/admin/')||url.pathname.startsWith('/usage/')){
+      const analytics=await handleAnalytics(request,env.DB,{name:'Foama Wien',ownerEmailHash:env.ADMIN_OWNER_EMAIL_HASH,exchanges:['device-sync','phone-transfer'],features:FOAMA_FEATURES,publicLanding:true,insights:foamaInsights,theme:{
+        scheme:'light',bg:'#f2ead7',panel:'#fffaf0',line:'#2e2921',ink:'#26221b',muted:'#5b5040',
+        accent:'#af2b22',blue:'#283e93',amber:'#805305',violet:'#495996',rose:'#a32e4a',
+        orange:'#914318',lime:'#386629',onAccent:'#ffffff',radius:16,controlRadius:9,
+        shadow:'offset',mark:'fw',kicker:'Privater Abfahrtsmonitor',
+      }});
+      if(analytics)return analytics;
+    }
     if(['/share-location','/share-target'].includes(url.pathname)&&request.method==='POST')return apiWorker.fetch(request,env,ctx);
     if(url.pathname==='/api/wear/approach'){
       wearApproach??=createWearApproach({assets});
@@ -34,6 +46,17 @@ export function createSiteWorker(apiWorker,assets){
     const native=await nativeReleaseApi(request,env,assets,ctx)||await serveNativeRelease(request,env,assets,ctx);if(native)return native;
     const bundledCatalogue=url.pathname==='/api/stops-index'&&['GET','HEAD'].includes(request.method)&&assets['/data/stops.json'];
     if((url.pathname.startsWith('/api/')&&!bundledCatalogue)||url.pathname==='/mcp'){
+      // An accepted PUT here means the authenticated encrypted payload was stored.
+      // Never derive analytics from the URL's identifiers, payload, headers or read polling.
+      const exchange=request.method==='PUT'&&(
+        /^\/api\/devices\/pairs\/[A-Za-z0-9_-]{22}\/?$/.test(url.pathname)?'device-sync':
+        /^\/api\/transfer\/[A-Za-z0-9_-]{32}$/.test(url.pathname)?'phone-transfer':null
+      );
+      if(exchange){
+        const response=await apiWorker.fetch(request,env,ctx);
+        if(response.status===200&&env.DB&&ctx?.waitUntil)ctx.waitUntil(recordDataExchange(env.DB,exchange));
+        return response;
+      }
       if(url.pathname.startsWith('/api/push/')){
         return apiWorker.fetch(request,{...env,PUSH_STOPS:catalogue()},ctx);
       }

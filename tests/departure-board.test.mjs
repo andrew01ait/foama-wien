@@ -127,7 +127,7 @@ test('Wiener Linien use the forward sequence at the actual station and stop at a
  const load = filename => JSON.parse(readFileSync(new URL('../pwa/data/line-maps/wien/'+filename, import.meta.url)));
  const index = load('index.json'), line = index.lines.find(item => item.route === '29B' && item.mode === 'bus');
  const data = load(line.file), station = {id:'wl:60201917', provider:'wl'};
- const row = {provider:'wl', mode:'bus', route:'29B', towards:'Floridsdorf S U', actual:'2026-11-27T08:00:00Z'};
+ const row = {provider:'wl', mode:'bus', route:'29B', towards:'Floridsdorf S U', actual:'2026-12-15T08:00:00Z'};
  const names = sharedLineCalls(data, row, station);
  assert.equal(names.at(-1), 'Floridsdorf S U');
  assert.ok(names.length >= 3);

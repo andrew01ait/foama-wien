@@ -71,7 +71,7 @@ function refreshHarness({journeySettingsFrame=false}={}){
  const state={settings:{view:'near'},expanded:new Set(),focusedConnection:{...target,ids:['2']},fetchLock:false,refreshPending:false,monitorRequest:null,requestRevision:0,departures:[],lastWlFetch:0,retryAt:0,batchCycle:0,apiFailures:0,fetchError:'',rail:null};
  const document={hidden:false,querySelector:()=>null};
  const board={open:false,targets:()=>[{...stop,id:'board',rbl:['5921']}]};
- const ctx=vm.createContext({scheduleRequest:null,regionalRequest:null,loadPlanned:async()=>{},loadRegional:async()=>{},state,document,board,journeySettingsFrame,Date:Clock,AbortController,queueMicrotask,MAX_STOP_IDS:24,WL_RATE_KEY:'rate',
+ const ctx=vm.createContext({journeyStationFrame:null,scheduleRequest:null,regionalRequest:null,loadPlanned:async()=>{},loadRegional:async()=>{},state,document,board,journeySettingsFrame,Date:Clock,AbortController,queueMicrotask,MAX_STOP_IDS:24,WL_RATE_KEY:'rate',
   $:()=>null,currentPlatformStops:()=>[{...stop,id:'other',rbl:['99']}],findStop:()=>stop,visibleStationIds:()=>new Set(['other']),selectStopIds:()=>['99'],favoriteStopIds:stops=>stops.flatMap(s=>s.rbl),
   localStorage:{getItem:()=>null,setItem(){}},updateAppStatus(){},renderConnection(){},render(){},saveDepartureCache(){},
   setTimeout(fn,ms){const id=++serial;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id),
@@ -133,7 +133,7 @@ test('opening and closing the real connection page retains overview scroll, sele
  const state={focusedConnection:null,departures:[departure()],favorites:[{...target}],connectionOpener:{dataset:{connectionStop:stop.id,connectionRoute:'U6',connectionTowards:'Floridsdorf'}}},nodes=new Map(),frames=[],scrolls=[];let focuses=0;
  const opener={dataset:state.connectionOpener.dataset,focus(options){assert.equal(options.preventScroll,true);focuses++;}};
  const $=id=>{if(!nodes.has(id))nodes.set(id,{hidden:false,focus(){},append(node){assert.ok(node);},querySelectorAll:()=>[opener]});return nodes.get(id);};
- const ctx=vm.createContext({scheduleRequest:null,regionalRequest:null,loadPlanned:async()=>{},loadRegional:async()=>{},state,$,createStationVehiclePanel:()=>({element:{},dispose(){},ids:()=>[]}),findStop:()=>stop,connectionRequestIds,document:{body:{classList:{toggle(){}}}},window:{scrollY:432,scrollTo:value=>scrolls.push(value)},cancelMonitor(){},favoriteMenus:{close(){}},stationViewport:{pause(){},schedule(){}},nearbyRail:{pause(){}},render(){},requestAnimationFrame:fn=>frames.push(fn),refreshDepartures(){}});
+ const ctx=vm.createContext({journeyStationFrame:null,scheduleRequest:null,regionalRequest:null,loadPlanned:async()=>{},loadRegional:async()=>{},state,$,createStationVehiclePanel:()=>({element:{},dispose(){},ids:()=>[]}),findStop:()=>stop,connectionRequestIds,document:{body:{classList:{toggle(){}}}},window:{scrollY:432,scrollTo:value=>scrolls.push(value)},cancelMonitor(){},favoriteMenus:{close(){}},stationViewport:{pause(){},schedule(){}},nearbyRail:{pause(){}},render(){},requestAnimationFrame:fn=>frames.push(fn),refreshDepartures(){}});
  vm.runInContext(app.slice(app.indexOf('function showConnection('),app.indexOf('function connectionRefreshText(')),ctx);
  const before=JSON.stringify(state.favorites);ctx.showConnection(target);frames.shift()();assert.equal($('overviewMain').hidden,true);assert.equal($('connectionView').hidden,false);assert.equal(state.overviewScroll,432);
  ctx.showConnection({...target,towards:'Siebenhirten'});frames.shift()();assert.equal(state.overviewScroll,432);
@@ -142,7 +142,7 @@ test('opening and closing the real connection page retains overview scroll, sele
 test('cancelled operator response does not update learned lines, notice caches, checks or error logs',async()=>{
  let release,mutations=0;const controller=new AbortController();
  const state={settings:{},config:{preferProxy:true,apiBase:'.'},queriedIds:new Set(),platformChecks:new Map(),trafficCache:{}};
- const ctx=vm.createContext({scheduleRequest:null,regionalRequest:null,loadPlanned:async()=>{},loadRegional:async()=>{},state,MAX_STOP_IDS:24,URLSearchParams,DOMException,location:{origin:'https://example.test'},performance,
+ const ctx=vm.createContext({journeyStationFrame:null,scheduleRequest:null,regionalRequest:null,loadPlanned:async()=>{},loadRegional:async()=>{},state,MAX_STOP_IDS:24,URLSearchParams,DOMException,location:{origin:'https://example.test'},performance,
   fetchJson:()=>new Promise(resolve=>release=resolve),parseWlMonitors:()=>{mutations++;return [];},learnMonitorLines:()=>mutations++,debugging:{record:()=>mutations++},updateTrafficCache:()=>mutations++,localStorage:{setItem:()=>mutations++}
  });
  vm.runInContext(app.slice(app.indexOf('async function fetchWl('),app.indexOf('function apiErrorMessage(')),ctx);
@@ -151,7 +151,7 @@ test('cancelled operator response does not update learned lines, notice caches, 
 });
 test('a delayed open callback cannot scroll a restored overview back to the top',()=>{
  const state={focusedConnection:null,departures:[],connectionOpener:null},frames=[],scrolls=[];
- const ctx=vm.createContext({scheduleRequest:null,regionalRequest:null,loadPlanned:async()=>{},loadRegional:async()=>{},state,createStationVehiclePanel:()=>({element:{},dispose(){},ids:()=>[]}),$:()=>({hidden:false,focus(){},append(node){assert.ok(node);},querySelectorAll:()=>[]}),findStop:()=>stop,connectionRequestIds,document:{body:{classList:{toggle(){}}}},window:{scrollY:640,scrollTo:value=>scrolls.push(value)},cancelMonitor(){},favoriteMenus:{close(){}},stationViewport:{pause(){},schedule(){}},nearbyRail:{pause(){}},render(){},requestAnimationFrame:fn=>frames.push(fn),refreshDepartures(){}});
+ const ctx=vm.createContext({journeyStationFrame:null,scheduleRequest:null,regionalRequest:null,loadPlanned:async()=>{},loadRegional:async()=>{},state,createStationVehiclePanel:()=>({element:{},dispose(){},ids:()=>[]}),$:()=>({hidden:false,focus(){},append(node){assert.ok(node);},querySelectorAll:()=>[]}),findStop:()=>stop,connectionRequestIds,document:{body:{classList:{toggle(){}}}},window:{scrollY:640,scrollTo:value=>scrolls.push(value)},cancelMonitor(){},favoriteMenus:{close(){}},stationViewport:{pause(){},schedule(){}},nearbyRail:{pause(){}},render(){},requestAnimationFrame:fn=>frames.push(fn),refreshDepartures(){}});
  vm.runInContext(app.slice(app.indexOf('function showConnection('),app.indexOf('function connectionRefreshText(')),ctx);ctx.showConnection(target);ctx.showConnection(null);while(frames.length)frames.shift()();assert.deepEqual(scrolls.map(s=>s.top),[640]);
 });
 
@@ -172,4 +172,16 @@ test('opening a link replaces its initial entry and a standalone Back returns to
  const nav=createConnectionNavigation({window:win,onChange:value=>changes.push(value)});nav.open(target,{replace:true});
  assert.equal(entries.length,1);assert.equal(win.history.state.existing,'kept');assert.equal(changes.at(-1).route,'U6');
  nav.back();assert.equal(changes.at(-1),null);assert.equal(entries[0].hash,'/#naehe');assert.equal(win.history.state.foamaConnection,null);nav.stop();
+});
+
+test('at the 31A stop, a four-minute reserve is not mistaken for four minutes of walking',async()=>{
+ const {connectionReach}=await import('../pwa/src/connection-detail.mjs');
+ const now=Date.parse('2026-12-15T17:39:00+01:00'),departure='2026-12-15T17:42:50+01:00';
+ const settings={bufferMinutes:4,now};
+ assert.equal(connectionReach(departure,{...settings,walkMinutes:3}).status,'tight');
+ assert.deepEqual(connectionReach(departure,{...settings,walkMinutes:3,atStop:true}),{status:'tight',label:'Erreichbar · Reserve kürzer als gewählt'});
+ assert.equal(connectionReach(departure,{...settings,walkMinutes:5}).status,'missed');
+ assert.equal(connectionReach(departure,{...settings,walkMinutes:null}).status,'unknown');
+ assert.equal(connectionReach(departure,{...settings,atStop:true,dataUsable:false}).status,'unknown');
+ assert.equal(connectionReach(departure,{...settings,atStop:true,now:now+5*60_000}).label,'Abfahrtszeit vorbei');
 });

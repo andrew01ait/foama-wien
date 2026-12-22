@@ -43,6 +43,41 @@
       "when": 1794257657148,
       "tag": "0005_vengeful_mimic",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797460160463,
+      "tag": "0006_wise_tyrannus",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797497835797,
+      "tag": "0007_yielding_silvermane",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797498304409,
+      "tag": "0008_nebulous_quentin_quire",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797498708674,
+      "tag": "0009_loving_ozymandias",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797499313862,
+      "tag": "0010_nappy_ben_grimm",
+      "breakpoints": true
     }
   ]
 }

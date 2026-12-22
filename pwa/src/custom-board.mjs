@@ -3,12 +3,12 @@ import {coordinate} from './journey-geometry.mjs?v=0.12.18';
 import {departureAtStation} from './connection-detail.mjs?v=0.12.18';
 import {loadWalkingRoute} from './walking-map.mjs?v=0.13.6';
 import {mountCustomBoardMap, walkingHint} from './custom-board-map.mjs?v=0.13.8';
-import {createCustomBoardEditor} from './custom-board-editor.mjs?v=0.18.15';
-import {boardQueryKey, boardStationsForCity, MAX_BOARDS, readCustomBoards, writeCustomBoards} from './custom-board-model.mjs?v=0.18.15';
-import {boardOperator} from './board-identity.mjs?v=0.18.15';
-import {matchesBoardFilters} from './board-filters.mjs?v=0.18.15';
-import {intercityRows, option} from './board-cards.mjs?v=0.18.15';
-import {addFilterSummary, BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.18.15';
+import {createCustomBoardEditor} from './custom-board-editor.mjs?v=0.18.25';
+import {boardQueryKey, boardStationsForCity, MAX_BOARDS, readCustomBoards, writeCustomBoards} from './custom-board-model.mjs?v=0.18.25';
+import {boardOperator} from './board-identity.mjs?v=0.18.25';
+import {matchesBoardFilters} from './board-filters.mjs?v=0.18.25';
+import {intercityRows, option} from './board-cards.mjs?v=0.18.25';
+import {addFilterSummary, BOARD_REFRESH_MS, BOARD_REQUEST_TIMEOUT_MS, fetchIntercityBoard, loadIntercityCatalogue} from './intercity-board.mjs?v=0.18.25';
 
 const MAX_COMBINED_DEPARTURES = 60;
 
@@ -48,12 +48,14 @@ export function createCustomBoard({dialog, getCity, loadUrban, loadConnections, 
    if (!exists && saved.length >= MAX_BOARDS) throw Error('Tafellimit erreicht');
    const next = exists ? saved.map(item => item.id === board.id ? board : item) : [...saved, board];
    writeCustomBoards(store, next, board.id);
+   document.defaultView?.dispatchEvent(new Event('foama-device-change'));
    setBoards(next);
    activate(boards.find(item => item.id === board.id) || boards[0]);
   },
   onDelete(id) {
    const next = readCustomBoards(store).boards.filter(board => board.id !== id);
    writeCustomBoards(store, next, next[0]?.id || null);
+   document.defaultView?.dispatchEvent(new Event('foama-device-change'));
    setBoards(next);
    activate(boards[0]);
   },

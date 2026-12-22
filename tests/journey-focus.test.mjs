@@ -57,12 +57,12 @@ test('route detail shows departure clock times from the planned boarding time',(
  });
  vm.runInContext(source.slice(source.indexOf('function liveMarkup('),source.indexOf('function variantChoices(')),ctx);
  const planned=ctx.liveMarkup(leg,0);
- assert.match(planned,/<strong>Abfahrten dieser Richtung ab 12:03<\/strong>/);
+ assert.match(planned,/aria-haspopup="dialog">Abfahrten dieser Richtung ab 12:03<\/button>/);
  assert.deepEqual([...planned.matchAll(/<strong>(\d{2}:\d{2})<\/strong>/g)].map(match=>match[1]),['12:03','12:07','12:11']);
  assert.doesNotMatch(planned,/20′|in 20 Min\./);
  state.selected.savedPath=true;
  const saved=ctx.liveMarkup(leg,0);
- assert.match(saved,/<strong>Aktuelle Abfahrten dieser Richtung<\/strong>/);
+ assert.match(saved,/aria-haspopup="dialog">Aktuelle Abfahrten dieser Richtung<\/button>/);
  assert.match(saved,/<strong>12:01<\/strong>/);
  assert.match(saved,/<strong>12:03<\/strong>\s*<span>LIVE<br><small>in 20 Min\.<\/small>/);
 });
@@ -88,7 +88,7 @@ test('the full map draws every leg and leaves public place layers out of the rou
  let options,plotted,stationId;
  const ctx=vm.createContext({
   state,$,settings:{publicToilets:true,drinkingWater:true},
-  openStation:id=>{stationId=id;},
+  openSharedStation:id=>{stationId=id;},
   createJourneyMap:async input=>{
    options=input;
    return {draw(value){plotted=value;return {hasGeometry:true,schematic:false};}};
@@ -114,4 +114,29 @@ test('routine departure updates preserve expanded walking maps and update only t
  const journey={legs:[walk,ride('wl:1','U1','A')]},state={selected:journey,station:null,favorites:[],renderedJourney:journey,renderedWalk:null,walk:null,renderedName:'Gespeicherte Route',from:{},walkMaps:new Map([[0,{map:{}}]])},slot={dataset:{liveLeg:'1'},innerHTML:'old'};let rebuilt=0,cleared=0;
  const ui=new Map(),steps={querySelectorAll:()=>[slot],set innerHTML(value){rebuilt++;}};const $=id=>{if(id==='journeySteps')return steps;if(!ui.has(id))ui.set(id,{setAttribute(){}});return ui.get(id);};
  const ctx=vm.createContext({state,$,clearWalkMaps:()=>cleared++,journeyTrafficNotices:()=>[],journeyNoticeMarkup:()=>'',journeyPathKey:()=>'',escape:String,badge:()=>'',liveMarkup:()=>'<span>new LIVE</span>'});vm.runInContext(source.slice(source.indexOf('function showSteps('),source.indexOf('function renderCurrent(')),ctx);ctx.showSteps();assert.equal(rebuilt,0);assert.equal(cleared,0);assert.equal(state.walkMaps.size,1);assert.ok(slot.innerHTML.includes('new LIVE'));
+});
+
+test('tapping an A-to-B boarding stop opens the planned direction; non-boarding stops still open all departures',()=>{
+ const opera={id:'wl:oper',name:'Oper, Karlsplatz U'},brunnenmarkt={id:'wl:brunnenmarkt',name:'Brunnenmarkt'};
+ const from={stopId:opera.id,name:opera.name},to={stopId:brunnenmarkt.id,name:brunnenmarkt.name};
+ const tram={from,to,mode:'tram',route:'2',towards:'Wien Dornbach'};
+ const bus={from,to,mode:'bus',route:'N46',towards:'Dr.-Karl-Renner-Ring'};
+ const state={stops:[opera,brunnenmarkt],selected:{legs:[walk,tram,bus,{...tram,towards:''}]}};
+ const calls=[];let click;
+ const context=vm.createContext({state,escape:String,stationName:p=>p.name,openSharedStation:(...args)=>calls.push(args),$:()=>({addEventListener:(type,fn)=>{if(type==='click')click=fn;}})});
+ const between=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.indexOf(a)));
+ vm.runInContext(between('function stopName(', 'function liveMarkup(')+between("$('journeySteps').addEventListener('click'", "$('journeyStationBack').addEventListener"),context);
+ const open=html=>{
+  const [,type,value]=html.match(/data-journey-(leg|station)="([^"]+)"/);
+  const control={dataset:{[type==='leg'?'journeyLeg':'journeyStation']:value}};
+  click({target:{closest:()=>control}});return calls.at(-1);
+ };
+ const boarding=context.stopName(from,1);
+ assert.match(boarding,/data-journey-leg="1".*Oper, Karlsplatz U/);
+ assert.match(source,/journey-leg-station journey-schematic-stop">\$\{stopName\(leg\.from,index\)\}/);
+ assert.deepEqual(JSON.parse(JSON.stringify(open(boarding).slice(0,2))),[opera.id,{route:'2',mode:'tram',towards:'Wien Dornbach'}]);
+ assert.deepEqual(JSON.parse(JSON.stringify(open(context.stopName(from,2)).slice(0,2))),[opera.id,{route:'N46',mode:'bus',towards:bus.towards}]);
+ assert.match(context.stopName(to),/data-journey-station="wl:brunnenmarkt"/);
+ assert.deepEqual(open(context.stopName(to)).slice(0,2),[brunnenmarkt.id,null]);
+ assert.deepEqual(open(context.stopName(from,3)).slice(0,2),[opera.id,null]);
 });

@@ -791,3 +791,10 @@
   font-size:var(--journey-key-time-size,1.4375rem);
   line-height:1.2;font-weight:800;font-variant-numeric:tabular-nums;
 }
+
+/* Only the route shell stays outside the actual station/connection view. */
+#journeySharedStation {inset:0;box-sizing:border-box;width:min(100%,760px);max-width:100%;height:100dvh;max-height:100dvh;margin:auto;padding:0;overflow:hidden;border:0;border-radius:0;background:var(--bg)}
+#journeySharedStation[open] {display:grid;grid-template-rows:auto minmax(0,1fr)}
+.journey-shared-station-bar {padding:8px max(16px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top));border-bottom:1px solid var(--border)}
+#journeySharedStationHost iframe {display:block;width:100%;height:100%;border:0}
+.journey-departure-heading {text-align:start;min-height:44px}

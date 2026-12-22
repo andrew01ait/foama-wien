@@ -1,0 +1,18 @@
+.foama-trip-demo:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:.55rem .85rem;margin:.9rem 0 .45rem}
+.foama-trip-demo button{font:inherit;font-weight:700;min-height:44px;cursor:pointer}
+.foama-trip-demo [role=status]{font-size:.875rem}
+.welcome-demo-track.is-interactive .welcome-demo-bus{left:var(--demo-position,43.75%);transform:translateX(-50%)}
+@media (prefers-reduced-motion:no-preference){.welcome-demo-track.is-interactive .welcome-demo-bus{transition:left 330ms cubic-bezier(.22,.7,.25,1)}}
+/* Keep the completed route visible without JavaScript or motion. */
+.welcome-demo-track::after {
+  content:'';pointer-events:none;position:absolute;left:6.25%;right:6.25%;top:81px;height:5px;
+  background:var(--mint);border-radius:8px;transform-origin:left center;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .welcome-demo-track.can-trace::before {opacity:.22}
+  .welcome-demo-track.can-trace::after {transform:scaleX(0)}
+  .welcome-demo-track.can-trace.is-tracing::after {
+    animation:foama-route-trace 1050ms 160ms cubic-bezier(.25,.55,.3,1) both;
+  }
+}
+@keyframes foama-route-trace{from{transform:scaleX(0)}to{transform:scaleX(1)}}

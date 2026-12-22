@@ -41,7 +41,7 @@ test('U1 has both full real-world directions and separate short workings; calend
  const points=decodeJourneyPolyline(u1.shapes[north.geometry]);assert.ok(points.some(([lat,lon])=>lat>48.25&&lon>16.4));
 });
 test('line selection uses exact mode, stop identity and direction; outside-catalogue stops do not get invented timetable links',()=>{
- const pattern=preferredLinePattern(u1.patterns,manifest,{day:'2026-11-10',stopId:'wl:60200657',towards:'Oberlaa'});
+ const pattern=preferredLinePattern(u1.patterns,manifest,{day:'2026-12-15',stopId:'wl:60200657',towards:'Oberlaa'});
  assert.equal(pattern.direction,'1');assert.equal(pattern.stops.length,24);
  const link=new URL(lineMapTimetableUrl(u1,pattern,pattern.stops[0]),'https://example.test');
  assert.equal(link.searchParams.get('verkehrsmittel'),'metro');assert.equal(link.searchParams.get('halt'),pattern.stops[0].id);

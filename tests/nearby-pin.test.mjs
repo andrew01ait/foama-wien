@@ -33,7 +33,7 @@ function fixture({enabled=false,slowMap=false}={}){
   }
  };
  const locationControl={enabled,pause(){gps.pause++;},stop(){gps.stop++;this.enabled=false;},resume(){gps.resume++;},init(){gps.init++;},request(){gps.request++;}};
- context=vm.createContext({state,board:{open:false},document:{hidden:false},$:id=>elements[id],nearbyPinMap:null,nearbyPinRadius:null,renderNearbyPinStations:null,nearbyPinGeneration:0,
+ context=vm.createContext({journeyStationFrame:null,state,board:{open:false},document:{hidden:false},$:id=>elements[id],nearbyPinMap:null,nearbyPinRadius:null,renderNearbyPinStations:null,nearbyPinGeneration:0,
   ensureLeaflet:()=>slowMap?new Promise(resolve=>{resolveMap=()=>resolve(L);}):Promise.resolve(L),locationControl,
   mountPublicPlaceMarkers(){},renderNearbyPinPlaces:null,
   activeStops:()=>[oper,baden,bus],learnedFor:()=>[],nearbyMapStops,stationLines,routeBadge:route=>`<b>${route}</b>`,updateLocation,haversineMeters,
@@ -135,7 +135,7 @@ test('closing a pending picker preserves the active origin and cleans up late ma
 test('an old device walking estimate cannot enter the results after a map point is set',async()=>{
  const state={settings:{enableRouting:true},manual:false,position:oper,nearby:[baden],nearbyAnchor:oper,lastRouteAt:0,routes:new Map()};
  let respond,signal;
- const context=vm.createContext({state,walkingMatrixRequest:null,document:{hidden:false},AbortController,
+ const context=vm.createContext({journeyStationFrame:null,state,walkingMatrixRequest:null,document:{hidden:false},AbortController,
   DEFAULTS:{routingBase:'https://routing.invalid'},usingDevicePosition:()=>!state.manual,locationNow:()=>({reliable:true}),
   fetch(url,options){signal=options.signal;return new Promise(resolve=>{respond=resolve;});},
   render(){assert.fail('cancelled walking estimates must not reach the station list');}
