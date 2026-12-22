@@ -2,6 +2,22 @@ const duration = 7900;
 const cap = value => Math.max(0, Math.min(1, value));
 const ease = value => value * value * (3 - 2 * value);
 const atStop = stop => (stop - .5) * 12.5;
+const visibleHeight = (rect, top, bottom) =>
+  Math.max(0, Math.min(rect.bottom, bottom) - Math.max(rect.top, top));
+
+// Require the whole scene whenever it fits. On a short or zoomed viewport,
+// prefer the complete vehicle track and most of the available vertical space.
+export function isVehicleDiagramVisible(scene, track, top, height) {
+  if (height <= 0 || scene.height <= 0 || track.height <= 0) return false;
+  const bottom = top + height;
+  const seen = visibleHeight(scene, top, bottom);
+  if (scene.height <= height) return seen >= scene.height - 2;
+  const trackHeight = Math.min(track.height, height);
+  return seen >= height * .86 &&
+    visibleHeight(track, top, bottom) >= (track.height <= height ? trackHeight - 2 : trackHeight * .9);
+}
+
+export const vehicleRouteProgress = time => ease(cap((time - 160) / 1050));
 
 function drive(time, stops) {
   for (let i = 1; i < stops.length; i++) {
@@ -26,13 +42,15 @@ export function mountVehicleScene({ track, controls, doc, view }) {
   const button = controls?.querySelector('button');
   const leading = track?.querySelector('.welcome-demo-bus:not(.welcome-demo-bus-incoming)');
   const incoming = track?.querySelector('.welcome-demo-bus-incoming');
-  if (!button || !leading || !incoming || !view.IntersectionObserver || !view.matchMedia) return;
+  if (!button || !leading || !incoming || !view.matchMedia) return;
+  const diagram = track.closest('.welcome-vehicle-preview') ?? track;
   const motion = view.matchMedia('(prefers-reduced-motion: reduce)');
   let visible = false, paused = false, last = null, elapsed = 0, raf = null;
   const done = () => elapsed >= duration;
   const canPlay = () => visible && !doc.hidden && !motion.matches && !paused && !done();
   const paint = () => {
     const state = vehicleScene(elapsed);
+    track.style.setProperty('--route-progress', String(vehicleRouteProgress(elapsed)));
     for (const [marker, pose] of [[leading, state.leading], [incoming, state.incoming]]) {
       marker.style.setProperty('--bus-position', pose.position + '%');
       marker.style.setProperty('--bus-opacity', pose.opacity);
@@ -64,7 +82,7 @@ export function mountVehicleScene({ track, controls, doc, view }) {
     controls.hidden = !animated;
     if (animated) paint();
     buttonLabel();
-    update();
+    updateVisibility();
   };
   button.addEventListener('click', () => {
     if (done()) { elapsed = 0; paused = false; paint(); }
@@ -72,12 +90,19 @@ export function mountVehicleScene({ track, controls, doc, view }) {
     buttonLabel();
     update();
   });
-  const observer = new view.IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting && entry.intersectionRatio >= .45;
+  const updateVisibility = () => {
+    const viewport = view.visualViewport;
+    visible = isVehicleDiagramVisible(diagram.getBoundingClientRect(), track.getBoundingClientRect(),
+      viewport?.offsetTop ?? 0, viewport?.height ?? view.innerHeight);
     update();
-  }, { threshold: [0, .45] });
-  observer.observe(track);
-  doc.addEventListener('visibilitychange', update);
+  };
+  view.addEventListener('scroll', updateVisibility, { passive: true });
+  view.addEventListener('resize', updateVisibility, { passive: true });
+  view.visualViewport?.addEventListener('resize', updateVisibility, { passive: true });
+  view.visualViewport?.addEventListener('scroll', updateVisibility, { passive: true });
+  const visibilityObserver = view.ResizeObserver ? new view.ResizeObserver(updateVisibility) : null;
+  visibilityObserver?.observe(diagram);
+  doc.addEventListener('visibilitychange', updateVisibility);
   motion.addEventListener?.('change', applyMotion);
   applyMotion();
 }
@@ -86,13 +111,4 @@ if (typeof document !== 'undefined') {
   const demo = document.querySelector('.foama-trip-demo');
   const track = document.querySelector('.welcome-demo-track');
   mountVehicleScene({ track, controls: demo, doc: document, view: window });
-
-  // Preserve the prior line draw independently from vehicle playback.
-  if (track && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    track.classList.add('can-trace');
-    const observer = new IntersectionObserver(([entry]) => {
-      track.classList.toggle('is-tracing', entry.isIntersecting && entry.intersectionRatio >= .45);
-    }, { threshold: [0, .45] });
-    observer.observe(track);
-  }
 }

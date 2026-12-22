@@ -1,5 +1,5 @@
 import {dedupeFavorites,favoriteKey} from './core.mjs?v=0.12.18';
-import {MAX_BOARDS,readCustomBoards,sanitizeCustomBoard,writeCustomBoards} from './custom-board-model.mjs?v=0.18.20';
+import {MAX_BOARDS,readCustomBoards,sanitizeCustomBoard,writeCustomBoards} from './custom-board-model.mjs?v=0.18.25';
 
 const favoriteStorage='foama.favorites.v1',boardStorage='foama.customBoards.v1',maxFavorites=200;
 const fields=['stopName','route','towards','city','mode'];

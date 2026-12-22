@@ -23,7 +23,7 @@ test('connection countdown and monitor refreshes never detach the open vehicle p
  const source=readFileSync(new URL('../pwa/src/app.mjs',import.meta.url),'utf8');
  const h=hosts('connectionContent','connectionDepartures','connectionVehicles');
  const state={focusedConnection:{stopId:'wl:test',route:'U6',mode:'metro',towards:'Floridsdorf',ids:[]},vehicleStrip:{element:h.panel},favorites:[],position:null,settings:{buffer:1},platformChecks:new Map(),fetchError:''};
- const context=vm.createContext({state,$:h.$,document:{activeElement:h.focused},findStop:()=>({id:'wl:test',name:'Thaliastraße U',provider:'wl'}),MODE_LABELS:{metro:'U-Bahn'},connectionDepartures:()=>[],displayDepartures:()=>[],connectionReach:()=>({}),locationNow:()=>({reliable:false}),usableForReach:()=>false,escape:String,lineHasCurrentDeparture:()=>false,routeBadge:()=>'<b>U6</b>',connectionRefreshText:()=>'',stationNotices:()=>'',URLSearchParams,Date});
+ const context=vm.createContext({journeyStationFrame:null,state,$:h.$,document:{activeElement:h.focused},findStop:()=>({id:'wl:test',name:'Thaliastraße U',provider:'wl'}),MODE_LABELS:{metro:'U-Bahn'},connectionDepartures:()=>[],displayDepartures:()=>[],connectionReach:()=>({}),locationNow:()=>({reliable:false}),usableForReach:()=>false,escape:String,lineHasCurrentDeparture:()=>false,routeBadge:()=>'<b>U6</b>',connectionRefreshText:()=>'',stationNotices:()=>'',URLSearchParams,Date});
  vm.runInContext(source.slice(source.indexOf('function renderConnection('),source.indexOf('function renderFavoriteTools(')),context);
  for(let i=0;i<4;i++)context.renderConnection();
  assert.equal(h.stats.refreshes,4);assert.equal(h.stats.walkControls,1);assert.equal(h.stats.disconnects,0);assert.equal(h.stats.mounts,0);assert.equal(h.stats.focusCalls,0);assert.equal(h.panel.open,true);assert.equal(h.panel.selected,'chosen-variant');
@@ -46,14 +46,14 @@ test('A-to-B station refreshes update departures without remounting the vehicle 
  const source=readFileSync(new URL('../pwa/src/journey-page.mjs',import.meta.url),'utf8');
  const h=hosts('journeyStationContent','journeyStationDepartures','journeyStationVehicles');
  const state={station:{provider:'wl'},vehicleStrip:{element:h.panel},stationConnection:{route:'U6'}};
- const context=vm.createContext({state,$:h.$,document:{activeElement:h.focused},journeyStationMarkup:()=>'<p>Current departure</p>',displayDepartures:()=>[],escape:String,badge:()=>'',showSteps:()=>assert.fail('station remains selected')});
+ const context=vm.createContext({journeyStationFrame:null,state,$:h.$,document:{activeElement:h.focused},journeyStationMarkup:()=>'<p>Current departure</p>',displayDepartures:()=>[],escape:String,badge:()=>'',showSteps:()=>assert.fail('station remains selected')});
  vm.runInContext(source.slice(source.indexOf('function renderCurrent('),source.indexOf('async function loadRegional(')),context);
  for(let i=0;i<4;i++)context.renderCurrent();
  assert.equal(h.stats.refreshes,4);assert.equal(h.stats.disconnects,0);assert.equal(h.stats.mounts,0);assert.equal(h.stats.focusCalls,0);assert.equal(h.panel.open,true);
 });
 
 test('map, schema and vehicle-list selections toggle off on a second tap and stop following',()=>{
- const source=readFileSync(new URL('../pwa/src/vehicle-page.mjs',import.meta.url),'utf8');let rendered=0;const context=vm.createContext({selected:'',follow:false,render:()=>rendered++});
+ const source=readFileSync(new URL('../pwa/src/vehicle-page.mjs',import.meta.url),'utf8');let rendered=0;const context=vm.createContext({journeyStationFrame:null,selected:'',follow:false,render:()=>rendered++});
  vm.runInContext(source.slice(source.indexOf('function choose('),source.indexOf('async function showMap(')),context);
  context.choose('U6-T001');assert.equal(context.selected,'U6-T001');context.follow=true;context.choose('U6-T001');assert.equal(context.selected,'');assert.equal(context.follow,false);context.choose('U6-T002');assert.equal(context.selected,'U6-T002');assert.equal(rendered,3);
 });
@@ -63,7 +63,7 @@ function vehiclePage(){
  const node=()=>({children:[],dataset:{},style:{},classList:{toggle(){}},parentElement:{dataset:{}},setAttribute(){},addEventListener(){},append(child){this.children.push(child);},remove(){},textContent:''});
  const ui=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);};
  const direction={stops:Array.from({length:8},(_,i)=>({name:'Halt '+i}))},state={at:Date.now(),tracks:[],rows:[],events:[],coverage:[],expected:8};
- const map={stop(){stats.stops++;}},context=vm.createContext({$ :ui,document:{hidden:false,createElement:node},tracker:{view:()=>state},Date,focusStop:null,paused:false,frozenAt:0,reduced:{matches:false},view:'schema',localRange:{start:0,end:2},stationVehicleTracks,readiness:{render(){stats.readiness++;}},readinessStage:'ready',started:true,requesting:false,waitingUntil:0,repeated:false,map,mapShown:false,mapRevision:0,mapDirection:null,showMap(){stats.maps++;},direction,line:{route:'U6',mode:'metro'},clock:String,selected:'U6-T001',follow:false,localStrip:{setSelected(){},render(){stats.strips++;}},mapVehicles:new Map(),short:String,escape:String,vehicleSymbolMarkup:()=>'',markerMarkup:()=>'',rowY:i=>i*100,lastMarkup:'',lastStationMarkup:'',lastDetailsMarkup:'',lastRender:0});
+ const map={stop(){stats.stops++;}},context=vm.createContext({journeyStationFrame:null,$ :ui,document:{hidden:false,createElement:node},tracker:{view:()=>state},Date,focusStop:null,paused:false,frozenAt:0,reduced:{matches:false},view:'schema',localRange:{start:0,end:2},stationVehicleTracks,readiness:{render(){stats.readiness++;}},readinessStage:'ready',started:true,requesting:false,waitingUntil:0,repeated:false,map,mapShown:false,mapRevision:0,mapDirection:null,showMap(){stats.maps++;},direction,line:{route:'U6',mode:'metro'},clock:String,selected:'U6-T001',follow:false,localStrip:{setSelected(){},render(){stats.strips++;}},mapVehicles:new Map(),short:String,escape:String,vehicleSymbolMarkup:()=>'',markerMarkup:()=>'',rowY:i=>i*100,lastMarkup:'',lastStationMarkup:'',lastDetailsMarkup:'',lastRender:0});
  vm.runInContext(source.slice(source.indexOf('function syncPresentation('),source.indexOf('function animate(')),context);
  return {context,state,stats,ui,map,position:{id:'U6-T001',hits:2,status:'Bestätigt',schedule:{},position:{progress:1,next:2,basis:'interpolated'}}};
 }

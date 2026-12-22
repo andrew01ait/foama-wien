@@ -1,3 +1,25 @@
+## PWA 0.18.25
+
+- A nach B: Die Einstiegshaltestelle öffnet wie das Linienfeld zuerst die Standardansicht für die geplante Linie und Richtung. „Alle Abfahrten“ zeigt anschließend alle Linien und Richtungen der Haltestelle; „Zur Reise“ erhält die Reise. Uhr-App und Offline-Fahrplan unverändert.
+
+## PWA 0.18.23
+
+- Willkommensseite, freiwillige App-Starts und Funktionsmeldungen wieder korrekt erfassen.
+- Kein rückwirkendes Zählen. Wear-APK und Offline-Fahrplan unverändert.
+
+## PWA 0.18.22
+
+- Freiwillige, getrennt einstellbare Funktionsstatistik, ohne Routen oder Favoriteninhalte.
+- Administration: Momentaufnahme der gekoppelten, nicht abgelaufenen Gerätepaare.
+- Wear-APK und Offline-Fahrplan unverändert.
+
+## PWA 0.18.21
+
+- Geschützter Admin-Bereich mit aufgerufener Willkommensseite und App-Starts als aggregierten Zahlen.
+- Dashboard zählt angenommene verschlüsselte Geräteabgleich- und QR-Uploads statt manueller Play-Console-Werte.
+- Admin-Einstieg funktioniert auch ohne optionale Browser-Signale. Retro-Farben und Diagramme für grobe Geräteklassen.
+- Öffi-Funktionen, Wear-APK und Offline-Fahrplan bleiben unverändert.
+
 ## 0.18.20
 
 - Der Offline-Speicher lädt jede Datei nur einmal und behält bisherige Adressen bei. Wenn ein bestätigtes Online-Update nicht fertig installiert wird, öffnet der Updateknopf die aktuelle Online-Version. Favoriten und Einstellungen bleiben bestehen.
@@ -933,3 +955,10 @@ PWA Hell/Dunkel/System verfügbar und öffentlich kontrolliert; helle Dialogkont
 Sites-Cache-Kompatibilität: eigener benannter API-Cache `foama-wien-api-v1`, niemals `caches.default`. Der Test simuliert den verbotenen Default-Cache. Der Katalog-Fallback `/api/stops-index` liefert den gebündelten offiziellen Katalog ohne weiteren externen Abruf; versionierte Katalogabfrage vermeidet alte leere Offline-Caches.
 
 Standortkarten-Fix: Leaflet-Ansicht vor dem Berechnen von Suchradius-/Genauigkeitskreis-Bounds initialisieren. Ohne initiale Ansicht konnten getBounds-Aufrufe abbrechen; die öffentliche Browserprüfung hat diesen Fehler sichtbar gemacht.
+
+## 0.18.24 · Gleiche Haltestellenansicht aus A nach B
+
+- Die kompakte Vorschau bleibt. Richtung oder Abfahrt öffnen die normale Verbindungsansicht; der Haltestellenname öffnet die bekannte Stationskarte mit allen Linien und Richtungen.
+- „Zur Reise“ erhält die ausgewählte Reise und deren Position. Abfragen bleiben auf die jeweils sichtbare Ansicht begrenzt; kein Standortabruf für den Stationsdialog.
+- Die sichtbare Routenlinie im Willkommensbeispiel zeichnet auch ohne CSS-Scroll-Timeline. Reduzierte Bewegung zeigt die fertige, statische Linie.
+- Uhr-App und Offline-Fahrplan unverändert.

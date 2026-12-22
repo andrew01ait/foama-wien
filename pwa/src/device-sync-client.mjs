@@ -1,5 +1,5 @@
-import {base64url,randomSecret,secretHash,encryptSync,decryptSync} from './device-sync-crypto.mjs?v=0.18.20';
-import {deviceSnapshot,emptyDeviceSnapshot,mergeDeviceSnapshots,applyDeviceSnapshot} from './device-sync-model.mjs?v=0.18.20';
+import {base64url,randomSecret,secretHash,encryptSync,decryptSync} from './device-sync-crypto.mjs?v=0.18.25';
+import {deviceSnapshot,emptyDeviceSnapshot,mergeDeviceSnapshots,applyDeviceSnapshot} from './device-sync-model.mjs?v=0.18.25';
 
 const alphabet='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const prefix='foama.devices.v1.';

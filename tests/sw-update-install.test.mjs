@@ -20,12 +20,23 @@ test('install fetches each path once, but caches every versioned offline alias',
  assert.equal(t.stored.size,new Set(assets).size);
  assert.equal(t.fetches.length,new Set(t.fetches).size);
  assert(t.fetches.length<assets.length);
- assert.equal(t.stored.get('./config.json'),t.stored.get('./config.json?v=0.18.20'));
+ assert.equal(t.stored.get('./config.json'),t.stored.get('./config.json?v=0.18.25'));
  assert.deepEqual(t.removed,[]);
 });
 
 test('install failure removes only the incomplete new cache, not the current release',async()=>{
  const t=boot('/config.json');
  await assert.rejects(t.work,/Offline-Datei nicht verfügbar/);
- assert.deepEqual(t.removed,['foama-wien-shell-v0.18.20']);
+ assert.deepEqual(t.removed,['foama-wien-shell-v0.18.25']);
+});
+
+test('owner dashboard, authentication and usage requests bypass all service-worker caches',()=>{
+ const listeners={};
+ runInNewContext(source,{URL,importScripts(){},location:{origin:'https://foama.test'},self:{addEventListener:(name,fn)=>listeners[name]=fn}});
+ for(const path of ['/admin','/admin/','/admin/data','/usage/event','/usage/analytics.js','/signin-with-chatgpt','/signout-with-chatgpt','/callback']){
+   for(const method of ['GET','POST']){
+     listeners.fetch({request:{url:'https://foama.test'+path,method,mode:'navigate'},
+       respondWith(){assert.fail(path+' touched the PWA service worker');}});
+   }
+ }
 });

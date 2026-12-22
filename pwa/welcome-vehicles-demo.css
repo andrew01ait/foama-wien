@@ -12,19 +12,17 @@
   .welcome-demo-track .welcome-demo-bus svg{width:21px;height:21px}
   .welcome-demo-track .welcome-demo-bus::after{left:50%;top:34px;transform:translateX(-50%)}
 }
-/* Keep the completed route visible without JavaScript or motion. */
+/* The complete route remains visible without JavaScript or motion. */
 .welcome-demo-track::after {
-  content:'';pointer-events:none;position:absolute;left:6.25%;right:6.25%;top:81px;height:5px;
-  background:var(--mint);border-radius:8px;transform-origin:left center;
+  content:'';pointer-events:none;position:absolute;left:6.25%;right:6.25%;top:81px;height:6px;
+  background:var(--mint);background:color-mix(in srgb,var(--mint) 84%,var(--text));
+  border-radius:8px;transform-origin:left center;
 }
 @media (prefers-reduced-motion:no-preference) {
-  .welcome-demo-track.can-trace::before {opacity:.22}
-  .welcome-demo-track.can-trace::after {transform:scaleX(0)}
-  .welcome-demo-track.can-trace.is-tracing::after {
-    animation:foama-route-trace 1050ms 160ms cubic-bezier(.25,.55,.3,1) both;
+  .welcome-demo-track.is-vehicle-scene::before {
+    top:83px;height:2px;opacity:.34;
+    background:repeating-linear-gradient(90deg,var(--mint) 0 5px,transparent 5px 9px);
   }
-}
-@keyframes foama-route-trace{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@media (prefers-reduced-motion:no-preference) {
+  .welcome-demo-track.is-vehicle-scene::after {transform:scaleX(var(--route-progress,0))}
   .welcome-demo-track:not(.is-vehicle-scene) .welcome-demo-bus-incoming{visibility:hidden}
 }
